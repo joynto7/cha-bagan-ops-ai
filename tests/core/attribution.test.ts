@@ -182,3 +182,41 @@ describe("anti-hardcoding", () => {
     expect(a.cause!.change.commitSha).toBe(revisionFor(reseeded, "tcp.maxConnections").commitSha);
   }, 60_000);
 });
+
+describe("#50: same-field revisions ordered by effective time", () => {
+  it("the later revision is the operative value and the earlier one is a rival", async () => {
+    const { loadCompactFixture } = await import("../../src/adapters/fixture/compact-loader.js");
+    const { loadConfig } = await import("../../src/adapters/config/yaml-config.js");
+    const core = await import("../../src/core/index.js");
+    const cfg = loadConfig("config/platform.yaml");
+    const set = await loadCompactFixture("fixtures/corrected/scenario-A.compact.json");
+    const base = core.attribute(
+      set,
+      core.assess(set, cfg),
+      { mode: "pool_overflow", citedIds: set.logs.map((l) => l.id), rationale: "UO" },
+      cfg,
+    );
+    const cause = base.cause!;
+    const orig = set.revisions.find((r) => r.id === cause.change.revisionId)!;
+    const later = {
+      ...orig,
+      id: `${orig.id}-b`,
+      commitSha: "f".repeat(7),
+      previousValue: orig.currentValue,
+      currentValue: String(Number(orig.currentValue) - 1),
+      committedAt: new Date(Date.parse(orig.committedAt) + 60_000).toISOString(),
+      syncedAt: orig.syncedAt ? new Date(Date.parse(orig.syncedAt) + 60_000).toISOString() : null,
+      mergedAt: orig.mergedAt ? new Date(Date.parse(orig.mergedAt) + 60_000).toISOString() : null,
+    };
+    const twice = { ...set, revisions: [later, ...set.revisions].reverse() };
+    const a = core.attribute(
+      twice,
+      core.assess(twice, cfg),
+      { mode: "pool_overflow", citedIds: set.logs.map((l) => l.id), rationale: "UO" },
+      cfg,
+    );
+    expect(a.cause?.change.revisionId).toBe(later.id);
+    expect(a.outcome).toBe("needs_review");
+    expect(a.missingEvidence.join(" ")).toMatch(/revised more than once/);
+  });
+});
