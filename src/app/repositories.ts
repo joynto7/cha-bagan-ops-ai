@@ -6,6 +6,8 @@ import type {
   Actor,
   Approval,
   Assessment,
+  AutonomyLevel,
+  GuardrailDecision,
   Attribution,
   Channel,
   GateDecision,
@@ -42,6 +44,64 @@ export interface IncidentRecord {
   readonly plan: StoredPlan | null;
   /** Actions, verifications and closure (R5/R6); null until the first action is requested. */
   readonly execution: ExecutionState | null;
+  /** Operator-set autonomy for this incident (R15); absent means the platform default. */
+  readonly autonomy?: AutonomySetting | null;
+  /** The bounded agent's latest run and its trajectory (R15/R16). */
+  readonly agent?: AgentRun | null;
+}
+
+/** Who set this incident's autonomy level, when and why (a human checkpoint, R15). */
+export interface AutonomySetting {
+  readonly level: AutonomyLevel;
+  readonly actor: Actor;
+  readonly at: string;
+  readonly rationale: string;
+}
+
+/** One step of the agent's trajectory, enough to replay it (R15). */
+export interface AgentStep {
+  readonly n: number;
+  readonly at: string;
+  readonly level: AutonomyLevel;
+  /** sha-256 prefix of the context the model saw. */
+  readonly inputDigest: string;
+  readonly reasoning: string;
+  readonly tool: string;
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly citedIds: readonly string[];
+  /** The model's raw output, kept (truncated) when a guardrail rejected it. */
+  readonly raw: string | null;
+  readonly result: string;
+  readonly guardrails: readonly GuardrailDecision[];
+  readonly verdict: "executed" | "rejected" | "held" | "stopped";
+  readonly durationMs: number;
+  readonly tokens: number;
+}
+
+export type AgentRunState = "running" | "waiting_human" | "finished" | "stopped" | "escalated" | "taken_over";
+
+export interface AgentRun {
+  readonly id: string;
+  readonly startedBy: Actor;
+  readonly startedAt: string;
+  readonly state: AgentRunState;
+  /** Why the run is not running any more (finished, waiting, stopped by a guardrail or a human). */
+  readonly reason: string | null;
+  readonly endedAt: string | null;
+  readonly steps: readonly AgentStep[];
+}
+
+/** Platform-wide switches; the kill switch drops every incident to L0 within one agent step. */
+export interface AgentControls {
+  readonly killSwitch: boolean;
+  readonly changedBy: Actor | null;
+  readonly changedAt: string | null;
+  readonly rationale: string | null;
+}
+
+export interface ControlStore {
+  get(): Promise<AgentControls>;
+  set(controls: AgentControls): Promise<void>;
 }
 
 export interface ActionRecord {
@@ -61,6 +121,15 @@ export interface ActionRecord {
   readonly gate: GateDecision;
   readonly status: "queued" | "applied" | "failed";
   readonly outcome: RemediationOutcome | null;
+  /** A human's edit of the planned value before approving it (stored as a correction, R15). */
+  readonly edit?: {
+    readonly field: string | null;
+    readonly from: string | null;
+    readonly to: string;
+    readonly reason: string;
+    readonly by: Actor;
+    readonly at: string;
+  };
 }
 
 export interface VerificationRecord extends Verification {
@@ -90,7 +159,7 @@ export interface ExecutionState {
 
 /** Work for the worker, written in the same transaction as the incident change (transactional outbox). */
 export interface OutboxJob {
-  readonly kind: "execute" | "verify";
+  readonly kind: "execute" | "verify" | "agent";
   readonly incidentId: string;
   readonly key: string;
 }
