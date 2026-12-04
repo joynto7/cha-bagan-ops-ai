@@ -90,6 +90,9 @@ describe("attribute → review → plan", () => {
     await expect(
       h.decide.review(incident.id, engineer, { ...correction, changeEvent: "0000000" }),
     ).rejects.toBeInstanceOf(RevisionNotFoundError);
+    await expect(
+      h.decide.review(incident.id, engineer, { ...correction, previousValue: "5" }),
+    ).rejects.toBeInstanceOf(RevisionNotFoundError);
     const corrected = await h.decide.review(incident.id, engineer, correction);
     expect(corrected.status).toBe("ATTRIBUTED");
     expect(corrected.decision?.decision).toBe("corrected");
@@ -102,6 +105,19 @@ describe("attribute → review → plan", () => {
     const planned = await h.decide.plan(incident.id, sre);
     expect(planned.status).toBe("ESCALATED");
     expect(await types(h, incident.id)).toContain("incident_escalated");
+  });
+
+  it("refuses a second confirm before planning and keeps the first decision", async () => {
+    const { h, incident } = await replay("A");
+    const first = await h.decide.review(incident.id, sre, { decision: "confirm" });
+    await expect(h.decide.review(incident.id, engineer, { decision: "confirm" })).rejects.toThrow(
+      /ATTRIBUTED/,
+    );
+    expect((await h.incidents.get(incident.id))?.decision).toEqual(first.decision);
+    const confirms = (await h.audit.history(incident.id)).filter(
+      (e) => e.type === "cause_attributed" && e.actor.role !== "system",
+    );
+    expect(confirms).toHaveLength(1);
   });
 
   it("refuses confirming twice through the wrong state and keeps the prior state", async () => {
