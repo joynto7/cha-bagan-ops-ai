@@ -16,6 +16,7 @@ import {
   type IncidentStatus,
   type LogReading,
   type PlatformConfig,
+  type Verification,
 } from "../core/index.js";
 import type { AuditStore } from "../ports/audit-store.js";
 import type { Clock } from "../ports/clock.js";
@@ -255,14 +256,18 @@ export class DecideIncident {
   }
 
   /** Stage 4: ATTRIBUTED (confirmed) → PLANNING → AWAITING_APPROVAL | ESCALATED (or PLANNING if auto-eligible). */
-  async plan(incidentId: string, actor: Actor): Promise<IncidentRecord> {
+  async plan(
+    incidentId: string,
+    actor: Actor,
+    previous: Verification | null = null,
+  ): Promise<IncidentRecord> {
     const { incident, set } = await this.load(incidentId);
     transition(incident.status, "PLANNING");
     const confirmed =
       incident.decision?.decision === "confirmed" || incident.decision?.decision === "corrected";
     if (!incident.attribution || !confirmed) throw new AttributionNotConfirmedError(incidentId);
 
-    const raw = planRecovery(incident.attribution, incident.assessment, set, this.deps.config());
+    const raw = planRecovery(incident.attribution, incident.assessment, set, this.deps.config(), previous);
     const plan: StoredPlan = {
       ...raw,
       id: this.deps.ids.next("PLAN"),
@@ -288,6 +293,7 @@ export class DecideIncident {
           incidentId: incident.id,
           status: "PLANNING",
           recommended: plan.recommended,
+          ...(previous && { after_verification: previous.outcome }),
           levels: plan.actions.map((a) => `${a.level}:${a.applicable ? "fits" : "n/a"}`),
         },
       }),
