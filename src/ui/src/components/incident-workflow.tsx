@@ -12,6 +12,15 @@ import { LifecycleStepper } from "@/components/lifecycle-stepper";
 import { RecoveryPlanCard } from "@/components/recovery-plan";
 import { api, ApiFailure, type AttributionReview, type IncidentRecord } from "@/lib/api";
 
+/** Status pill colour follows meaning: amber waits on a human, red is escalated, green only when resolved. */
+const STATUS_NEUTRAL = "bg-secondary text-secondary-foreground ring-border";
+const STATUS_TONE: Partial<Record<IncidentRecord["status"], string>> = {
+  AWAITING_APPROVAL: "bg-sev-2/15 text-warn-ink ring-sev-2/40",
+  NEEDS_REVIEW: "bg-sev-2/15 text-warn-ink ring-sev-2/40",
+  ESCALATED: "bg-sev-1/10 text-bad-ink ring-sev-1/30",
+  RESOLVED: "bg-ok/12 text-ok-ink ring-ok/30",
+};
+
 const waiting = (i: IncidentRecord | undefined) =>
   !!i &&
   (i.status === "EXECUTING" ||
@@ -88,17 +97,22 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
   return (
     <>
       <Card>
-        <CardHeader className="gap-3">
+        <CardHeader className="gap-4">
           <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            Incident <code className="text-sm">{i.id}</code>
-            <span className="text-muted-foreground text-sm font-normal">· {i.status.replace(/_/g, " ")}</span>
+            Incident <code className="bg-secondary rounded-md px-1.5 py-0.5 text-sm">{i.id}</code>
+            <span
+              key={i.status}
+              className={`animate-pop rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase ring-1 ring-inset ${STATUS_TONE[i.status] ?? STATUS_NEUTRAL}`}
+            >
+              {i.status.replace(/_/g, " ")}
+            </span>
             {canPlan && (
               <Button size="sm" className="ml-auto" disabled={busy} onClick={() => plan.mutate()}>
                 <ListChecks aria-hidden /> Propose recovery plan
               </Button>
             )}
           </CardTitle>
-          <LifecycleStepper status={i.status} />
+          <LifecycleStepper key={i.id} status={i.status} />
         </CardHeader>
         {error && (
           <CardContent>
@@ -107,11 +121,11 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
               <AlertDescription>
                 {error.message}
                 {Array.isArray(error.body.detail["gate"]) && (
-                  <ol className="mt-1 list-decimal pl-5 text-xs">
+                  <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 text-xs">
                     {(error.body.detail["gate"] as { link: string; verdict: string; detail: string }[]).map(
                       (s) => (
                         <li key={s.link}>
-                          {s.link.replace(/_/g, " ")}: {s.verdict} — {s.detail}
+                          <b>{s.link.replace(/_/g, " ")}</b>: {s.verdict} — {s.detail}
                         </li>
                       ),
                     )}
