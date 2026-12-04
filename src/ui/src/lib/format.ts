@@ -21,3 +21,38 @@ export function seconds(s: number): string {
   if (s < 120) return `${s}s`;
   return s < 7200 ? `${Math.round(s / 60)}m` : `~${Math.round(s / 3600)}h`;
 }
+
+const shortBst = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Dhaka",
+  day: "2-digit",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/** Display only: ISO-8601 UTC stamps inside free text read as "04 Dec, 09:22 BST". */
+export const humanTimes = (text: string) =>
+  text.replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b/g, (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : `${shortBst.format(d)} BST`;
+  });
+
+/** "04 Dec, 09:02 – 09:32 BST" when both ends fall on the same BST day. */
+export function bstRange(start: string, end: string): string {
+  const a = shortBst.formatToParts(new Date(start));
+  const b = shortBst.formatToParts(new Date(end));
+  const day = (p: Intl.DateTimeFormatPart[]) =>
+    p
+      .filter((x) => x.type === "day" || x.type === "month")
+      .map((x) => x.value)
+      .join(" ");
+  const time = (p: Intl.DateTimeFormatPart[]) =>
+    p
+      .filter((x) => x.type === "hour" || x.type === "minute")
+      .map((x) => x.value)
+      .join(":");
+  return day(a) === day(b)
+    ? `${day(a)}, ${time(a)} – ${time(b)} BST`
+    : `${day(a)}, ${time(a)} – ${day(b)}, ${time(b)} BST`;
+}
