@@ -27,7 +27,8 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts",
     "obs:up": "docker compose up -d otelcol-a otelcol-b prometheus loki tempo lb",
     "obs:down": "docker compose stop otelcol-a otelcol-b prometheus loki tempo lb",
-    "mesh": "tsx tools/emit-mesh.ts"
+    "mesh": "tsx tools/emit-mesh.ts",
+    "chaos": "tsx tools/chaos.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
