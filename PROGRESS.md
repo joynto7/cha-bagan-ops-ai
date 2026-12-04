@@ -20,7 +20,7 @@ Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Isl
 ## Timeline
 | CP | Window (BST) | Status |
 |---|---|---|
-| CP0 Foundation | 12:00–12:50 | `[~]` built and verified; first commit + GitHub repo wait for the member map |
+| CP0 Foundation | 12:05–12:20 | `[x]` done (pending: M2–M4 worktrees + collaborator invites) |
 | CP1 Observe + blast radius (R1, R3) | 12:50–14:50 | `[ ]` |
 | CP2 Attribute + decide + lifecycle (R2, R4) | 14:50–16:40 | `[ ]` |
 | **Judge CP1** | **17:00** | |
@@ -35,9 +35,12 @@ Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Isl
 ---
 
 ## CP0 — Foundation (owner: M1 / main) — 12:00–12:50
-- [~] New private GitHub repo `cha-bagan-ops-ai` under M1, 3 collaborators — **waiting for member map**
+- [x] Private GitHub repo https://github.com/joynto7/cha-bagan-ops-ai (owner M1 `joynto7`), `main` pushed — first commit `0495f0f`
+- [ ] Add the other 3 members as collaborators — **waiting for their track/name mapping**
 - [x] Local repo `cha-bagan-ops-ai/` (own `git init`, branch `main`; parent home dir is a separate repo)
-- [ ] `extensions.worktreeConfig` + 4 worktrees with per-member noreply identities — **waiting for member map**
+- [x] `extensions.worktreeConfig` on; `main` + `../wt-core` (`track/core`, pushed) use M1's identity `Joynto Ghosh <160159039+joynto7@users.noreply.github.com>`
+- [ ] `wt-app`, `wt-agent`, `wt-ui` worktrees with M2–M4 identities — **waiting for member map**
+- Push note: the active `gh` account on this PC is ArafatSany7; pushes as M1 use `GH_TOKEN=$(gh auth token --user joynto7)` per command (no global account switch).
 - [x] `CLAUDE.md`, `PROGRESS.md`, `REVIEW.md`, `.gitignore`, `.env.example`, README skeleton (§15 headings)
 - [x] `config/platform.yaml` + `config/platform.example.yaml` (SLO, 4-tier ladder, 3 exclusion rules, safety windows, autonomy, budgets, reasoning adapter)
 - [x] Hexagonal scaffold: `src/core/model` (observations, lifecycle vocabulary), `src/ports` (all 10 ports), stubs for `adapters/app/api/contracts/ui`
@@ -154,5 +157,5 @@ Scenario A: 4,260 / 30,000 errors from requests and from `http_requests_errors_t
 - Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
 
 ## Blockers
-- Member map (GitHub account ↔ member ↔ track, real names) needed for the first commit, worktrees and the GitHub repo.
+- M1 = joynto7 confirmed. Still needed: names + tracks for ArafatSany7, GitBintt, Azizul-Islam-Efath (worktrees, collaborator invites).
 - Organisers' fixtures unavailable → simulated fixtures generated from the statement (documented).
