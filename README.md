@@ -71,7 +71,10 @@ Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning a
 `prettier`, `@types/node`, `@types/pg`. Console (`src/ui`): `react`, `react-dom`, `@tanstack/react-query`,
 `recharts`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`, shadcn/ui components (copied into
 `src/ui/src/components/ui`) with `shadcn`, `radix-ui`, `lucide-react`, `class-variance-authority`,
-`cn`, `tw-animate-css`, `@fontsource-variable/geist`. Infrastructure: `postgres:16-alpine` image.
+`cn`, `tw-animate-css`, `@fontsource-variable/geist`. Infrastructure (docker images): `postgres:16-alpine`,
+`otel/opentelemetry-collector-contrib:0.116.1`, `prom/prometheus:v3.1.0`, `grafana/loki:3.3.2`,
+`grafana/tempo:2.6.1`, `haproxy:3.0-alpine` (CP6; see `docs/cp6-infra.md`). The OTLP exporter and metrics
+registry for the platform's own telemetry are written in-house (`src/adapters/otel/`).
 
 ## Attribution
 All application code written by the team during the event with AI coding assistance (allowed by rulebook §6.1).

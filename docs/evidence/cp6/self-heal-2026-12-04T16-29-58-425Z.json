@@ -1,0 +1,44 @@
+{
+  "drill": "self-heal",
+  "started": "2026-12-04T16:29:58.425Z",
+  "finished": "2026-12-04T16:32:01.274Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:29:58.598Z",
+      "event": "replayed scenario A",
+      "data": {
+        "incident": "INC-6260B092"
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:58.797Z",
+      "event": "approve and run through Git",
+      "data": {
+        "action": "ACT-801C34CA",
+        "level": "roll_back"
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:58.807Z",
+      "event": "action accepted",
+      "data": {
+        "status": 202
+      }
+    },
+    {
+      "at": "2026-12-04T16:30:04.841Z",
+      "event": "SelfHealRevertedAction firing",
+      "data": {
+        "afterSeconds": 6
+      }
+    },
+    {
+      "at": "2026-12-04T16:32:01.273Z",
+      "event": "SelfHealRevertedAction inactive",
+      "data": {
+        "afterSeconds": 116
+      }
+    }
+  ]
+}
