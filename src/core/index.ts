@@ -6,3 +6,6 @@ export * from "./sli/exclusions.js";
 export * from "./sli/metric-rollup.js";
 export * from "./sli/sli.js";
 export * from "./burn/ladder.js";
+export * from "./impact/blast-radius.js";
+export * from "./impact/severity.js";
+export * from "./assess.js";
