@@ -40,6 +40,22 @@ Member map (fill in when confirmed — see PROGRESS.md):
 | M3 | _TBD_ | T3 Agent / AI / guardrails | `wt-agent/` | `track/agent` |
 | M4 | _TBD_ | T4 UI / API | `wt-ui/` | `track/ui` |
 
+## 2a. GitHub workflow — MUST follow (judges score how professionally we use GitHub)
+1. **Every task is an issue** with a track label, a type label and its checkpoint milestone, opened by and
+   assigned to the owning member **from that member's own GitHub account**.
+2. **Work happens in the owner's worktree / track branch** and is committed with that member's identity.
+   Each git/gh command runs as the owner by prefixing `GH_TOKEN="$(gh auth token --user <login>)"` (push via
+   `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`). Never switch the global
+   `gh` account; never use `--author` overrides.
+3. **Commits are short and meaningful**: conventional, imperative, scoped, ≤ 60-char subject, one logical
+   change each — e.g. `feat(core): add canary exclusion rule`, `test(core): cover SLO recompute`. No "wip",
+   no giant mixed commits; a body only when the why is not obvious.
+4. **Every change reaches `main` through a PR** opened from the owner's account: short conventional title,
+   body = summary · `Closes #<issue>` · test output · checklist. CI must be green. M1 (`joynto7`) reviews and
+   merges with **rebase-merge** (keeps the small commits). Only M1 integration/docs commits go straight to main.
+5. Checkpoint reviews (CPx-R) are tracked as issues labelled `review` on that checkpoint's milestone.
+6. Honest attribution: an account is used only for the track its member owns, directs and can explain.
+
 ## 3. Stack (ADR-001)
 TypeScript (strict, ESM) on Node ≥22 · Fastify 5 API · PostgreSQL 16 (docker compose) via `pg` + SQL
 migrations · separate worker on an outbox (`FOR UPDATE SKIP LOCKED`) · zod at every boundary · Vitest ·

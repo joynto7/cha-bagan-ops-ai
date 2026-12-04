@@ -20,7 +20,7 @@ Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Isl
 ## Timeline
 | CP | Window (BST) | Status |
 |---|---|---|
-| CP0 Foundation | 12:05–12:20 | `[x]` done (pending: M2–M4 worktrees + collaborator invites) |
+| CP0 Foundation | 12:05–12:20 | `[x]` done (pending: M2–M4 worktrees) |
 | CP1 Observe + blast radius (R1, R3) | 12:50–14:50 | `[ ]` |
 | CP2 Attribute + decide + lifecycle (R2, R4) | 14:50–16:40 | `[ ]` |
 | **Judge CP1** | **17:00** | |
@@ -36,7 +36,8 @@ Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Isl
 
 ## CP0 — Foundation (owner: M1 / main) — 12:00–12:50
 - [x] Private GitHub repo https://github.com/joynto7/cha-bagan-ops-ai (owner M1 `joynto7`), `main` pushed — first commit `0495f0f`
-- [ ] Add the other 3 members as collaborators — **waiting for their track/name mapping**
+- [x] Collaborators with write access: ArafatSany7, GitBintt, Azizul-Islam-Efath (accepted)
+- [x] Labels (track:*, type:*, review, blocked) and milestones CP0–CP7 on GitHub; workflow rules in CLAUDE.md §2a
 - [x] Local repo `cha-bagan-ops-ai/` (own `git init`, branch `main`; parent home dir is a separate repo)
 - [x] `extensions.worktreeConfig` on; `main` + `../wt-core` (`track/core`, pushed) use M1's identity `Joynto Ghosh <160159039+joynto7@users.noreply.github.com>`
 - [ ] `wt-app`, `wt-agent`, `wt-ui` worktrees with M2–M4 identities — **waiting for member map**
