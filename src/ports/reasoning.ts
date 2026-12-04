@@ -2,10 +2,9 @@
  * Driven: the AI. Adapters: LLM, deterministic rules, and a fault adapter replaying llm-faults.json.
  * Output crossing this port is untrusted until validated by the output guardrail (R16).
  */
-import type { LogLine, ConfigRevision, TraceSpan, ServiceInfo } from "../core/index.js";
+import type { LogLine, ConfigRevision, TraceSpan, ServiceInfo, FailureMode } from "../core/index.js";
 
-export type FailureMode =
-  "pool_overflow" | "host_ejection" | "deadline_exceeded" | "upstream_error" | "rate_limited" | "unknown";
+export type { FailureMode };
 
 export interface ReasoningStatus {
   readonly adapter: string;

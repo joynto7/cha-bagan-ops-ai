@@ -20,6 +20,17 @@ const duration = z.string().refine(
   },
   { message: "expected a duration such as 30s, 5m, 1h or 3d" },
 );
+const regex = z.string().refine(
+  (s) => {
+    try {
+      new RegExp(s);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: "expected a valid regular expression" },
+);
 const objective = z.number().gt(0).lt(1);
 const slo = z.object({
   objective,
@@ -85,6 +96,42 @@ const Schema = z
       upstream_requests: z.string(),
       upstream_retries: z.string(),
       local_rate_limited: z.string(),
+    }),
+    safety: z
+      .object({
+        human_recency_window: duration,
+        emergency_pattern: regex,
+        bot_author_pattern: regex,
+        self_heal_revert_interval: duration,
+      })
+      .loose(),
+    attribution: z.object({
+      mechanisms: z
+        .array(
+          z.object({
+            mode: z.enum([
+              "pool_overflow",
+              "host_ejection",
+              "deadline_exceeded",
+              "upstream_error",
+              "rate_limited",
+            ]),
+            flags: z.array(z.string().min(1)).min(1),
+            object_kinds: z.array(z.string().min(1)).min(1),
+            meaning: z.string(),
+            fields: z
+              .array(
+                z.object({
+                  match: z.string().min(1),
+                  metric: z.string().min(1),
+                  when: z.enum(["positive", "zero"]),
+                }),
+              )
+              .min(1),
+          }),
+        )
+        .min(1),
+      upstream_health: z.object({ replicas_ready: z.string(), ejections: z.string() }),
     }),
   })
   .loose();
@@ -169,6 +216,25 @@ export function toPlatformConfig(input: unknown, source = "config"): PlatformCon
       upstreamRequests: c.signals.upstream_requests,
       upstreamRetries: c.signals.upstream_retries,
       localRateLimited: c.signals.local_rate_limited,
+    },
+    safety: {
+      humanRecencySeconds: parseDuration(c.safety.human_recency_window),
+      emergencyPattern: c.safety.emergency_pattern,
+      botAuthorPattern: c.safety.bot_author_pattern,
+      selfHealRevertSeconds: parseDuration(c.safety.self_heal_revert_interval),
+    },
+    attribution: {
+      mechanisms: c.attribution.mechanisms.map((m) => ({
+        mode: m.mode,
+        flags: m.flags,
+        objectKinds: m.object_kinds,
+        meaning: m.meaning,
+        fields: m.fields,
+      })),
+      upstreamHealth: {
+        replicasReady: c.attribution.upstream_health.replicas_ready,
+        ejections: c.attribution.upstream_health.ejections,
+      },
     },
     raw: c as Record<string, unknown>,
   };
