@@ -7,6 +7,9 @@ import {
   InMemoryObservations,
 } from "../../src/adapters/memory/stores.js";
 import { RandomIds } from "../../src/adapters/ids.js";
+import { RulesReasoning } from "../../src/adapters/reasoning/rules.js";
+import { DecideIncident } from "../../src/app/decide.js";
+import { IncidentService } from "../../src/app/incident-service.js";
 import { ObserveScenario } from "../../src/app/observe.js";
 import type { Actor, PlatformConfig } from "../../src/core/index.js";
 
@@ -25,9 +28,13 @@ export function harness() {
     config: () => config,
     ids: new RandomIds(),
   };
+  const observe = new ObserveScenario(deps);
+  const decide = new DecideIncident({ ...deps, reasoning: new RulesReasoning() });
   return {
     ...deps,
-    observe: new ObserveScenario(deps),
+    observe,
+    decide,
+    service: new IncidentService(observe, deps.incidents, deps.audit, decide),
     loads: () => loads,
     setObjective(objective: number) {
       config = { ...config, slo: { ...config.slo, defaults: { ...config.slo.defaults, objective } } };

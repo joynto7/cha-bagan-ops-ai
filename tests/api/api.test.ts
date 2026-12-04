@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildApi } from "../../src/api/app.js";
 import { FixtureCatalog } from "../../src/adapters/fixture/catalog.js";
-import { IncidentService } from "../../src/app/incident-service.js";
 import { harness } from "../app/harness.js";
 
 function api(ready = true) {
   const h = harness();
   const app = buildApi({
-    service: new IncidentService(h.observe, h.incidents, h.audit),
+    service: h.service,
     observe: h.observe,
     incidents: h.incidents,
     observations: h.observations,
