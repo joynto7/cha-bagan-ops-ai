@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Play, RefreshCw } from "lucide-react";
+import { Activity, OctagonX, Play, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,16 @@ export default function App() {
   const ready = useQuery({ queryKey: ["ready"], queryFn: api.ready, refetchInterval: 5000, retry: false });
   const scenarios = useQuery({ queryKey: ["scenarios", reading], queryFn: () => api.scenarios(reading) });
   const incidents = useQuery({ queryKey: ["incidents"], queryFn: api.incidents, refetchInterval: 5000 });
+  const controls = useQuery({ queryKey: ["controls"], queryFn: api.controls, refetchInterval: 5000 });
+  const kill = useMutation({
+    mutationFn: (on: boolean) =>
+      api.killSwitch(on, on ? "kill switch pressed in the console" : "agent resumed from the console"),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["controls"] });
+      void qc.invalidateQueries({ queryKey: ["trajectory"] });
+    },
+  });
+  const killed = controls.data?.killSwitch ?? false;
 
   const replay = useMutation({
     mutationFn: (id: string) => api.replay(id, reading),
@@ -55,7 +65,7 @@ export default function App() {
     if (top < 0 || top > window.innerHeight / 3) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [view]);
 
-  const error = (replay.error ?? openIncident.error) as ApiFailure | null;
+  const error = (replay.error ?? openIncident.error ?? kill.error) as ApiFailure | null;
   const a = view?.assessment;
 
   return (
@@ -70,6 +80,19 @@ export default function App() {
               Incident commander for the Kolapata Pay service mesh
             </p>
           </div>
+          <Button
+            size="sm"
+            variant={killed ? "outline" : "destructive"}
+            disabled={kill.isPending || !controls.isSuccess}
+            onClick={() => kill.mutate(!killed)}
+            title={
+              killed
+                ? `On since ${controls.data?.changedAt ?? ""} (${controls.data?.changedBy?.id ?? ""}): every incident is at L0`
+                : "Drop every incident to L0; running agents stop within one step"
+            }
+          >
+            <OctagonX aria-hidden /> {killed ? "Kill switch ON · resume agent" : "Kill switch"}
+          </Button>
           <Badge variant={ready.isSuccess ? "outline" : "destructive"}>
             {ready.isSuccess ? "API ready · store up" : "API not ready"}
           </Badge>
