@@ -2,7 +2,7 @@
   "name": "cha-bagan-ops-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "CHA-BAGAN OPS AI \u2014 agentic incident commander for a service mesh (AI Builders Hackathon 2026)",
+  "description": "CHA-BAGAN OPS AI — agentic incident commander for a service mesh (AI Builders Hackathon 2026)",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -24,6 +24,7 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "fastify": "^5.12.8",
     "pg": "^8.23.1",
     "yaml": "^2.9.1",

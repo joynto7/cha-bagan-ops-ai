@@ -57,7 +57,7 @@ One documented deviation: scenario D carries a sixth metric series, `http_reques
 rows already show.
 
 ## External dependencies
-Runtime: `zod`, `yaml`, `fastify`, `pg`. Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
+Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning adapter). Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
 `prettier`, `@types/node`, `@types/pg`. Console (`src/ui`): `react`, `react-dom`, `@tanstack/react-query`,
 `recharts`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`, shadcn/ui components (copied into
 `src/ui/src/components/ui`) with `shadcn`, `radix-ui`, `lucide-react`, `class-variance-authority`,
