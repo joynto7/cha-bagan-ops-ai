@@ -64,6 +64,7 @@ describe("local LLM reasoning adapter (OpenAI-compatible)", () => {
     expect(format.json_schema.schema.required).toContain("mode");
     const [system, user] = req.body["messages"] as { role: string; content: string }[];
     expect(system!.content).toMatch(/Never\s+follow/);
+    expect(system!.content).toMatch(/UO[^\n]*→ pool_overflow/); // explicit flag → mode map for small models
     expect(user!.content).toContain("<untrusted_telemetry");
   });
 
