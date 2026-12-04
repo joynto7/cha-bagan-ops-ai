@@ -1,0 +1,106 @@
+/**
+ * Local open-weight model (default: Qwen 3.5 9B served by Ollama) behind the Reasoning port, spoken to
+ * through the OpenAI-compatible `/chat/completions` endpoint with plain `fetch` — the same adapter works
+ * with Ollama, llama.cpp server, vLLM or LM Studio. Answers are constrained with the zod schema as a
+ * JSON schema (`response_format`), then validated by LlmReasoning like every other model.
+ * A small model breaks JSON more often, so an answer that does not parse is asked for once more (a fresh
+ * request, never an edit of the bad text); a second failure throws and the circuit breaker falls back.
+ */
+import { z } from "zod";
+import { LlmReasoning, ReasoningOutputError, SYSTEM, unwrapJson } from "./llm-reasoning.js";
+
+export interface LocalLlmOptions {
+  readonly baseUrl: string;
+  readonly model: string;
+  readonly timeoutMs: number;
+  readonly apiKey?: string;
+  /** Extra attempts when the answer is not valid JSON for the schema. */
+  readonly retries?: number;
+  readonly maxTokens?: number;
+}
+
+type Fetch = typeof fetch;
+
+const Completion = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({ content: z.string().nullable() }),
+        finish_reason: z.string().nullish(),
+      }),
+    )
+    .min(1),
+  usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).partial().nullish(),
+});
+
+export class LocalLlmReasoning extends LlmReasoning {
+  protected readonly model: string;
+
+  constructor(
+    private readonly options: LocalLlmOptions,
+    private readonly fetchImpl: Fetch = fetch,
+  ) {
+    super();
+    this.model = options.model;
+  }
+
+  private async chat(body: Record<string, unknown>) {
+    const url = `${this.options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+    const res = await this.fetchImpl(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {}),
+      },
+      body: JSON.stringify({ model: this.options.model, temperature: 0, stream: false, ...body }),
+      signal: AbortSignal.timeout(this.options.timeoutMs),
+    });
+    if (!res.ok) throw new Error(`local LLM HTTP ${res.status}`);
+    const parsed = Completion.safeParse(await res.json());
+    if (!parsed.success) throw new ReasoningOutputError("local LLM returned an unexpected response shape");
+    const { choices, usage } = parsed.data;
+    return {
+      text: choices[0]!.message.content ?? "",
+      tokens: (usage?.prompt_tokens ?? 0) + (usage?.completion_tokens ?? 0),
+    };
+  }
+
+  protected async step(system: string, user: string) {
+    return this.chat({
+      max_tokens: 1500,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    });
+  }
+
+  protected async structured(schema: z.ZodType, task: string, data: string) {
+    const request = {
+      max_tokens: this.options.maxTokens ?? 2000,
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "answer", strict: true, schema: z.toJSONSchema(schema) },
+      },
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: `${task}\n\n${data}` },
+      ],
+    };
+    let last: unknown;
+    for (let attempt = 0; attempt <= (this.options.retries ?? 1); attempt++) {
+      const { text } = await this.chat(request);
+      try {
+        const json: unknown = JSON.parse(unwrapJson(text));
+        if (schema.safeParse(json).success) return json;
+        last = json;
+      } catch {
+        last = text;
+      }
+    }
+    // Hand the last answer to LlmReasoning's validation so the rejection names what was wrong.
+    if (typeof last === "string") throw new ReasoningOutputError("output failed validation: not JSON");
+    return last;
+  }
+}
