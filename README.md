@@ -45,6 +45,9 @@ eight baseline scenarios from the statement's own specification (Appendix A form
 behaviour, Appendix B signals). `fixtures/corrected/` applies the §17 errata (Part II reading). The platform
 never imports the generator and hard-codes nothing from it; the loader reads the official compact format, so
 the organisers' files can replace these unchanged.
+One documented deviation: scenario D carries a sixth metric series, `http_requests_total{attempt="retry"}`
+(2,400), so the metric path can reproduce the corrected 3,600 / 32,400 = 11.1% (§17) that the request
+rows already show.
 
 ## External dependencies
 Runtime: `zod`, `yaml` (more added per checkpoint). Dev: `typescript`, `tsx`, `vitest`, `eslint`,
