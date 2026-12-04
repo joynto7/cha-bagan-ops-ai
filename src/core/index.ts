@@ -14,3 +14,4 @@ export * from "./decide/recovery-plan.js";
 export * from "./lifecycle/state-machine.js";
 export * from "./safety/gate.js";
 export * from "./verify/verify.js";
+export * from "./agent/guardrails.js";
