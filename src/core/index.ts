@@ -25,3 +25,5 @@ export * from "./attribution/rank.js";
 export * from "./correlate/correlate.js";
 export * from "./correlate/storm.js";
 export * from "./advanced/analyze.js";
+export * from "./learn/learn.js";
+export * from "./learn/pir.js";
