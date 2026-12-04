@@ -17,8 +17,17 @@ export interface IncidentCommand {
     actor: Actor,
     correction?: Readonly<Record<string, string>>,
   ): Promise<void>;
-  approve(incidentId: string, planId: string, actor: Actor, rationale: string): Promise<void>;
-  executeAction(incidentId: string, actionId: string, idempotencyKey: string, actor: Actor): Promise<unknown>;
-  recordVerification(incidentId: string, actor: Actor): Promise<void>;
-  close(incidentId: string, actor: Actor, note: string): Promise<void>;
+  /** Execute one planned action; `approve` records the caller's approval of that exact action. */
+  executeAction(
+    incidentId: string,
+    request: {
+      readonly planId: string;
+      readonly actionId: string;
+      readonly idempotencyKey: string;
+      readonly approve: boolean;
+      readonly note?: string;
+    },
+    actor: Actor,
+  ): Promise<unknown>;
+  close(incidentId: string, actor: Actor, note: string): Promise<unknown>;
 }

@@ -23,7 +23,7 @@ import {
 } from "../core/index.js";
 import type { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { AttributionNotConfirmedError, RevisionNotFoundError, type Review } from "../app/decide.js";
-import { NotImplementedError, type IncidentService } from "../app/incident-service.js";
+import type { IncidentService } from "../app/incident-service.js";
 import { IncidentNotFoundError, ScenarioNotFoundError, type ObserveScenario } from "../app/observe.js";
 import type { IncidentRepository, ObservationRepository } from "../app/repositories.js";
 
@@ -104,8 +104,6 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         }),
       );
     }
-    if (err instanceof NotImplementedError)
-      return reply.status(501).send(body("not_implemented", err.message));
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) {
       return reply.status(e.statusCode).send(body("invalid_request", e.message ?? "bad request"));
