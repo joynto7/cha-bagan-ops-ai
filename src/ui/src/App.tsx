@@ -12,6 +12,7 @@ import { BlastRadius } from "@/components/blast-radius";
 import { BurnLadder } from "@/components/burn-ladder";
 import { ExclusionWaterfall } from "@/components/exclusion-waterfall";
 import { HistoryTimeline } from "@/components/history-timeline";
+import { IncidentWorkflow } from "@/components/incident-workflow";
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
 import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
@@ -176,7 +177,7 @@ export default function App() {
           {!a && (
             <Card>
               <CardContent className="text-muted-foreground py-16 text-center text-sm">
-                Pick a scenario and replay it to see the SLI, burn ladder and blast radius.
+                Pick a scenario and replay it to see the SLI, burn ladder, blast radius, attribution and plan.
               </CardContent>
             </Card>
           )}
@@ -216,6 +217,7 @@ export default function App() {
                   </ul>
                 </CardContent>
               </Card>
+              {view?.incidentId && <IncidentWorkflow key={view.incidentId} incidentId={view.incidentId} />}
               <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
                 <SliCard a={a} />
                 <ExclusionWaterfall a={a} />
