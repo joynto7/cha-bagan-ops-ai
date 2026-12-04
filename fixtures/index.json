@@ -157,6 +157,27 @@
         "trace_spans": 2,
         "config_revisions": 1
       }
+    },
+    {
+      "id": "M",
+      "title": "Metastable retry storm",
+      "file": "scenario-M.compact.json",
+      "requirements": [
+        "R5",
+        "R6",
+        "R12"
+      ],
+      "decisions": [
+        "D2",
+        "D3"
+      ],
+      "counts": {
+        "request_observations": 38520,
+        "metric_series": 8,
+        "log_lines": 3,
+        "trace_spans": 5,
+        "config_revisions": 2
+      }
     }
   ]
 }
