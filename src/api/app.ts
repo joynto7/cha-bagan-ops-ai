@@ -24,7 +24,12 @@ import {
   type PlatformConfig,
 } from "../core/index.js";
 import type { FixtureCatalog } from "../adapters/fixture/catalog.js";
-import { AttributionNotConfirmedError, RevisionNotFoundError, type Review } from "../app/decide.js";
+import {
+  AttributionNotConfirmedError,
+  ReviewRefusedError,
+  RevisionNotFoundError,
+  type Review,
+} from "../app/decide.js";
 import {
   ForbiddenError,
   IdempotencyKeyReusedError,
@@ -105,6 +110,14 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         .status(409)
         .send(body("invalid_transition", err.message, { current_status: err.from, requested: err.to }));
     }
+    if (err instanceof ReviewRefusedError)
+      return reply.status(409).send(
+        body("invalid_transition", err.message, {
+          current_status: err.status,
+          requested: "confirm",
+          ...(err.decidedBy && { decided_by: err.decidedBy }),
+        }),
+      );
     if (err instanceof AttributionNotConfirmedError) {
       return reply.status(409).send(
         body("attribution_not_confirmed", err.message, {

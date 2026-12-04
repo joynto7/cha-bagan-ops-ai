@@ -5,7 +5,6 @@
  * and a plan is only built on a confirmed cause.
  */
 import {
-  InvalidTransitionError,
   attribute,
   planRecovery,
   transition,
@@ -63,6 +62,21 @@ export class AttributionNotConfirmedError extends Error {
   constructor(readonly incidentId: string) {
     super(`incident ${incidentId} has no confirmed attribution; a human must confirm or correct it first`);
     this.name = "AttributionNotConfirmedError";
+  }
+}
+
+/** A confirm that does not apply: the incident is not waiting at ATTRIBUTED, or a human already decided. */
+export class ReviewRefusedError extends Error {
+  constructor(
+    readonly status: IncidentStatus,
+    readonly decidedBy: Actor | null,
+  ) {
+    super(
+      decidedBy
+        ? `cannot confirm: the cause was already ${status === "ATTRIBUTED" ? "confirmed" : "decided"} by ${decidedBy.id} (${decidedBy.role}); incident is ${status}`
+        : `cannot confirm: incident is ${status}, not ATTRIBUTED`,
+    );
+    this.name = "ReviewRefusedError";
   }
 }
 
@@ -165,7 +179,7 @@ export class DecideIncident {
       // Only a pipeline attribution waiting at ATTRIBUTED, not yet decided by a human, can be confirmed;
       // a second confirm must not overwrite who confirmed it.
       if (incident.status !== "ATTRIBUTED" || !incident.attribution || incident.decision)
-        throw new InvalidTransitionError(incident.status, "PLANNING");
+        throw new ReviewRefusedError(incident.status, incident.decision?.actor ?? null);
       const note = review.note ?? `confirmed by ${actor.role}`;
       const decision: AttributionDecision = { decision: "confirmed", actor, at, note };
       const updated = { ...incident, decision };

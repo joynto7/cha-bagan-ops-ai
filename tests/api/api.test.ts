@@ -155,8 +155,9 @@ describe("API: attribution and plans (CP2)", () => {
     expect(again.statusCode).toBe(409);
     expect(again.json()).toMatchObject({
       error: "invalid_transition",
-      detail: { current_status: "AWAITING_APPROVAL" },
+      detail: { current_status: "AWAITING_APPROVAL", requested: "confirm" },
     });
+    expect(again.json().detail.decided_by.role).toBe("on-call-sre");
   });
 
   it("validates the body first, then the incident, then the change event", async () => {
