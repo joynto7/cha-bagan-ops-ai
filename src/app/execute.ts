@@ -22,21 +22,23 @@ import {
   type HistoryEvent,
   type HistoryEventType,
   type PlatformConfig,
+  InvalidTransitionError,
 } from "../core/index.js";
 import type { AuditStore } from "../ports/audit-store.js";
 import type { Clock } from "../ports/clock.js";
-import type { Remediation } from "../ports/remediation.js";
+import type { Remediation, RemediationOutcome } from "../ports/remediation.js";
 import { PIPELINE, type DecideIncident } from "./decide.js";
 import { IncidentNotFoundError } from "./observe.js";
-import type {
-  ActionRecord,
-  ClosureRecord,
-  ExecutionState,
-  IdGenerator,
-  IncidentRecord,
-  IncidentRepository,
-  OutboxJob,
-  VerificationRecord,
+import {
+  ConcurrentChangeError,
+  type ActionRecord,
+  type ClosureRecord,
+  type ExecutionState,
+  type IdGenerator,
+  type IncidentRecord,
+  type IncidentRepository,
+  type OutboxJob,
+  type VerificationRecord,
 } from "./repositories.js";
 
 export interface ExecuteDeps {
@@ -145,14 +147,12 @@ export class ExecuteIncident {
   }
 
   async requestAction(incidentId: string, req: ActionRequest, actor: Actor): Promise<ActionResult> {
-    // 1. identifiers
+    // 1. identifiers (the incident; the plan action is resolved after a replay check, because a
+    //    replayed key must still answer after a re-plan replaced the plan it was issued against)
     const incident = await this.load(incidentId);
-    const planned =
-      incident.plan?.id === req.planId ? incident.plan.actions.find((a) => a.id === req.actionId) : undefined;
-    if (!planned) throw new PlanActionNotFoundError(req.planId, req.actionId);
+    const exec = incident.execution ?? EMPTY;
 
     // 2. idempotency: a replay returns the original outcome even if the incident has moved on.
-    const exec = incident.execution ?? EMPTY;
     const original = exec.actions.find((a) => a.idempotencyKey === req.idempotencyKey);
     if (original) {
       await this.deps.audit.append([
@@ -173,10 +173,15 @@ export class ExecuteIncident {
     } | null;
     if (owner && owner.incidentId !== incident.id)
       throw new IdempotencyKeyReusedError(req.idempotencyKey, owner.incidentId);
+    const planned =
+      incident.plan?.id === req.planId ? incident.plan.actions.find((a) => a.id === req.actionId) : undefined;
+    if (!planned) throw new PlanActionNotFoundError(req.planId, req.actionId);
 
     // 3. authorisation: only a named human holding the approver role approves.
+    //    (an action that cannot run at all is answered by the gate with not_applicable instead)
+    const executable = planned.applicable && planned.level !== "escalate";
     const allowed = [planned.approverRole ?? "on-call-sre", "engineering-manager"];
-    if (req.approve && (!human(actor) || !allowed.includes(actor.role)))
+    if (executable && req.approve && (!human(actor) || !allowed.includes(actor.role)))
       throw new ForbiddenError(
         `${actor.role} cannot approve ${planned.level}; it needs ${allowed.join(" or ")}`,
         allowed,
@@ -224,6 +229,7 @@ export class ExecuteIncident {
       desiredValue: planned.desiredValue,
       idempotencyKey: req.idempotencyKey,
       channel,
+      idempotencyClass: planned.idempotencyClass,
       requestedBy: actor,
       requestedAt: at,
       approval,
@@ -236,9 +242,25 @@ export class ExecuteIncident {
       status,
       execution: { ...exec, actions: [...exec.actions, action] },
     };
-    await this.deps.incidents.saveWithJobs(updated, [
-      { kind: "execute", incidentId: incident.id, key: req.idempotencyKey },
-    ]);
+    try {
+      // Locked against the status we read: of concurrent requests only the first one moves the incident.
+      await this.deps.incidents.saveWithJobs(
+        updated,
+        [{ kind: "execute", incidentId: incident.id, key: req.idempotencyKey }],
+        incident.status,
+      );
+    } catch (err) {
+      if (!(err instanceof ConcurrentChangeError)) throw err;
+      const now = await this.load(incident.id);
+      if (now.execution?.actions.some((a) => a.idempotencyKey === req.idempotencyKey))
+        return this.requestAction(incidentId, req, actor); // same key won the race: answer as a replay
+      await this.deps.audit.append([
+        this.event(incident.id, "action_refused", actor, `concurrent change: ${err.message}`, {
+          after: { level: planned.level, status: now.status },
+        }),
+      ]);
+      throw new InvalidTransitionError(now.status, "EXECUTING");
+    }
     await this.deps.audit.rememberIdempotent(`action:${req.idempotencyKey}`, { incidentId: incident.id });
     return { replayed: false, action, incident: updated };
   }
@@ -259,19 +281,31 @@ export class ExecuteIncident {
     const exec = incident.execution ?? EMPTY;
     const action = exec.actions.find((a) => a.idempotencyKey === job.key);
     if (!action || action.status !== "queued") return;
-    const outcome = await this.remediation().execute({
-      idempotencyKey: action.idempotencyKey,
-      incidentId: incident.id,
-      environment: `${incident.reading}/${incident.scenarioId}`,
-      action: action.level,
-      target: action.target ?? incident.assessment.scenarioId,
-      ...(action.field !== null && { field: action.field }),
-      ...(action.desiredValue !== null && { desiredValue: action.desiredValue }),
-      idempotencyClass: "idempotent",
-      channel: action.channel,
-      approval: action.approval,
-      dryRun: false,
-    });
+    let outcome: RemediationOutcome;
+    try {
+      outcome = await this.remediation().execute({
+        idempotencyKey: action.idempotencyKey,
+        incidentId: incident.id,
+        environment: `${incident.reading}/${incident.scenarioId}`,
+        action: action.level,
+        target: action.target ?? incident.assessment.scenarioId,
+        ...(action.field !== null && { field: action.field }),
+        ...(action.desiredValue !== null && { desiredValue: action.desiredValue }),
+        idempotencyClass: action.idempotencyClass,
+        channel: action.channel,
+        approval: action.approval,
+        dryRun: false,
+      });
+    } catch (err) {
+      // A remediation that throws (unknown environment, adapter down) must not strand the incident.
+      outcome = {
+        idempotencyKey: action.idempotencyKey,
+        applied: false,
+        replayed: false,
+        detail: `remediation error: ${(err as Error).message}`,
+        steps: [],
+      };
+    }
     const done: ActionRecord = { ...action, status: outcome.applied ? "applied" : "failed", outcome };
     const actions = exec.actions.map((a) => (a.idempotencyKey === job.key ? done : a));
     const steps = outcome.steps.map((s) => `${s.name}:${s.status}`).join(" → ");
@@ -327,13 +361,22 @@ export class ExecuteIncident {
     if (incident.status !== "VERIFYING" || !action || !incident.attribution) return;
     if (exec.verifications.some((v) => v.actionKey === job.key)) return;
     const config = this.deps.config();
-    const window = await this.remediation().observeAfter(
-      `${incident.reading}/${incident.scenarioId}`,
-      action.target ?? "",
-      action.field,
-      config.verification.holdPeriodSeconds,
-      config.verification.bucketSeconds,
-    );
+    let window: Awaited<ReturnType<Remediation["observeAfter"]>>;
+    try {
+      window = await this.remediation().observeAfter(
+        `${incident.reading}/${incident.scenarioId}`,
+        action.target ?? "",
+        action.field,
+        config.verification.holdPeriodSeconds,
+        config.verification.bucketSeconds,
+      );
+    } catch (err) {
+      await this.deps.incidents.save({ ...incident, status: transition(incident.status, "ESCALATED") });
+      await this.deps.audit.append([
+        this.escalation(incident, `verification could not observe the target: ${(err as Error).message}`),
+      ]);
+      return;
+    }
     const v = verifyRecovery(incident.attribution, window, incident.assessment.objective, config);
     const record: VerificationRecord = {
       ...v,
@@ -380,7 +423,15 @@ export class ExecuteIncident {
         after: { ...snapshot, next: "PLANNING" },
       }),
     ]);
-    await this.deps.decide.plan(incident.id, PIPELINE, v);
+    try {
+      await this.deps.decide.plan(incident.id, PIPELINE, v);
+    } catch (err) {
+      // Re-planning failed: hand over rather than leave the incident in VERIFYING with no way forward.
+      await this.deps.incidents.save({ ...withRecord, status: transition(incident.status, "ESCALATED") });
+      await this.deps.audit.append([
+        this.escalation(incident, `re-planning after ${v.outcome} failed: ${(err as Error).message}`),
+      ]);
+    }
   }
 
   /** Closure (human). Needs a recorded recovery; records the budget the incident consumed. */
