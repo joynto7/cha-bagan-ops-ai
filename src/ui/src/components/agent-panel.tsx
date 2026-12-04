@@ -38,7 +38,7 @@ const guardDot: Record<GuardrailDecision["verdict"], string> = {
 
 function StepView({ s }: { s: AgentStep }) {
   return (
-    <div className="animate-rise bg-secondary/40 space-y-2.5 rounded-xl border p-4 text-sm">
+    <div className="animate-rise bg-surface/60 space-y-3 rounded-xl border p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="bg-card">
           step {s.n}
@@ -53,13 +53,10 @@ function StepView({ s }: { s: AgentStep }) {
           {s.verdict}
         </span>
         <span className="text-muted-foreground ml-auto text-xs tabular-nums">
-          {bst(s.at)} · {s.level} · {s.durationMs} ms · {s.tokens} tokens · input {s.inputDigest}
+          {bst(s.at)} · {s.level} · {s.durationMs} ms · {s.tokens} tok · in {s.inputDigest}
         </span>
       </div>
-      <p>
-        <span className="text-muted-foreground">Reasoning: </span>
-        {s.reasoning}
-      </p>
+      <p>{s.reasoning}</p>
       {Object.keys(s.args).length > 0 && (
         <p className="text-xs">
           <span className="text-muted-foreground">Args: </span>
@@ -74,7 +71,7 @@ function StepView({ s }: { s: AgentStep }) {
       )}
       {s.raw && (
         <p className="text-xs">
-          <span className="text-muted-foreground">Raw model output: </span>
+          <span className="text-muted-foreground">Raw output: </span>
           <code className="break-all">{s.raw}</code>
         </p>
       )}
@@ -184,20 +181,27 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
             </Button>
           </div>
         </CardTitle>
-        <CardDescription>
-          Effective level{" "}
-          <span className="bg-foreground text-background mx-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums">
-            {data?.level.level}
-          </span>{" "}
-          — {data?.level.reason}
-          {data?.autonomy && (
-            <>
-              {" "}
-              · set by {data.autonomy.actor.id} ({data.autonomy.actor.role}) at {bst(data.autonomy.at)}: “
-              {data.autonomy.rationale}”
-            </>
-          )}
-          . Typed tools only; every step passes the input, tool, output, policy and budget guardrails in code.
+        <CardDescription className="space-y-1.5">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="bg-foreground text-background rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums">
+              {data?.level.level}
+            </span>
+            <span>{data?.level.reason}</span>
+            {data?.autonomy && (
+              <span className="text-muted-foreground">
+                · {data.autonomy.actor.id} ({data.autonomy.actor.role}), {bst(data.autonomy.at)}: “
+                {data.autonomy.rationale}”
+              </span>
+            )}
+          </span>
+          <span className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-muted-foreground">Typed tools · guardrails</span>
+            {["input", "tool", "output", "policy", "budget"].map((g) => (
+              <span key={g} className="bg-surface rounded border px-1.5 py-px text-[10.5px]">
+                {g}
+              </span>
+            ))}
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -218,8 +222,8 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
           </Alert>
         )}
         {steps.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            No agent run yet. Choose an autonomy level and run the agent.
+          <p className="text-muted-foreground bg-surface/60 rounded-lg border border-dashed px-4 py-6 text-center text-sm">
+            No run yet — pick a level and run the agent.
           </p>
         ) : (
           <>

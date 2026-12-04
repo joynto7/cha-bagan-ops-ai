@@ -30,7 +30,7 @@ function ActionBlock({ a }: { a: ActionRecord }) {
           {a.status}
         </Badge>
         <span className="text-muted-foreground text-xs">
-          requested by {a.requestedBy.id} ({a.requestedBy.role}) · {bst(a.requestedAt)} · key{" "}
+          {a.requestedBy.id} ({a.requestedBy.role}) · {bst(a.requestedAt)} · key{" "}
           <code>{a.idempotencyKey.slice(0, 8)}</code>
         </span>
       </div>
@@ -47,7 +47,7 @@ function ActionBlock({ a }: { a: ActionRecord }) {
       )}
       <details className="text-xs">
         <summary className="text-muted-foreground cursor-pointer">
-          Safety gate — {a.gate.trail.length} links passed
+          Safety gate · {a.gate.trail.length} links passed
         </summary>
         <ol className="mt-1.5 list-decimal space-y-0.5 pl-5">
           {a.gate.trail.map((s) => (
@@ -59,8 +59,8 @@ function ActionBlock({ a }: { a: ActionRecord }) {
       </details>
       {a.status === "queued" ? (
         <p className="text-muted-foreground flex items-center gap-1 text-xs">
-          <CircleDashed className="text-primary size-3.5 animate-spin" aria-hidden /> queued in the outbox —
-          the worker applies it
+          <CircleDashed className="text-primary size-3.5 animate-spin" aria-hidden /> Queued in the outbox —
+          the worker will apply it
         </p>
       ) : (
         a.outcome && (
@@ -87,7 +87,7 @@ function ActionBlock({ a }: { a: ActionRecord }) {
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
     <div
-      className={`rounded-xl border p-3 ${ok ? "border-ok/30 bg-ok/[0.05]" : "border-sev-1/30 bg-sev-1/[0.04]"}`}
+      className={`rounded-xl border p-3.5 ${ok ? "border-ok/25 bg-ok/[0.05]" : "border-sev-1/25 bg-sev-1/[0.05]"}`}
     >
       <div className="flex items-center gap-1.5 text-sm font-semibold">
         {ok ? (
@@ -95,7 +95,8 @@ function Check({ ok, label, detail }: { ok: boolean; label: string; detail: stri
         ) : (
           <CircleX className="text-bad-ink size-4" aria-hidden />
         )}
-        {label}: {ok ? "yes" : "no"}
+        {label}
+        <span className={`ml-auto text-xs ${ok ? "text-ok-ink" : "text-bad-ink"}`}>{ok ? "yes" : "no"}</span>
       </div>
       <p className="text-muted-foreground mt-1 text-xs">{detail}</p>
     </div>
@@ -165,8 +166,7 @@ export function ExecutionCard({
       <CardHeader>
         <CardTitle>Execution &amp; verification</CardTitle>
         <CardDescription>
-          Applied by the worker through the simulated cluster (labelled simulated). Cause removed and symptom
-          resolved are checked separately.
+          Applied by the worker on the simulated cluster · cause and symptom verified separately
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -190,10 +190,10 @@ export function ExecutionCard({
                 delay={150}
                 aria-hidden
               />
-              <b>Resolved</b> by {exec.closure.actor.id} ({exec.closure.actor.role}) · {bst(exec.closure.at)}{" "}
-              — “{exec.closure.note}”
+              <b>Resolved</b> · {exec.closure.actor.id} ({exec.closure.actor.role}) · {bst(exec.closure.at)} —
+              “{exec.closure.note}”
             </p>
-            <p className="text-xs">Error budget: {exec.closure.budget.statement}</p>
+            <p className="text-muted-foreground text-xs">Error budget · {exec.closure.budget.statement}</p>
           </div>
         ) : (
           canClose && (
