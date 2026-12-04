@@ -88,3 +88,33 @@ export const KillSwitchRequest = z.strictObject({
 });
 /** POST /incidents/:id/agent/takeover — a human takes over a running agent. */
 export const TakeoverRequest = z.strictObject({ rationale: z.string().min(1).max(500) });
+
+// ---- CP5: advanced analysis, evidence queries, feedback, SLO export (R8, R9, R10, R14) ----
+export const QueryLanguage = z.enum(["PromQL", "LogQL", "TraceQL"]);
+/** GET /advanced/:id/query?lang=PromQL&q=... — runs the evidence query the analysis cited. */
+export const EvidenceQueryParams = z.strictObject({
+  lang: QueryLanguage,
+  q: z.string().min(1).max(2000),
+});
+export const BudgetingMethodParam = z.strictObject({
+  method: z.enum(["occurrences", "timeslices"]).optional(),
+});
+export const ExportParams = z.strictObject({
+  format: z.enum(["openslo", "prometheus"]),
+  method: z.enum(["occurrences", "timeslices"]).optional(),
+});
+/**
+ * POST /advanced/:id/feedback — an operator judges an analysis. `corrected` names the logical change the
+ * operator says caused it (`change_id` from the analysis' candidates); it becomes a reusable preference.
+ */
+export const FeedbackRequest = z
+  .strictObject({
+    verdict: z.enum(["confirmed", "corrected", "abstention_right", "abstention_wrong"]),
+    change_id: z.string().min(1).max(64).optional(),
+    note: z.string().max(500).default(""),
+  })
+  .refine((f) => f.verdict !== "corrected" || f.change_id !== undefined, {
+    message: "change_id is required when verdict is corrected",
+    path: ["change_id"],
+  });
+export type FeedbackRequest = z.infer<typeof FeedbackRequest>;
