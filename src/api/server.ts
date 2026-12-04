@@ -8,6 +8,8 @@ import { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { RandomIds } from "../adapters/ids.js";
 import { createDb, migrate, ping } from "../adapters/postgres/db.js";
 import { PgAuditStore, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
+import { RulesReasoning } from "../adapters/reasoning/rules.js";
+import { DecideIncident } from "../app/decide.js";
 import { IncidentService } from "../app/incident-service.js";
 import { ObserveScenario } from "../app/observe.js";
 import { buildApi } from "./app.js";
@@ -36,6 +38,16 @@ const observe = new ObserveScenario({
   ids: new RandomIds(),
 });
 
+const decide = new DecideIncident({
+  observations,
+  incidents,
+  audit,
+  clock: new SystemClock(),
+  config: () => config.current(),
+  ids: new RandomIds(),
+  reasoning: new RulesReasoning(),
+});
+
 const config = watchConfig(
   env("PLATFORM_CONFIG", "config/platform.yaml"),
   async () => {
@@ -48,7 +60,7 @@ const config = watchConfig(
 );
 
 const app = buildApi({
-  service: new IncidentService(observe, incidents, audit),
+  service: new IncidentService(observe, incidents, audit, decide),
   observe,
   incidents,
   observations,

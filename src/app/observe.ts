@@ -130,6 +130,9 @@ export class ObserveScenario {
       severity: level,
       detectedAt: this.deps.clock.now().toISOString(),
       assessment,
+      attribution: null,
+      decision: null,
+      plan: null,
     };
     await this.deps.incidents.save(incident);
     await this.deps.audit.append([
