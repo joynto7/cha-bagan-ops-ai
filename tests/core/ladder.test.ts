@@ -41,4 +41,19 @@ describe("burn ladder (R1)", () => {
     expect(report.tiers.slice(0, 3).every((t) => t.projectedFireSeconds === null)).toBe(true);
     expect(report.firing).toBeNull();
   });
+
+  it("compares the exact burn: 14.396x does not fire tier 1, 14.4x does (#51)", () => {
+    const at = (errors: number) =>
+      evaluateLadder({
+        errors,
+        total: 1_000_000,
+        observedSeconds: 3600,
+        objective: 0.999,
+        tiers: tiers(),
+        assumption: "clean_prior",
+      }).tiers[0]!;
+    expect(at(14_396).long.burnRate).toBe(14.4); // displayed rounded…
+    expect(at(14_396).fires).toBe(false); // …but not counted as 14.4x
+    expect(at(14_400).fires).toBe(true);
+  });
 });
