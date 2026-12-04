@@ -159,8 +159,64 @@ const Schema = z
         .min(1),
       upstream_health: z.object({ replicas_ready: z.string(), ejections: z.string() }),
     }),
+    observe: z.object({
+      step: duration,
+      merchant_label: z.string().min(1),
+      route_label: z.string().min(1),
+      latency: z.object({ bucket_metric: z.string().min(1), threshold_le: z.string().min(1), objective }),
+      low_traffic_min_events: z.number().int().nonnegative(),
+      no_data_after: duration,
+    }),
+    response_classes: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          flags: z.array(z.string().min(1)).min(1),
+          seen_at: z.enum(["local", "both", "destination", "any"]),
+          family: z.string().min(1),
+          meaning: z.string(),
+        }),
+      )
+      .min(1),
+    changes: z.object({
+      families: z
+        .array(
+          z.object({
+            id: z.string().min(1),
+            layer: z.enum(["mesh", "application"]),
+            object_kinds: z.array(z.string().min(1)).min(1),
+            fields: z.array(z.string().min(1)).min(1),
+            demand_metric: z.string().min(1).optional(),
+          }),
+        )
+        .min(1),
+      service_account_pattern: regex,
+      onset_tolerance: duration,
+      binding_tolerance: duration,
+      min_share: z.number().gt(0).lte(1),
+      ejection_health_metric: z.string().min(1),
+    }),
+    dependency: z.object({
+      saturation: z.array(z.object({ active: z.string(), max: z.string(), waiting: z.string() })),
+    }),
+    correlate: z.object({
+      max_queries: z.number().int().positive(),
+      service_aliases: z.array(z.string().min(1)).min(1),
+      alert_group_window: duration,
+    }),
   })
-  .loose();
+  .loose()
+  .superRefine((c, ctx) => {
+    const families = new Set(c.changes.families.map((f) => f.id));
+    c.response_classes.forEach((r, i) => {
+      if (!families.has(r.family))
+        ctx.addIssue({
+          code: "custom",
+          path: ["response_classes", i, "family"],
+          message: `unknown change family "${r.family}"`,
+        });
+    });
+  });
 
 export class ConfigError extends Error {
   constructor(
@@ -276,6 +332,45 @@ export function toPlatformConfig(input: unknown, source = "config"): PlatformCon
         replicasReady: c.attribution.upstream_health.replicas_ready,
         ejections: c.attribution.upstream_health.ejections,
       },
+    },
+    observe: {
+      stepSeconds: parseDuration(c.observe.step),
+      merchantLabel: c.observe.merchant_label,
+      routeLabel: c.observe.route_label,
+      latency: {
+        bucketMetric: c.observe.latency.bucket_metric,
+        thresholdLe: c.observe.latency.threshold_le,
+        objective: c.observe.latency.objective,
+      },
+      lowTrafficMinEvents: c.observe.low_traffic_min_events,
+      noDataAfterSeconds: parseDuration(c.observe.no_data_after),
+    },
+    responseClasses: c.response_classes.map((r) => ({
+      id: r.id,
+      flags: r.flags,
+      seenAt: r.seen_at,
+      family: r.family,
+      meaning: r.meaning,
+    })),
+    changes: {
+      families: c.changes.families.map((f) => ({
+        id: f.id,
+        layer: f.layer,
+        objectKinds: f.object_kinds,
+        fields: f.fields,
+        demandMetric: f.demand_metric ?? null,
+      })),
+      serviceAccountPattern: c.changes.service_account_pattern,
+      onsetToleranceSeconds: parseDuration(c.changes.onset_tolerance),
+      bindingToleranceSeconds: parseDuration(c.changes.binding_tolerance),
+      minShare: c.changes.min_share,
+      ejectionHealthMetric: c.changes.ejection_health_metric,
+    },
+    dependency: { saturation: c.dependency.saturation },
+    correlate: {
+      maxQueries: c.correlate.max_queries,
+      serviceAliases: c.correlate.service_aliases,
+      alertGroupWindowSeconds: parseDuration(c.correlate.alert_group_window),
     },
     raw: c as Record<string, unknown>,
   };

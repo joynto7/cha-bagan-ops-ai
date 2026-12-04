@@ -62,6 +62,60 @@ export interface MechanismConfig {
   readonly fields: readonly MechanismField[];
 }
 
+/** R8: SLO evaluation over 1-minute counters. */
+export interface ObserveConfig {
+  readonly stepSeconds: number;
+  readonly merchantLabel: string;
+  readonly routeLabel: string;
+  readonly latency: {
+    readonly bucketMetric: string;
+    readonly thresholdLe: string;
+    readonly objective: number;
+  };
+  readonly lowTrafficMinEvents: number;
+  readonly noDataAfterSeconds: number;
+}
+
+export type SeenAt = "local" | "both" | "destination" | "any";
+
+/** R10: one Envoy response_flags x reporter class. */
+export interface ResponseClassConfig {
+  readonly id: string;
+  readonly flags: readonly string[];
+  readonly seenAt: SeenAt;
+  readonly family: string;
+  readonly meaning: string;
+}
+
+export interface ChangeFamilyConfig {
+  readonly id: string;
+  readonly layer: "mesh" | "application";
+  readonly objectKinds: readonly string[];
+  readonly fields: readonly string[];
+  readonly demandMetric: string | null;
+}
+
+export interface ChangesConfig {
+  readonly families: readonly ChangeFamilyConfig[];
+  readonly serviceAccountPattern: string;
+  readonly onsetToleranceSeconds: number;
+  readonly bindingToleranceSeconds: number;
+  readonly minShare: number;
+  readonly ejectionHealthMetric: string;
+}
+
+export interface SaturationSignal {
+  readonly active: string;
+  readonly max: string;
+  readonly waiting: string;
+}
+
+export interface CorrelateConfig {
+  readonly maxQueries: number;
+  readonly serviceAliases: readonly string[];
+  readonly alertGroupWindowSeconds: number;
+}
+
 export interface PlatformConfig {
   readonly edge: {
     readonly measuredAt: string;
@@ -132,6 +186,11 @@ export interface PlatformConfig {
     readonly mechanisms: readonly MechanismConfig[];
     readonly upstreamHealth: { readonly replicasReady: string; readonly ejections: string };
   };
+  readonly observe: ObserveConfig;
+  readonly responseClasses: readonly ResponseClassConfig[];
+  readonly changes: ChangesConfig;
+  readonly dependency: { readonly saturation: readonly SaturationSignal[] };
+  readonly correlate: CorrelateConfig;
   /** Sections owned by later checkpoints are kept as validated but untyped records for now. */
   readonly raw: Readonly<Record<string, unknown>>;
 }

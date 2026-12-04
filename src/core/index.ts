@@ -15,3 +15,5 @@ export * from "./lifecycle/state-machine.js";
 export * from "./safety/gate.js";
 export * from "./verify/verify.js";
 export * from "./agent/guardrails.js";
+export * from "./model/advanced.js";
+export * from "./observe/counters.js";
