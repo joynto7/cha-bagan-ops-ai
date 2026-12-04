@@ -156,7 +156,7 @@ reasoning:
   llm:
     provider: local # local (OpenAI-compatible server, e.g. Ollama) | claude
     base_url: http://localhost:11434/v1 # local only; LOCAL_LLM_BASE_URL overrides
-    model: qwen3.5:9b # Qwen 3.5 9B; for claude: claude-opus-5-5
+    model: qwen3.5:4b # Qwen 3.5 4B; for claude: claude-opus-5-5
     effort: medium # claude only
     timeout: 30s
     circuit_breaker: { failure_threshold: 3, reset_after: 60s }

@@ -14,7 +14,7 @@ npm ci
 cp .env.example .env        # local values only; .env is git-ignored
 npm run db:up               # Postgres 16 on localhost:5432
 npm run check               # typecheck + lint + tests
-ollama pull qwen3.5:9b      # local reasoning model (~6 GB); without it the rules adapter answers
+ollama pull qwen3.5:4b      # local reasoning model (~4 GB); without it the rules adapter answers
 ```
 
 ## Configuration
@@ -44,7 +44,7 @@ npm run fixtures -- --seed 7        # different IDs/SHAs, same arithmetic (anti-
 _(CP2+)_ database reset and scenario replay commands.
 
 ## AI approach
-Model: **Qwen 3.5 9B** (open weights, run locally with Ollama), reached through its OpenAI-compatible API
+Model: **Qwen 3.5 4B** (open weights, run locally with Ollama), reached through its OpenAI-compatible API
 (`reasoning.llm.provider: local`, `base_url`, `model` in `config/platform.yaml`). Claude (`claude-opus-5-5`) stays
 available with `provider: claude`. Both share one guardrail layer (`src/adapters/reasoning/llm-reasoning.ts`):
 telemetry goes in as untrusted data, answers are constrained by a JSON schema and validated with zod against the
@@ -63,7 +63,7 @@ One documented deviation: scenario D carries a sixth metric series, `http_reques
 rows already show.
 
 ## External dependencies
-Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning adapter). Model: Qwen 3.5 9B
+Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning adapter). Model: Qwen 3.5 4B
 (Alibaba Qwen team, Apache-2.0) served by Ollama (MIT), used unmodified over HTTP. Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
 `prettier`, `@types/node`, `@types/pg`. Console (`src/ui`): `react`, `react-dom`, `@tanstack/react-query`,
 `recharts`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`, shadcn/ui components (copied into

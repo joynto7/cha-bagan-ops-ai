@@ -39,7 +39,7 @@ function server(replies: (string | Error | number)[]) {
 }
 const qwen = (fetchImpl: typeof fetch, extra: { apiKey?: string } = {}) =>
   new LocalLlmReasoning(
-    { baseUrl: "http://llm.test/v1/", model: "qwen3.5:9b", timeoutMs: 5000, ...extra },
+    { baseUrl: "http://llm.test/v1/", model: "qwen3.5:4b", timeoutMs: 5000, ...extra },
     fetchImpl,
   );
 const answer = (o: unknown) => JSON.stringify(o);
@@ -53,7 +53,7 @@ describe("local LLM reasoning adapter (OpenAI-compatible)", () => {
     expect(out).toEqual({ mode: "pool_overflow", citedIds: ["LOG-1"], rationale: "UO" });
     const req = calls[0]!;
     expect(req.url).toBe("http://llm.test/v1/chat/completions");
-    expect(req.body["model"]).toBe("qwen3.5:9b");
+    expect(req.body["model"]).toBe("qwen3.5:4b");
     expect(req.body["temperature"]).toBe(0);
     const format = req.body["response_format"] as {
       type: string;
@@ -144,7 +144,7 @@ describe("local provider selection by configuration", () => {
   const llm = {
     provider: "local",
     base_url: "http://localhost:11434/v1",
-    model: "qwen3.5:9b",
+    model: "qwen3.5:4b",
     effort: "medium",
     timeout: "30s",
     circuit_breaker: { failure_threshold: 3, reset_after: "60s" },
@@ -152,7 +152,7 @@ describe("local provider selection by configuration", () => {
   it("local provider needs no Anthropic key and gets the breaker; no base URL → rules with the reason", async () => {
     const r = createReasoning({ adapter: "llm", llm }, {});
     expect(r).toBeInstanceOf(FallbackReasoning);
-    expect((await r.status()).adapter).toMatch(/qwen3\.5:9b/);
+    expect((await r.status()).adapter).toMatch(/qwen3\.5:4b/);
     const noUrl = { ...llm, base_url: undefined };
     expect((await createReasoning({ adapter: "llm", llm: noUrl }, {}).status()).reason).toMatch(/base_url/);
     expect(
