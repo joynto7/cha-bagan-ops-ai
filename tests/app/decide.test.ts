@@ -114,3 +114,21 @@ describe("attribute → review → plan", () => {
     expect((await h.incidents.get(incident.id))?.status).toBe("AWAITING_APPROVAL");
   });
 });
+
+describe("validation order (§12)", () => {
+  it("an unknown change event is a 404-class error even when the state is also wrong", async () => {
+    const { h, incident } = await replay("A"); // ATTRIBUTED, so "correct" is also a bad transition
+    await expect(
+      h.decide.review(incident.id, engineer, {
+        decision: "correct",
+        objectKind: "DestinationRule",
+        objectName: "ledger-service",
+        field: "x",
+        previousValue: "1",
+        currentValue: "2",
+        changeEvent: "missing",
+        ruledOut: ["n/a"],
+      }),
+    ).rejects.toBeInstanceOf(RevisionNotFoundError);
+  });
+});
