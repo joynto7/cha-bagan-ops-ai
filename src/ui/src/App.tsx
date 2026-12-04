@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Play, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,15 @@ export default function App() {
       setView({ assessment: i.assessment, incidentId: i.id });
     },
   });
+
+  // On narrow screens the results stack below the scenario list; bring them into view.
+  const detailRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = detailRef.current;
+    if (!view || !el) return;
+    const top = el.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight / 3) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [view]);
 
   const error = (replay.error ?? openIncident.error) as ApiFailure | null;
   const a = view?.assessment;
@@ -157,7 +166,7 @@ export default function App() {
           </Card>
         </aside>
 
-        <section className="min-w-0 space-y-6">
+        <section ref={detailRef} className="min-w-0 scroll-mt-4 space-y-6">
           {error && (
             <Alert variant="destructive">
               <AlertTitle>{error.body?.error ?? "error"}</AlertTitle>
