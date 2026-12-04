@@ -20,10 +20,10 @@ function EvidenceRecord({
     queryKey: ["evidence", scenario, reading, id],
     queryFn: () => api.evidence(scenario, id, reading),
   });
-  if (q.isPending) return <p className="text-muted-foreground text-xs">loading {id}…</p>;
-  if (q.isError) return <p className="text-xs text-[#dc3c3d]">{(q.error as Error).message}</p>;
+  if (q.isPending) return <p className="text-muted-foreground animate-pulse pl-6 text-xs">loading {id}…</p>;
+  if (q.isError) return <p className="text-bad-ink pl-6 text-xs">{(q.error as Error).message}</p>;
   return (
-    <pre className="bg-muted max-h-56 overflow-auto rounded p-2 text-[11px] leading-snug">
+    <pre className="animate-rise bg-secondary/50 scroll-thin mt-1 ml-6 max-h-56 overflow-auto rounded-lg border p-2.5 text-[11px] leading-snug">
       {JSON.stringify(q.data.record, null, 2)}
     </pre>
   );
@@ -38,18 +38,24 @@ const ROLE_LABEL = {
 function Outcome({ a }: { a: Attribution }) {
   if (a.outcome === "attributed")
     return (
-      <Badge variant="outline" className="gap-1 border-[#0aac23] text-[#0aac23]">
+      <Badge variant="outline" className="bg-ok/10 border-ok/40 text-ok-ink h-6 gap-1 px-2.5 font-semibold">
         <CircleCheck className="size-3" aria-hidden /> caused by
       </Badge>
     );
   if (a.outcome === "needs_review")
     return (
-      <Badge variant="outline" className="gap-1 border-[#fbb315]">
+      <Badge
+        variant="outline"
+        className="bg-sev-3/15 border-sev-3/60 text-warn-ink h-6 gap-1 px-2.5 font-semibold"
+      >
         <CircleHelp className="size-3" aria-hidden /> correlated with — review requested
       </Badge>
     );
   return (
-    <Badge variant="outline" className="gap-1 border-[#dc3c3d] text-[#dc3c3d]">
+    <Badge
+      variant="outline"
+      className="bg-sev-1/10 border-sev-1/40 text-bad-ink h-6 gap-1 px-2.5 font-semibold"
+    >
       <CircleX className="size-3" aria-hidden /> attribution declined
     </Badge>
   );
@@ -86,19 +92,23 @@ export function AttributionCard({
       </CardHeader>
       <CardContent className="space-y-5 text-sm">
         {c && (
-          <div className="rounded-md border p-3">
-            <div className="font-medium">
+          <div className="bg-secondary/40 rounded-xl border p-4">
+            <div className="font-semibold">
               {c.objectKind}/{c.objectName}
             </div>
             <div className="text-muted-foreground font-mono text-xs">{c.field}</div>
-            <div className="mt-2 flex items-center gap-2 font-mono">
-              <span className="rounded bg-[#dc3c3d]/10 px-2 py-0.5 line-through decoration-[#dc3c3d]/60">
+            <div className="mt-3 flex flex-wrap items-center gap-2 font-mono">
+              <span className="bg-sev-1/10 text-bad-ink decoration-sev-1/60 rounded-md px-2.5 py-1 line-through">
                 {c.previousValue}
               </span>
-              <span aria-hidden>→</span>
-              <span className="rounded bg-[#257de0]/10 px-2 py-0.5 font-semibold">{c.currentValue}</span>
+              <span aria-hidden className="text-muted-foreground">
+                →
+              </span>
+              <span className="bg-measured/10 ring-measured/25 rounded-md px-2.5 py-1 font-semibold ring-1 ring-inset">
+                {c.currentValue}
+              </span>
             </div>
-            <dl className="mt-3 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-xs">
+            <dl className="mt-4 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-xs">
               <dt className="text-muted-foreground">change event</dt>
               <dd>
                 {c.change.commitSha ? (
@@ -146,22 +156,24 @@ export function AttributionCard({
 
         {a.evidence.length > 0 && (
           <div>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide">Evidence</h3>
+            <h3 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide uppercase">
+              Evidence
+            </h3>
             <ul className="space-y-1">
               {a.evidence.map((e) => (
                 <li key={`${e.kind}-${e.id}`}>
                   <button
                     type="button"
-                    className="hover:bg-muted flex w-full items-start gap-2 rounded px-1 py-0.5 text-left text-xs"
+                    className="hover:bg-accent aria-expanded:bg-accent flex w-full cursor-pointer items-start gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors duration-200"
                     onClick={() => setOpen(open === e.id ? null : e.id)}
                     aria-expanded={open === e.id}
                   >
-                    <FileSearch className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                    <FileSearch className="text-primary mt-0.5 size-3.5 shrink-0" aria-hidden />
                     <span>
                       <Badge variant="secondary" className="mr-1 px-1 py-0 text-[10px]">
                         {e.kind}
                       </Badge>
-                      <code className="underline">{e.id}</code>{" "}
+                      <code className="decoration-primary/40 underline underline-offset-2">{e.id}</code>{" "}
                       <span className="text-muted-foreground">({ROLE_LABEL[e.role]})</span> {e.summary}
                     </span>
                   </button>
@@ -176,7 +188,9 @@ export function AttributionCard({
 
         {a.ruledOut.length > 0 && (
           <div>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide">Ruled out</h3>
+            <h3 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide uppercase">
+              Ruled out
+            </h3>
             <ul className="space-y-1 text-xs">
               {a.ruledOut.map((r) => (
                 <li key={r.alternative} className="flex gap-2">
@@ -195,7 +209,9 @@ export function AttributionCard({
 
         {a.missingEvidence.length > 0 && (
           <div>
-            <h3 className="mb-1 text-xs font-medium uppercase tracking-wide">Missing evidence</h3>
+            <h3 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide uppercase">
+              Missing evidence
+            </h3>
             <ul className="list-disc space-y-0.5 pl-5 text-xs">
               {a.missingEvidence.map((m) => (
                 <li key={m}>{m}</li>
@@ -204,11 +220,11 @@ export function AttributionCard({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
           {incident.decision ? (
-            <p className="text-xs">
-              Human decision: <span className="font-medium">{incident.decision.decision}</span> by{" "}
-              {incident.decision.actor.role} at {bst(incident.decision.at)}
+            <p className="bg-primary/[0.07] rounded-lg px-3 py-1.5 text-xs">
+              Human decision: <span className="text-primary font-semibold">{incident.decision.decision}</span>{" "}
+              by {incident.decision.actor.role} at {bst(incident.decision.at)}
             </p>
           ) : awaiting ? (
             <>

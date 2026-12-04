@@ -18,28 +18,41 @@ const LEVELS: { value: AutonomyLevel; label: string }[] = [
 ];
 
 const verdictStyle: Record<AgentStep["verdict"], string> = {
-  executed: "bg-[#0aac23]/15 text-[#0a7a1c]",
-  rejected: "bg-[#e04848]/15 text-[#b02a2a]",
-  held: "bg-[#f18a59]/20 text-[#a24b1e]",
-  stopped: "bg-muted text-foreground",
+  executed: "bg-ok/12 text-ok-ink ring-ok/25",
+  rejected: "bg-sev-1/12 text-bad-ink ring-sev-1/25",
+  held: "bg-sev-2/18 text-warn-ink ring-sev-2/35",
+  stopped: "bg-muted text-foreground ring-foreground/10",
 };
 const guardStyle: Record<GuardrailDecision["verdict"], string> = {
   pass: "text-muted-foreground",
-  flag: "text-[#a24b1e] font-medium",
-  hold: "text-[#a24b1e] font-medium",
-  reject: "text-[#b02a2a] font-medium",
+  flag: "text-warn-ink font-medium",
+  hold: "text-warn-ink font-medium",
+  reject: "text-bad-ink font-medium",
+};
+const guardDot: Record<GuardrailDecision["verdict"], string> = {
+  pass: "bg-ok",
+  flag: "bg-sev-2",
+  hold: "bg-sev-2",
+  reject: "bg-sev-1",
 };
 
 function StepView({ s }: { s: AgentStep }) {
   return (
-    <div className="space-y-2 text-sm">
+    <div className="animate-rise bg-secondary/40 space-y-2.5 rounded-xl border p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">step {s.n}</Badge>
+        <Badge variant="outline" className="bg-card">
+          step {s.n}
+        </Badge>
         <code className="font-semibold">{s.tool}</code>
-        <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", verdictStyle[s.verdict])}>
+        <span
+          className={cn(
+            "rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset",
+            verdictStyle[s.verdict],
+          )}
+        >
           {s.verdict}
         </span>
-        <span className="text-muted-foreground ml-auto text-xs">
+        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
           {bst(s.at)} · {s.level} · {s.durationMs} ms · {s.tokens} tokens · input {s.inputDigest}
         </span>
       </div>
@@ -65,13 +78,16 @@ function StepView({ s }: { s: AgentStep }) {
           <code className="break-all">{s.raw}</code>
         </p>
       )}
-      <pre className="bg-muted max-h-40 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
+      <pre className="bg-card scroll-thin max-h-40 overflow-auto rounded-lg border p-2.5 text-xs whitespace-pre-wrap">
         {s.result}
       </pre>
-      <ul className="space-y-0.5 text-xs">
+      <ul className="space-y-1 text-xs">
         {s.guardrails.map((g, i) => (
-          <li key={i} className={guardStyle[g.verdict]}>
-            <b>{g.layer}</b> · {g.verdict} — {g.detail}
+          <li key={i} className={cn("flex items-start gap-2", guardStyle[g.verdict])}>
+            <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", guardDot[g.verdict])} aria-hidden />
+            <span>
+              <b>{g.layer}</b> · {g.verdict} — {g.detail}
+            </span>
           </li>
         ))}
       </ul>
@@ -117,9 +133,21 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
     <Card>
       <CardHeader className="gap-3">
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <Bot className="size-4" aria-hidden /> Agent
+          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-lg">
+            <Bot className="size-4" aria-hidden />
+          </span>
+          Agent
           {run && (
-            <Badge variant={run.state === "escalated" ? "destructive" : "outline"}>
+            <Badge
+              variant={run.state === "escalated" ? "destructive" : "outline"}
+              className={cn(run.state === "running" && "border-primary/40 text-primary")}
+            >
+              {run.state === "running" && (
+                <span className="relative flex size-1.5" aria-hidden>
+                  <span className="bg-primary animate-beacon absolute inset-0 rounded-full" />
+                  <span className="bg-primary relative size-1.5 rounded-full" />
+                </span>
+              )}
               {run.state.replace(/_/g, " ")}
             </Badge>
           )}
@@ -128,7 +156,7 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
               value={data?.autonomy?.level ?? data?.level.level ?? "L1"}
               onValueChange={(v) => level.mutate(v as AutonomyLevel)}
             >
-              <SelectTrigger className="w-56" aria-label="Autonomy level for this incident">
+              <SelectTrigger className="bg-card w-56" aria-label="Autonomy level for this incident">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -157,7 +185,11 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
           </div>
         </CardTitle>
         <CardDescription>
-          Effective level <b>{data?.level.level}</b> — {data?.level.reason}
+          Effective level{" "}
+          <span className="bg-foreground text-background mx-0.5 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums">
+            {data?.level.level}
+          </span>{" "}
+          — {data?.level.reason}
           {data?.autonomy && (
             <>
               {" "}
@@ -191,22 +223,24 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
           </p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-1" role="list" aria-label="Trajectory">
+            <div className="flex flex-wrap items-center gap-y-2" role="list" aria-label="Trajectory">
               {steps.map((s, i) => (
-                <button
-                  key={s.n}
-                  type="button"
-                  role="listitem"
-                  onClick={() => setCursor(i)}
-                  title={`${s.n}. ${s.tool} — ${s.verdict}`}
-                  className={cn(
-                    "rounded px-2 py-1 text-xs",
-                    verdictStyle[s.verdict],
-                    i === at && "ring-foreground ring-2",
-                  )}
-                >
-                  {s.n}. {s.tool}
-                </button>
+                <span key={s.n} role="listitem" className="flex items-center">
+                  {i > 0 && <span className="bg-border mx-0.5 h-px w-2.5" aria-hidden />}
+                  <button
+                    type="button"
+                    onClick={() => setCursor(i)}
+                    title={`${s.n}. ${s.tool} — ${s.verdict}`}
+                    aria-current={i === at ? "step" : undefined}
+                    className={cn(
+                      "animate-fade cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-[box-shadow,transform] duration-200 active:scale-95",
+                      verdictStyle[s.verdict],
+                      i === at && "ring-foreground shadow-soft ring-2",
+                    )}
+                  >
+                    {s.n}. {s.tool}
+                  </button>
+                </span>
               ))}
               <div className="ml-auto flex gap-1">
                 <Button
@@ -229,7 +263,7 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
                 </Button>
               </div>
             </div>
-            {steps[at] && <StepView s={steps[at]} />}
+            {steps[at] && <StepView key={steps[at].n} s={steps[at]} />}
           </>
         )}
       </CardContent>

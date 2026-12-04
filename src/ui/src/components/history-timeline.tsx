@@ -12,12 +12,22 @@ export function HistoryTimeline({ incidentId }: { incidentId: string }) {
         <CardDescription>Append-only record for {incidentId}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ol className="border-border space-y-3 border-l pl-4 text-sm">
-          {data?.events.map((e) => (
-            <li key={e.id} className="relative">
-              <span className="bg-foreground absolute top-1.5 -left-[21px] size-2 rounded-full" aria-hidden />
+        <ol className="scroll-thin max-h-[32rem] space-y-4 overflow-y-auto pr-1 text-sm">
+          {data?.events.map((e, i) => (
+            <li
+              key={e.id}
+              className="animate-rise relative pl-6"
+              style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
+            >
+              {i < data.events.length - 1 && (
+                <span className="bg-border absolute top-4 bottom-[-1.25rem] left-[5px] w-px" aria-hidden />
+              )}
+              <span
+                className="border-primary bg-card absolute top-1 left-0 size-[11px] rounded-full border-2"
+                aria-hidden
+              />
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <code className="font-semibold">{e.type}</code>
+                <code className="text-foreground font-semibold">{e.type}</code>
                 <span className="text-muted-foreground text-xs">
                   {bst(e.timestamp)} · {e.actor.role}
                 </span>
