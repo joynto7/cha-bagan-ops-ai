@@ -57,6 +57,7 @@ import {
 import { QuerySyntaxError } from "../adapters/query/case-query.js";
 import { IncidentNotFoundError, ScenarioNotFoundError, type ObserveScenario } from "../app/observe.js";
 import type { IncidentRepository, ObservationRepository } from "../app/repositories.js";
+import { registerPlatformHooks, registerPlatformRoutes, type PlatformDeps } from "./platform.js";
 
 export interface ApiDeps {
   readonly service: IncidentService;
@@ -71,6 +72,8 @@ export interface ApiDeps {
   readonly agent?: AgentService;
   /** CP5: advanced analysis, evidence queries, feedback, calibration, PIR, SLO evaluation and export. */
   readonly advanced?: AdvancedService;
+  /** CP6: self-telemetry, dependency status, alerts, live telemetry (absent in unit tests). */
+  readonly platform?: PlatformDeps;
 }
 
 export class ApiError extends Error {
@@ -113,6 +116,13 @@ function actorOf(request: FastifyRequest): Actor {
 
 export function buildApi(deps: ApiDeps): FastifyInstance {
   const app = Fastify({ logger: false });
+  const platformCtx = deps.platform && {
+    platform: deps.platform,
+    config: deps.config,
+    incidents: deps.incidents,
+    observations: deps.observations,
+  };
+  if (platformCtx) registerPlatformHooks(app, platformCtx);
 
   app.setErrorHandler((err: unknown, _req: FastifyRequest, reply: FastifyReply) => {
     if (err instanceof ApiError)
@@ -209,6 +219,12 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.get("/health", async () => ({ status: "ok" }));
 
   app.get("/ready", async (_req, reply) => {
+    if (deps.platform) {
+      // Readiness reflects dependency state: not ready when the store is down or the instance drains.
+      const st = await deps.platform.status.status();
+      if (!st.ready) return reply.status(503).send(body("not_ready", st.labels.join("; "), { ...st }));
+      return { status: "ready", instance: st.instance, mode: st.mode, labels: st.labels };
+    }
     const store = await deps.ready();
     if (!store)
       return reply.status(503).send(body("not_ready", "shared store unreachable", { store: "down" }));
@@ -459,5 +475,6 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
     return reply.type("text/yaml; charset=utf-8").send(await advanced().export(p.format, p.method));
   });
 
+  if (platformCtx) registerPlatformRoutes(app, platformCtx);
   return app;
 }
