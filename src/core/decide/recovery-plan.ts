@@ -12,6 +12,7 @@ import { formatDuration } from "../duration.js";
 import type { ActorRole, IdempotencyClass, LadderLevel } from "../model/incident.js";
 import { RECOVERY_LADDER } from "../model/incident.js";
 import type { PlatformConfig } from "../model/config.js";
+import type { AutonomyLevel } from "../model/incident.js";
 import type { ObservationSet } from "../model/observations.js";
 import type { Verification } from "../verify/verify.js";
 
@@ -60,6 +61,7 @@ interface Context {
   readonly assessment: Assessment;
   readonly set: ObservationSet;
   readonly config: PlatformConfig;
+  readonly level: AutonomyLevel;
   readonly services: readonly string[];
   /** The last failed verification, when re-planning after an action did not recover the indicator. */
   readonly previous: Verification | null;
@@ -307,21 +309,57 @@ function action(level: LadderLevel, ctx: Context): PlannedAction {
       });
     if (!shaped.reversibility.reversible)
       holds.push({ kind: "irreversible", detail: shaped.reversibility.how });
-    // Same rule as the safety gate's autonomy link, so a plan never promises what the gate refuses.
-    const { defaultLevel, l3Allowlist } = ctx.config.autonomy;
-    if (!(defaultLevel === "L3" && l3Allowlist.includes(level)))
-      holds.push({
-        kind: "autonomy",
-        detail: `autonomy ${defaultLevel} needs a human approval for ${level.replace(/_/g, " ")}`,
-      });
   }
-  const requiresApproval = shaped.applicable && level !== "escalate" && holds.length > 0;
+  return withAutonomy(
+    { ...shaped, holds, requiresApproval: false, approverRole: null },
+    ctx.level,
+    ctx.config.autonomy.l3Allowlist,
+  );
+}
+
+/** L3 may run allowlisted levels within guardrails: there a traffic-dropping step needs no human. */
+const waivedAt = (level: AutonomyLevel, action: LadderLevel, allowlist: readonly string[]) =>
+  level === "L3" && allowlist.includes(action);
+
+/**
+ * Re-derives the autonomy hold and the approval need of one planned action for an autonomy level —
+ * the same rule as the safety gate's autonomy link, so a plan never promises what the gate refuses.
+ * Used when the plan is built and again when an operator changes the incident's autonomy level.
+ */
+export function withAutonomy(
+  action: PlannedAction,
+  level: AutonomyLevel,
+  allowlist: readonly string[],
+): PlannedAction {
+  const runnable = action.applicable && action.level !== "escalate";
+  const waived = waivedAt(level, action.level, allowlist);
+  const holds = action.holds.filter((h) => h.kind !== "autonomy");
+  if (runnable && !waived)
+    holds.push({
+      kind: "autonomy",
+      detail: `autonomy ${level} needs a human approval for ${action.level.replace(/_/g, " ")}`,
+    });
+  const blocking = holds.filter((h) => !(h.kind === "drops_traffic" && waived));
+  const requiresApproval = runnable && blocking.length > 0;
   return {
-    ...shaped,
+    ...action,
     holds,
     requiresApproval,
-    approverRole: requiresApproval ? (level === "roll_back" ? "platform-engineer" : "on-call-sre") : null,
+    approverRole: requiresApproval
+      ? action.level === "roll_back"
+        ? "platform-engineer"
+        : "on-call-sre"
+      : null,
   };
+}
+
+/** A stored plan re-evaluated at another autonomy level (ids and order kept). */
+export function planAtAutonomy<P extends { readonly actions: readonly PlannedAction[] }>(
+  plan: P,
+  level: AutonomyLevel,
+  allowlist: readonly string[],
+): P {
+  return { ...plan, actions: plan.actions.map((a) => withAutonomy(a, level, allowlist)) };
 }
 
 export function planRecovery(
@@ -330,6 +368,7 @@ export function planRecovery(
   set: ObservationSet,
   config: PlatformConfig,
   previous: Verification | null = null,
+  level: AutonomyLevel = config.autonomy.defaultLevel,
 ): RecoveryPlan {
   const services = [
     ...new Set([
@@ -337,7 +376,7 @@ export function planRecovery(
       ...assessment.blastRadius.affectedServices.map((s) => s.service),
     ]),
   ];
-  const ctx: Context = { attribution, assessment, set, config, services, previous };
+  const ctx: Context = { attribution, assessment, set, config, services, previous, level };
   const actions = RECOVERY_LADDER.map((level) => action(level, ctx));
   const recommended = actions.find((a) => a.applicable)!;
   const autoEligible = recommended.level !== "escalate" && !recommended.requiresApproval;
