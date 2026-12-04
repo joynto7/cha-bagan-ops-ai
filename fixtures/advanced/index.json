@@ -1,0 +1,146 @@
+{
+  "seed": 2026,
+  "simulated": true,
+  "counters": "slo-72h.json",
+  "cases": [
+    {
+      "id": "I",
+      "title": "App deploy and pool commit 6 minutes apart",
+      "file": "case-I.json",
+      "variant_of": null,
+      "requirements": [
+        "R9",
+        "R10"
+      ]
+    },
+    {
+      "id": "J",
+      "title": "Pool cut 3 h ago binds only at peak",
+      "file": "case-J.json",
+      "variant_of": null,
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "K",
+      "title": "Feature flag flip plus configmap patch, mesh unchanged",
+      "file": "case-K.json",
+      "variant_of": null,
+      "requirements": [
+        "R10",
+        "R14"
+      ]
+    },
+    {
+      "id": "L",
+      "title": "Ledger DB pool saturates — genuine 503s",
+      "file": "case-L.json",
+      "variant_of": null,
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "N",
+      "title": "Gray failure — p99 up on two routes",
+      "file": "case-N.json",
+      "variant_of": null,
+      "requirements": [
+        "R8"
+      ]
+    },
+    {
+      "id": "O",
+      "title": "Alert storm — 15 of 22 services alert within a minute",
+      "file": "case-O.json",
+      "variant_of": null,
+      "requirements": [
+        "R9",
+        "R10"
+      ]
+    },
+    {
+      "id": "P",
+      "title": "Traces sampled out, history rewritten, scrape gap over the change",
+      "file": "case-P.json",
+      "variant_of": null,
+      "requirements": [
+        "R10",
+        "R14"
+      ]
+    },
+    {
+      "id": "V-STATS",
+      "title": "Variant: response_flags missing",
+      "file": "variants/case-V-STATS.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-HTTP2",
+      "title": "Variant: gRPC over HTTP/2 (grpc-status 14)",
+      "file": "variants/case-V-HTTP2.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-AMBIENT",
+      "title": "Variant: ambient mesh, waypoint reports the local reply",
+      "file": "variants/case-V-AMBIENT.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-AUTHOR",
+      "title": "Variant: authorship ambiguity",
+      "file": "variants/case-V-AUTHOR.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-EMERGENCY",
+      "title": "Variant: emergency patch tied to a change record",
+      "file": "variants/case-V-EMERGENCY.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-EJECT-PARTIAL",
+      "title": "Variant: partial outlier ejection",
+      "file": "variants/case-V-EJECT-PARTIAL.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-EJECT-FULL",
+      "title": "Variant: full outlier ejection",
+      "file": "variants/case-V-EJECT-FULL.json",
+      "variant_of": "I",
+      "requirements": [
+        "R10"
+      ]
+    },
+    {
+      "id": "V-K-REPEAT",
+      "title": "Later incident: flag flip plus configmap patch on kyc-service",
+      "file": "variants/case-V-K-REPEAT.json",
+      "variant_of": "K",
+      "requirements": [
+        "R14"
+      ]
+    }
+  ]
+}

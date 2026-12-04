@@ -13,6 +13,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeAdvanced } from "./make-advanced.js";
 
 const DEFAULT_SEED = 2026;
 const args = process.argv.slice(2);
@@ -1126,4 +1127,5 @@ function writeSet(dir: string, reading: Reading) {
 writeSet(OUT, "part1");
 writeSet(join(OUT, "corrected"), "corrected");
 writeLlmFaults(join(OUT, "agentic"));
+writeAdvanced(OUT, SEED);
 console.log(`fixtures written to ${OUT}/ and ${OUT}/corrected/ (seed ${SEED})`);
