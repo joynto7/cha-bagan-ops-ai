@@ -1,7 +1,8 @@
 /**
  * Circuit breaker around a primary Reasoning adapter (the LLM) with a deterministic fallback (rules).
  * A failed or rejected answer is replaced by the fallback's; after `failureThreshold` consecutive
- * failures the circuit opens and the primary is skipped until `resetAfterMs` has passed (half-open).
+ * failures the circuit opens and the primary is skipped until `resetAfterMs` has passed. Then the
+ * circuit is half-open: exactly one call probes the primary while the others keep using the fallback.
  */
 import type { ConfigRevision, LogLine, ServiceInfo, TraceSpan } from "../../core/index.js";
 import type { Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
@@ -16,6 +17,7 @@ export class FallbackReasoning implements Reasoning {
   private failures = 0;
   private openedAt: number | null = null;
   private lastError: string | null = null;
+  private probing = false;
   private readonly now: () => number;
 
   constructor(
@@ -28,8 +30,8 @@ export class FallbackReasoning implements Reasoning {
 
   private open(): boolean {
     if (this.openedAt === null) return false;
-    if (this.now() - this.openedAt >= this.options.resetAfterMs) return false; // half-open: try once
-    return true;
+    if (this.now() - this.openedAt < this.options.resetAfterMs) return true;
+    return this.probing; // half-open: only the call that claimed the probe reaches the primary
   }
 
   async status(): Promise<ReasoningStatus> {
@@ -45,6 +47,8 @@ export class FallbackReasoning implements Reasoning {
 
   private async call<T>(run: (r: Reasoning) => Promise<T>, label: (t: T) => T): Promise<T> {
     if (!this.open()) {
+      const probe = this.openedAt !== null;
+      if (probe) this.probing = true; // claimed synchronously, before any await
       try {
         const result = await run(this.primary);
         this.failures = 0;
@@ -53,7 +57,9 @@ export class FallbackReasoning implements Reasoning {
       } catch (err) {
         this.failures += 1;
         this.lastError = (err as Error).message;
-        if (this.failures >= this.options.failureThreshold) this.openedAt = this.now();
+        if (probe || this.failures >= this.options.failureThreshold) this.openedAt = this.now();
+      } finally {
+        if (probe) this.probing = false;
       }
     }
     return label(await run(this.fallback));
