@@ -80,7 +80,7 @@ describe("compact fixture loader (Anti-Corruption Layer)", () => {
     const index = JSON.parse(readFileSync(fx("index.json"), "utf8")) as {
       scenarios: Array<{ file: string; counts: Record<string, number> }>;
     };
-    expect(index.scenarios).toHaveLength(8);
+    expect(index.scenarios).toHaveLength(9); // A–H plus M (CP3)
     for (const s of index.scenarios) {
       const set = await loadCompactFixture(fx(s.file));
       expect(set.requests.length).toBe(s.counts.request_observations);

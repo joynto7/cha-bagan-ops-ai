@@ -273,9 +273,50 @@ const OLD_TIMEOUT_CHANGE = () =>
     is_emergency: false,
   });
 
+// ---------------------------------------------------------------- plant (fault-injection harness)
+/**
+ * How the simulated system behaves after a remediation (read only by the simulated-cluster adapter,
+ * never by the domain): while `field` holds one of `faulty_values` the fault reproduces; otherwise the
+ * `after_fix` behaviour applies. Retry storms (M) keep failing after the cause is removed until the
+ * `drained_by` ladder level sheds load.
+ */
+interface Plant {
+  object: string;
+  field: string;
+  value: string;
+  repository: string;
+  faulty_values: string[];
+  requests_per_minute: number;
+  fault: {
+    failure_ratio: number;
+    retries_per_failure: number;
+    metric: { name: string; labels: Record<string, string>; per_minute: number };
+  };
+  healthy_metric_value: number;
+  after_fix: { failure_ratio: number; retries_per_failure: number; drained_by?: string; shed_ratio?: number };
+}
+const PER_MINUTE = RATE * 60;
+const POOL_METRIC = { cluster: LEDGER_CLUSTER, reporter: "source", source_workload: "payments-api" };
+const poolPlant = (errors: number, afterFix: Plant["after_fix"], retries = 0): Plant => ({
+  object: `${POOL_CHANGE.object_kind}/${POOL_CHANGE.object_name}`,
+  field: POOL_CHANGE.field,
+  value: POOL_CHANGE.current_value,
+  repository: POOL_CHANGE.repository,
+  faulty_values: [POOL_CHANGE.current_value],
+  requests_per_minute: PER_MINUTE,
+  fault: {
+    failure_ratio: errors / BASE_REQUESTS,
+    retries_per_failure: retries,
+    metric: { name: "upstream_cx_overflow", labels: POOL_METRIC, per_minute: Math.round(12873 / 5) },
+  },
+  healthy_metric_value: 0,
+  after_fix: afterFix,
+});
+
 // ---------------------------------------------------------------- scenarios
 type Reading = "part1" | "corrected";
 interface ScenarioBody {
+  plant?: Plant;
   controllers?: unknown[];
   request_observations: { columns: readonly string[]; rows: Row[] };
   metric_series: unknown[];
@@ -329,6 +370,7 @@ const scenarios: Scenario[] = [
         });
       }
       return {
+        plant: poolPlant(4260, { failure_ratio: 0, retries_per_failure: 0 }),
         request_observations: { columns: COLUMNS, rows },
         metric_series: [
           metric("http_requests_total", { service: "gateway-edge", rollout: "all" }, BASE_REQUESTS),
@@ -667,6 +709,7 @@ const scenarios: Scenario[] = [
       const rows = buildRequests({ errors: 4260 });
       const t1 = overflowTrace("UO");
       return {
+        plant: poolPlant(4260, { failure_ratio: 0, retries_per_failure: 0 }),
         request_observations: { columns: COLUMNS, rows },
         metric_series: [
           metric("http_requests_total", { service: "gateway-edge", rollout: "all" }, BASE_REQUESTS),
@@ -710,6 +753,7 @@ const scenarios: Scenario[] = [
       const rows = buildRequests({ errors: 4260 });
       const t1 = overflowTrace("UO");
       return {
+        plant: poolPlant(4260, { failure_ratio: 0, retries_per_failure: 0 }),
         controllers: CONTROLLER(true),
         request_observations: { columns: COLUMNS, rows },
         metric_series: [
@@ -768,6 +812,25 @@ const scenarios: Scenario[] = [
         "envoy.response_flags": "UH",
       });
       return {
+        plant: {
+          object: "VirtualService/payments-to-ledger",
+          field: "http[0].route[0].destination.host",
+          value: "ledger-service-v3",
+          repository: "infra/mesh",
+          faulty_values: ["ledger-service-v3", "ledger-service-v1"],
+          requests_per_minute: PER_MINUTE,
+          fault: {
+            failure_ratio: 1,
+            retries_per_failure: 0,
+            metric: {
+              name: "envoy_cluster_membership_healthy",
+              labels: { cluster: v3, type: "gauge" },
+              per_minute: 0,
+            },
+          },
+          healthy_metric_value: 1,
+          after_fix: { failure_ratio: 0, retries_per_failure: 0 },
+        },
         request_observations: { columns: COLUMNS, rows },
         metric_series: [
           metric("http_requests_total", { service: "gateway-edge", rollout: "all" }, BASE_REQUESTS),
@@ -809,6 +872,85 @@ const scenarios: Scenario[] = [
             synced_at: at("01:15:30"),
             merger: "nusrat.jahan@kolapata.example",
             message: "route ledger traffic to v3",
+            is_emergency: false,
+          }),
+        ],
+      };
+    },
+  },
+  {
+    id: "M",
+    title: "Metastable retry storm",
+    requirements: ["R5", "R6", "R12"],
+    decisions: ["D2", "D3"],
+    build: () => {
+      // Same pool cut as A, but the mesh retries every failure twice: once the revert removes the cause,
+      // the retries alone keep the upstream saturated (cause removed, symptom persists).
+      const rows = buildRequests({ errors: 4260, retriesPerFailure: 2 });
+      const t1 = overflowTrace("UO");
+      return {
+        plant: poolPlant(
+          4260,
+          { failure_ratio: 0.12, retries_per_failure: 2, drained_by: "circuit_break", shed_ratio: 0.1 },
+          2,
+        ),
+        request_observations: { columns: COLUMNS, rows },
+        metric_series: [
+          metric("http_requests_total", { service: "gateway-edge", rollout: "all" }, BASE_REQUESTS),
+          metric(
+            "http_requests_errors_total",
+            { service: "gateway-edge", rollout: "all", status: "503" },
+            4260,
+          ),
+          metric("upstream_cx_overflow", POOL_METRIC, 12873),
+          metric("upstream_rq_pending_overflow", POOL_METRIC, 4260),
+          metric(
+            "upstream_rq_total",
+            { cluster: LEDGER_CLUSTER, source_workload: "payments-api" },
+            BASE_REQUESTS + 8520,
+          ),
+          metric("upstream_rq_retry", { cluster: LEDGER_CLUSTER, source_workload: "payments-api" }, 8520),
+          metric("outlier_detection_ejections_active", { cluster: LEDGER_CLUSTER, type: "gauge" }, 0),
+          metric("kube_deployment_status_replicas_ready", { deployment: "ledger-service", type: "gauge" }, 8),
+        ],
+        log_lines: [
+          log(
+            "payments-api",
+            "warn",
+            61,
+            proxyJson(
+              503,
+              "UO",
+              "upstream connect error or disconnect/reset before headers. reset reason: overflow",
+            ),
+            t1.traceId,
+          ),
+          log(
+            "payments-api",
+            "warn",
+            63,
+            accessText(503, "UO", "upstream_reset_before_response_started{overflow}", 63),
+            null,
+          ),
+          log(
+            "ledger-service",
+            "info",
+            64,
+            "connection pool healthy: 8/8 replicas ready, 0 restarts in window",
+            null,
+          ),
+        ],
+        trace_spans: [...t1.spans.slice(0, 3), ...healthyLedgerTrace()],
+        config_revisions: [
+          OLD_TIMEOUT_CHANGE(),
+          revision({
+            ...POOL_CHANGE,
+            author: "farhana.akter@kolapata.example",
+            committed_at: at("01:18:00"),
+            merged_at: at("01:20:00"),
+            synced_at: at("01:21:00"),
+            merger: "imran.chowdhury@kolapata.example",
+            message: "cap ledger upstream connections for the batch window",
             is_emergency: false,
           }),
         ],
