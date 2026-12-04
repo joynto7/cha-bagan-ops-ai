@@ -162,3 +162,101 @@ reasoning:
     effort: medium
     timeout: 30s
     circuit_breaker: { failure_threshold: 3, reset_after: 60s }
+
+# ---- CP5: observe, correlate, attribute by mechanism, learn (R8, R9, R10, R14) ----
+# Names and thresholds only. Nothing here names a scenario, a record ID or an outcome.
+
+# R8: SLOs evaluated over 1-minute counters (72 h of history).
+observe:
+  step: 1m
+  merchant_label: merchant # per-merchant SLI slices
+  route_label: route # per-route SLI slices (gray failure, scenario N)
+  latency:
+    bucket_metric: http_request_duration_seconds_bucket # cumulative histogram bucket counter
+    threshold_le: "0.3" # a request is good when it finished within 300 ms
+    objective: 0.99
+  low_traffic_min_events: 50 # a burn tier is not judged on fewer events than this in its short window
+  no_data_after: 5m # missing scrapes for this long raise a no-data alert instead of a silent "OK"
+
+# R10: every 5xx / 429 is classified by Envoy response_flags x reporter. First match wins.
+# seen_at: local = only a proxy on the caller side (sidecar or waypoint) reported it — the request never
+# reached the destination; both = the destination reported it too; any = reporter does not matter.
+response_classes:
+  - id: pool_overflow
+    flags: [UO]
+    seen_at: local
+    family: mesh_pool
+    meaning: the caller-side connection pool rejected the request before it reached the destination
+  - id: host_ejection
+    flags: [UH, NR]
+    seen_at: any
+    family: mesh_outlier
+    meaning: no healthy upstream host was left (outlier ejection or empty endpoint set)
+  - id: route_timeout
+    flags: [UT]
+    seen_at: any
+    family: mesh_route
+    meaning: the route timeout expired before the upstream answered
+  - id: retries_exhausted
+    flags: [URX]
+    seen_at: any
+    family: mesh_route
+    meaning: the retry policy ran out of attempts
+  - id: mesh_rate_limit
+    flags: [RL]
+    seen_at: local
+    family: mesh_ratelimit
+    meaning: the mesh rate limiter answered locally
+  - id: connection_failure
+    flags: [UF, UC, URR]
+    seen_at: any
+    family: application
+    meaning: the upstream connection failed or was reset (process-level fault)
+  - id: application_error
+    flags: ["-"]
+    seen_at: both
+    family: application
+    meaning: the destination itself answered with the error (genuine application response)
+
+changes:
+  # Change families: which object kinds and fields can produce which response class.
+  families:
+    - id: mesh_pool
+      layer: mesh
+      object_kinds: [DestinationRule]
+      fields: [connectionPool]
+      demand_metric: envoy_cluster_upstream_cx_active # compared with a lowered limit to find when it binds
+    - id: mesh_outlier
+      layer: mesh
+      object_kinds: [DestinationRule]
+      fields: [outlierDetection]
+    - id: mesh_route
+      layer: mesh
+      object_kinds: [VirtualService]
+      fields: [timeout, retries]
+    - id: mesh_ratelimit
+      layer: mesh
+      object_kinds: [EnvoyFilter]
+      fields: [local_ratelimit]
+    - id: application
+      layer: application
+      object_kinds: [Deployment, ConfigMap, FeatureFlag]
+      fields: [image, env, data, flag]
+  service_account_pattern: "^system:serviceaccount:" # K8s audit principals that are workloads, not people
+  onset_tolerance: 2m # a change effective this long after onset can still be a candidate (clock skew)
+  binding_tolerance: 5m # a lowered limit "binds" when demand first reaches it within this of the onset
+  min_share: 0.6 # attributed only when the top candidate explains at least this share of failures
+  ejection_health_metric: envoy_cluster_membership_healthy_fraction # 0 = full ejection, (0,1) = partial
+
+# Dependency saturation (scenario L): an upstream that is up but out of capacity.
+dependency:
+  saturation:
+    - active: db_pool_active_connections
+      max: db_pool_max_connections
+      waiting: db_pool_pending_requests
+
+# R9: correlation joins and the analysis' own query load.
+correlate:
+  max_queries: 40 # bounded query load per analysis; queries past this are skipped and reported
+  service_aliases: [service, app, k8s.service.name, destination_service_name, peer.service]
+  alert_group_window: 2m # alerts this close together are one incident candidate (scenario O)

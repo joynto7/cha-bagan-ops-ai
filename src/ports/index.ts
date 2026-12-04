@@ -6,6 +6,10 @@ export type {
   TimeRange,
   QueryResult,
   QueryProvenance,
+  EvidenceLanguage,
+  EvidenceQueryAnswer,
+  EvidenceQueryRunner,
+  AdvancedCaseSource,
 } from "./telemetry.js";
 export type { ChangeEvent } from "./change-event.js";
 export type { Remediation, RemediationCommand, RemediationOutcome, SagaStep } from "./remediation.js";
