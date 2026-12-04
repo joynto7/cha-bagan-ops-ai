@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { ListChecks } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,8 +28,25 @@ const waiting = (i: IncidentRecord | undefined) =>
       (i.execution?.verifications.length ?? 0) <
         (i.execution?.actions.filter((a) => a.status === "applied").length ?? 0)));
 
-/** Attribute → review → plan → execute → verify → close, driven against the API; all of it lands in the history. */
-export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
+export type WorkflowPane = "attribution" | "response";
+
+/**
+ * Attribute → review → plan → execute → verify → close, driven against the API; all of it lands in the history.
+ * Every part stays mounted; `pane` only chooses which group is shown, so polling and idempotency keys survive.
+ */
+export function IncidentWorkflow({
+  incidentId,
+  pane = "attribution",
+  tabs,
+  onPlanned,
+}: {
+  incidentId: string;
+  pane?: WorkflowPane | null;
+  /** Rendered between the status card and the panes (the console's section tabs). */
+  tabs?: ReactNode;
+  /** Called once a recovery plan is proposed, so the console can bring the plan into view. */
+  onPlanned?: () => void;
+}) {
   const qc = useQueryClient();
   const incident = useQuery({
     queryKey: ["incident", incidentId],
@@ -52,7 +69,13 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
     mutationFn: (r: AttributionReview) => api.review(incidentId, r),
     onSuccess: refresh,
   });
-  const plan = useMutation({ mutationFn: () => api.plan(incidentId), onSuccess: refresh });
+  const plan = useMutation({
+    mutationFn: () => api.plan(incidentId),
+    onSuccess: () => {
+      refresh();
+      onPlanned?.();
+    },
+  });
   const act = useMutation({
     mutationFn: ({
       planId,
@@ -136,30 +159,35 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
           </CardContent>
         )}
       </Card>
-      <AgentPanel incidentId={incidentId} onChange={refresh} />
-      <AttributionCard
-        incident={i}
-        busy={busy}
-        onConfirm={() => review.mutate({ decision: "confirm" })}
-        onDecline={(reason) => review.mutate({ decision: "decline", reason })}
-      />
-      {i.plan && (
-        <RecoveryPlanCard
-          plan={i.plan}
+      {tabs}
+      <div className={pane === "attribution" ? "space-y-6" : "hidden"}>
+        <AttributionCard
+          incident={i}
           busy={busy}
-          {...(canRun && {
-            onRun: (a, approve) => act.mutate({ planId: i.plan!.id, actionId: a.id, approve }),
-            onEdit: (a, value, reason) =>
-              act.mutate({
-                planId: i.plan!.id,
-                actionId: a.id,
-                approve: true,
-                edit: { desired_value: value, reason },
-              }),
-          })}
+          onConfirm={() => review.mutate({ decision: "confirm" })}
+          onDecline={(reason) => review.mutate({ decision: "decline", reason })}
         />
-      )}
-      <ExecutionCard incident={i} busy={busy} onClose={(note) => close.mutate(note)} />
+      </div>
+      <div className={pane === "response" ? "space-y-6" : "hidden"}>
+        <AgentPanel incidentId={incidentId} onChange={refresh} />
+        {i.plan && (
+          <RecoveryPlanCard
+            plan={i.plan}
+            busy={busy}
+            {...(canRun && {
+              onRun: (a, approve) => act.mutate({ planId: i.plan!.id, actionId: a.id, approve }),
+              onEdit: (a, value, reason) =>
+                act.mutate({
+                  planId: i.plan!.id,
+                  actionId: a.id,
+                  approve: true,
+                  edit: { desired_value: value, reason },
+                }),
+            })}
+          />
+        )}
+        <ExecutionCard incident={i} busy={busy} onClose={(note) => close.mutate(note)} />
+      </div>
     </>
   );
 }

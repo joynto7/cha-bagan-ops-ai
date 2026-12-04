@@ -27,26 +27,38 @@ export function PlatformBanner() {
   });
   if (status.isError)
     return (
-      <div className="bg-destructive/10 text-destructive px-6 py-2 text-sm">
+      <div className="border-sev-1/20 bg-sev-1/[0.06] text-bad-ink flex items-center gap-2 border-b px-4 py-2 text-xs sm:px-8">
+        <span className="bg-sev-1 size-1.5 shrink-0 animate-pulse rounded-full" aria-hidden />
         Platform status unavailable through the balancer — the UI keeps retrying.
       </div>
     );
   const s = status.data;
   if (!s || s.mode === "normal") return null;
+  const readOnly = s.mode === "read-only";
+  const detail = s.labels.join(" · ");
   return (
     <div
       className={
-        s.mode === "read-only"
-          ? "bg-destructive/10 text-destructive px-6 py-2 text-sm"
-          : "bg-amber-500/10 px-6 py-2 text-sm text-amber-700 dark:text-amber-400"
+        readOnly
+          ? "border-sev-1/20 bg-sev-1/[0.06] flex items-center gap-2.5 border-b px-4 py-2 text-xs sm:px-8"
+          : "border-sev-2/20 bg-sev-2/[0.06] flex items-center gap-2.5 border-b px-4 py-2 text-xs sm:px-8"
       }
+      title={`${detail} · answered by ${s.instance}`}
     >
-      <span className="font-semibold uppercase">
-        {s.mode === "read-only" ? "Read-only mode" : "Degraded mode"}
+      <span
+        className={
+          readOnly
+            ? "text-bad-ink inline-flex shrink-0 items-center gap-1.5 font-semibold"
+            : "text-warn-ink inline-flex shrink-0 items-center gap-1.5 font-semibold"
+        }
+      >
+        <span className={readOnly ? "bg-sev-1 size-1.5 rounded-full" : "bg-sev-2 size-1.5 rounded-full"} />
+        {readOnly ? "Read-only mode" : "Degraded mode"}
       </span>
-      {" · "}
-      {s.labels.join(" · ")}
-      <span className="text-muted-foreground"> · answered by {s.instance}</span>
+      <span className="text-muted-foreground min-w-0 truncate">{detail}</span>
+      <span className="text-muted-foreground ml-auto hidden shrink-0 md:inline">
+        answered by {s.instance}
+      </span>
     </div>
   );
 }
@@ -65,7 +77,7 @@ function AlertRow({ a }: { a: AlertInfo }) {
           {firing ? (
             <AlertTriangle className="text-destructive size-4" aria-hidden />
           ) : (
-            <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+            <CheckCircle2 className="size-4 text-ok-ink" aria-hidden />
           )}
           {a.name}
         </div>
@@ -165,7 +177,7 @@ export function PlatformView() {
               <div key={d.name} className="rounded-md border p-3 text-sm">
                 <div className="flex items-center gap-2 font-medium">
                   {d.up ? (
-                    <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+                    <CheckCircle2 className="size-4 text-ok-ink" aria-hidden />
                   ) : (
                     <AlertTriangle className="text-destructive size-4" aria-hidden />
                   )}

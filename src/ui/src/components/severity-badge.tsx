@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 // Status colours are reserved for state and always ship with an icon and a label.
 const STYLES: Record<string, { className: string; Icon: typeof Info; label: string }> = {
   "SEV-1": {
-    className: "bg-sev-1 text-white ring-sev-1/30 shadow-[0_2px_8px_-2px_var(--sev-1)]",
+    className: "bg-sev-1 text-white ring-sev-1/30",
     Icon: AlertOctagon,
     label: "SEV-1",
   },
