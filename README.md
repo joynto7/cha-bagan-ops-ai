@@ -5,7 +5,7 @@ the failure to a specific configuration change, proposes a safe recovery, and re
 second controller already owns the outcome. Built for the MU CSE Fest 2026 AI Builders Hackathon (Agentic AI &
 Autonomous Systems · FinTech). Kolapata Pay and every service, person and record here are fictional.
 
-> Status: **CP0 Foundation**. Sections marked _(CPx)_ are filled in as checkpoints land — see `PROGRESS.md`.
+> Status: **CP1 Observe + blast radius**. Sections marked _(CPx)_ are filled in as checkpoints land — see `PROGRESS.md`.
 
 ## Setup
 Requirements: Node.js ≥ 22, npm, Docker (for Postgres).
@@ -23,10 +23,17 @@ npm run check               # typecheck + lint + tests
 - `.env` — secrets and connection strings only (see `.env.example`).
 
 ## Startup commands
-_(CP1+)_ API, worker and UI start commands.
+```bash
+npm run db:up && npm run db:migrate   # Postgres 16 + schema
+npm run api                           # REST API on http://127.0.0.1:3000 (hot-reloads config/platform.yaml)
+npm run ui:install && npm run ui:dev  # operator console on http://localhost:5173 (proxies /api)
+```
+_(CP3)_ worker.
 
 ## Demo roles
-_(CP1)_ On-Call SRE · Platform Engineer · Service Owner · Engineering Manager (role switcher; no real auth).
+On-Call SRE · Platform Engineer · Service Owner · Engineering Manager — chosen in the console's role switcher
+and sent as `x-demo-role`. There is no real authentication; the `agent` and `system` roles cannot be claimed by
+a client.
 
 ## Data reset / seed
 ```bash
@@ -50,8 +57,11 @@ One documented deviation: scenario D carries a sixth metric series, `http_reques
 rows already show.
 
 ## External dependencies
-Runtime: `zod`, `yaml` (more added per checkpoint). Dev: `typescript`, `tsx`, `vitest`, `eslint`,
-`typescript-eslint`, `prettier`, `@types/node`. Infrastructure: `postgres:16-alpine` image.
+Runtime: `zod`, `yaml`, `fastify`, `pg`. Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
+`prettier`, `@types/node`, `@types/pg`. Console (`src/ui`): `react`, `react-dom`, `@tanstack/react-query`,
+`recharts`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`, shadcn/ui components (copied into
+`src/ui/src/components/ui`) with `shadcn`, `radix-ui`, `lucide-react`, `class-variance-authority`,
+`cn`, `tw-animate-css`, `@fontsource-variable/geist`. Infrastructure: `postgres:16-alpine` image.
 
 ## Attribution
 All application code written by the team during the event with AI coding assistance (allowed by rulebook §6.1).
@@ -65,7 +75,14 @@ _(CP7)_ Environment, workload, steps, expected vs observed, logs/metrics, limita
 implemented / simulated / measured / proposed.
 
 ## Team and contributions
-See `PROGRESS.md` (owner per task). _(Member map pending.)_
+| Member | GitHub | Track |
+|---|---|---|
+| Joynto Ghosh (owner, integrator) | `joynto7` | T1 Domain core |
+| Sumaiyea Binte Faruque | `GitBintt` | T2 App / persistence / safety |
+| Azizul Islam | `Azizul-Islam-Efath` | T3 Agent / AI / guardrails |
+| Arafat Sany | `ArafatSany7` | T4 UI / API |
+
+Owner per task and the issue → PR trail: `PROGRESS.md`.
 
 ## Frozen commit
 _(08:00, 5 Dec)_ `git tag freeze` → hash recorded here.
