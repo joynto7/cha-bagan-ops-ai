@@ -42,6 +42,8 @@ export interface ObserveResult {
   readonly assessment: Assessment;
   /** False when the observations were already stored and read back. */
   readonly ingested: boolean;
+  /** True only for the replay that opened the incident; others reassess the open one. */
+  readonly opened: boolean;
 }
 
 export class ScenarioNotFoundError extends Error {
@@ -114,12 +116,12 @@ export class ObserveScenario {
     const open = await this.deps.incidents.findOpen(scenarioId, reading);
     if (open) {
       const updated = await this.reassess(open, set, actor);
-      return { incident: updated, assessment: updated.assessment, ingested };
+      return { incident: updated, assessment: updated.assessment, ingested, opened: false };
     }
 
     const assessment = assess(set, this.deps.config());
     const level = assessment.severity.level;
-    if (!level) return { incident: null, assessment, ingested };
+    if (!level) return { incident: null, assessment, ingested, opened: false };
 
     const incident: IncidentRecord = {
       id: this.deps.ids.next("INC"),
@@ -135,7 +137,12 @@ export class ObserveScenario {
       plan: null,
       execution: null,
     };
-    await this.deps.incidents.save(incident);
+    const claim = await this.deps.incidents.openIfNone(incident);
+    if (!claim.opened) {
+      // Another replay opened it between our check and now: reassess that one instead.
+      const updated = await this.reassess(claim.incident, set, actor);
+      return { incident: updated, assessment: updated.assessment, ingested, opened: false };
+    }
     await this.deps.audit.append([
       this.event(incident.id, "incident_detected", actor, incident.summary, {
         after: { status: "DETECTED" },
@@ -148,7 +155,7 @@ export class ObserveScenario {
         after: level,
       }),
     ]);
-    return { incident, assessment, ingested };
+    return { incident, assessment, ingested, opened: true };
   }
 
   /** Re-assess an incident from stored observations with the current config. */

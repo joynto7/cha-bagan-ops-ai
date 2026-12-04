@@ -8,7 +8,8 @@ import type {
   OutboxJob,
   Reading,
 } from "../../app/repositories.js";
-import type { Assessment, Severity } from "../../core/index.js";
+import type { Assessment, IncidentStatus, Severity } from "../../core/index.js";
+import { ConcurrentChangeError } from "../../app/repositories.js";
 import type { AuditStore } from "../../ports/audit-store.js";
 import type { Db } from "./db.js";
 
@@ -90,10 +91,18 @@ export class PgIncidents implements IncidentRepository {
     await this.db.query(UPSERT, params(i));
   }
 
-  async saveWithJobs(i: IncidentRecord, jobs: readonly OutboxJob[]) {
+  async saveWithJobs(i: IncidentRecord, jobs: readonly OutboxJob[], expectedStatus?: IncidentStatus) {
     const client = await this.db.connect();
     try {
       await client.query("BEGIN");
+      if (expectedStatus) {
+        const { rows } = await client.query<{ status: IncidentStatus }>(
+          "SELECT status FROM incidents WHERE id = $1 FOR UPDATE",
+          [i.id],
+        );
+        const current = rows[0]?.status ?? null;
+        if (current !== expectedStatus) throw new ConcurrentChangeError(i.id, expectedStatus, current);
+      }
       await client.query(UPSERT, params(i));
       for (const j of jobs)
         await client.query(
@@ -101,6 +110,30 @@ export class PgIncidents implements IncidentRepository {
           [j.kind, j.incidentId, j.key],
         );
       await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async openIfNone(i: IncidentRecord) {
+    const client = await this.db.connect();
+    try {
+      await client.query("BEGIN");
+      // Serialises openers of the same scenario/reading without a schema change (old duplicates stay readable).
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        `incident:${i.scenarioId}:${i.reading}`,
+      ]);
+      const { rows } = await client.query<IncidentRow>(
+        `SELECT * FROM incidents WHERE scenario_id = $1 AND reading = $2 AND status <> 'RESOLVED'
+         ORDER BY detected_at DESC LIMIT 1`,
+        [i.scenarioId, i.reading],
+      );
+      if (!rows[0]) await client.query(UPSERT, params(i));
+      await client.query("COMMIT");
+      return rows[0] ? { incident: toIncident(rows[0]), opened: false } : { incident: i, opened: true };
     } catch (err) {
       await client.query("ROLLBACK");
       throw err;
@@ -145,6 +178,8 @@ interface EventRow {
   note: string;
   before: unknown;
   after: unknown;
+  has_before: boolean;
+  has_after: boolean;
 }
 
 export class PgAuditStore implements AuditStore {
@@ -181,7 +216,9 @@ export class PgAuditStore implements AuditStore {
 
   async history(entityId: string) {
     const { rows } = await this.db.query<EventRow>(
-      "SELECT * FROM history_events WHERE entity_id = $1 ORDER BY seq",
+      // IS NOT NULL tells a stored JSON null (an explicit "before: nothing") from an absent column.
+      `SELECT *, before IS NOT NULL AS has_before, after IS NOT NULL AS has_after
+       FROM history_events WHERE entity_id = $1 ORDER BY seq`,
       [entityId],
     );
     return rows.map((r): HistoryEvent => ({
@@ -191,8 +228,8 @@ export class PgAuditStore implements AuditStore {
       actor: r.actor,
       timestamp: r.ts.toISOString(),
       note: r.note,
-      ...(r.before !== null && { before: r.before }),
-      ...(r.after !== null && { after: r.after }),
+      ...(r.has_before && { before: r.before }),
+      ...(r.has_after && { after: r.after }),
     }));
   }
 

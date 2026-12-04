@@ -62,6 +62,36 @@ describe.skipIf(!available)("Postgres stores", () => {
     );
   });
 
+  it("history keeps an explicit before: null apart from a missing before (#51)", async () => {
+    const audit = new PgAuditStore(db);
+    const entityId = ids.next("INC");
+    const base = {
+      entityId,
+      actor: { id: "t", role: "system" as const },
+      timestamp: new Date().toISOString(),
+    };
+    await audit.append([
+      {
+        ...base,
+        id: ids.next("EVT"),
+        type: "severity_changed",
+        note: "first",
+        before: null,
+        after: { severity: "SEV-1" },
+      },
+      {
+        ...base,
+        id: ids.next("EVT"),
+        type: "incident_detected",
+        note: "none",
+        after: { status: "DETECTED" },
+      },
+    ]);
+    const [first, second] = await audit.history(entityId);
+    expect(first).toHaveProperty("before", null);
+    expect(second).not.toHaveProperty("before");
+  });
+
   it("idempotency keys keep the first outcome", async () => {
     const audit = new PgAuditStore(db);
     const k = ids.next("IDEM");
@@ -103,5 +133,32 @@ describe.skipIf(!available)("Postgres stores", () => {
     expect(await incidents.get(id)).toEqual(decided);
     expect((await incidents.findOpen(key, "corrected"))?.id).toBe(id);
     await db.query("DELETE FROM incidents WHERE id = $1", [id]);
+  });
+
+  it("concurrent openers of one scenario open exactly one incident (#47)", async () => {
+    const incidents = new PgIncidents(db);
+    const scenario = ids.next("RACE");
+    const make = () => ({
+      id: ids.next("INC"),
+      scenarioId: scenario,
+      reading: "corrected" as const,
+      summary: "s",
+      status: "DETECTED" as const,
+      severity: "SEV-3" as const,
+      detectedAt: "2026-12-02T20:05:00.000Z",
+      assessment: {} as never,
+      attribution: null,
+      decision: null,
+      plan: null,
+      execution: null,
+    });
+    const results = await Promise.all(Array.from({ length: 5 }, () => incidents.openIfNone(make())));
+    expect(results.filter((r) => r.opened)).toHaveLength(1);
+    expect(new Set(results.map((r) => r.incident.id)).size).toBe(1);
+    const { rows } = await db.query("SELECT count(*)::int AS n FROM incidents WHERE scenario_id = $1", [
+      scenario,
+    ]);
+    expect(rows[0].n).toBe(1);
+    await db.query("DELETE FROM incidents WHERE scenario_id = $1", [scenario]);
   });
 });
