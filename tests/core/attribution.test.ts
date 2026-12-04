@@ -133,7 +133,7 @@ describe("recovery ladder plan (R4)", () => {
     const { plan } = await run(set);
     const rollback = plan.actions.find((a) => a.level === "roll_back")!;
     const author = revisionFor(set, "maxConnections").author;
-    expect(rollback.holds.map((h) => h.kind)).toEqual(["human_recency", "emergency_change"]);
+    expect(rollback.holds.map((h) => h.kind)).toEqual(["human_recency", "emergency_change", "autonomy"]);
     expect(rollback.holds[0]!.detail).toContain(author);
     expect(rollback.holds[0]!.detail).toContain("22m");
     expect(rollback.approverRole).toBe("platform-engineer");
