@@ -5,6 +5,8 @@
  * JSON schema (`response_format`), then validated by LlmReasoning like every other model.
  * A small model breaks JSON more often, so an answer that does not parse is asked for once more (a fresh
  * request, never an edit of the bad text); a second failure throws and the circuit breaker falls back.
+ * Thinking is off by default (`reasoning_effort: "none"`): measured live on Qwen 3.5 4B, a one-line
+ * classification took 135 s with thinking and 1 s without, and only the latter fit the request timeout.
  */
 import { z } from "zod";
 import { LlmReasoning, ReasoningOutputError, SYSTEM, unwrapJson } from "./llm-reasoning.js";
@@ -17,6 +19,8 @@ export interface LocalLlmOptions {
   /** Extra attempts when the answer is not valid JSON for the schema. */
   readonly retries?: number;
   readonly maxTokens?: number;
+  /** Let the model think before answering (much slower on a small local model). Default off. */
+  readonly think?: boolean;
 }
 
 type Fetch = typeof fetch;
@@ -52,7 +56,13 @@ export class LocalLlmReasoning extends LlmReasoning {
         "content-type": "application/json",
         ...(this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {}),
       },
-      body: JSON.stringify({ model: this.options.model, temperature: 0, stream: false, ...body }),
+      body: JSON.stringify({
+        model: this.options.model,
+        temperature: 0,
+        stream: false,
+        ...(this.options.think ? {} : { reasoning_effort: "none" }),
+        ...body,
+      }),
       signal: AbortSignal.timeout(this.options.timeoutMs),
     });
     if (!res.ok) throw new Error(`local LLM HTTP ${res.status}`);

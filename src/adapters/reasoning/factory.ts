@@ -18,6 +18,7 @@ const ReasoningConfig = z.object({
   llm: z.object({
     provider: z.enum(["local", "claude"]).default("claude"),
     base_url: z.string().url().optional(),
+    think: z.boolean().default(false),
     model: z.string().min(1),
     effort: z.enum(["low", "medium", "high"]),
     timeout: z.string(),
@@ -50,7 +51,13 @@ export function createReasoning(
     const baseUrl = env["LOCAL_LLM_BASE_URL"] || c.llm.base_url;
     if (!baseUrl) return new Degraded("reasoning.llm.base_url not set; using the rules adapter");
     const apiKey = env["LOCAL_LLM_API_KEY"];
-    model = new LocalLlmReasoning({ baseUrl, model: c.llm.model, timeoutMs, ...(apiKey ? { apiKey } : {}) });
+    model = new LocalLlmReasoning({
+      baseUrl,
+      model: c.llm.model,
+      timeoutMs,
+      think: c.llm.think,
+      ...(apiKey ? { apiKey } : {}),
+    });
   } else {
     if (!env["ANTHROPIC_API_KEY"]) return new Degraded("ANTHROPIC_API_KEY not set; using the rules adapter");
     const client = new Anthropic({ timeout: timeoutMs, maxRetries: 1 });
