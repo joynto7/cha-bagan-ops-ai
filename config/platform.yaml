@@ -12,6 +12,14 @@ edge:
   path: [gateway-edge, payments-api, ledger-service, kyc-service, fx-rates-service]
   off_edge: [settlement-service, notification-service, fx-rates-cache] # reported on internal metrics
 
+# Where the user-visible SLI is read on the metric path (R1). Totals and errors share these labels.
+sli:
+  metrics:
+    total: http_requests_total
+    errors: http_requests_errors_total
+    service_label: service
+  aggregate_label_value: all # a label value that rolls up its sibling slices
+
 slo:
   defaults:
     objective: 0.999 # 99.9 %; set to 0.99 to see everything recompute
@@ -53,6 +61,21 @@ exclusions:
 severity:
   sev1_requires_page_tier: true # SEV-1 only when a paging tier fires on user-visible failures
   never_from_log_volume: true
+  # A tier whose short window already exceeds its threshold, projected to fire within this time
+  # if the observed rate is sustained, also counts as paging (SEV-1).
+  sev1_projection_window: 15m
+  canary_unhealthy_error_rate: 0.5 # canary subset at or above this error rate is unhealthy (SEV-2)
+
+# Telemetry signals used for blast radius (R3). Names only; no scenario values.
+signals:
+  crashloop:
+    metric: kube_pod_container_status_waiting_reason
+    label: reason
+    equals: CrashLoopBackOff
+    subject_label: pod
+  upstream_requests: upstream_rq_total
+  upstream_retries: upstream_rq_retry
+  local_rate_limited: envoy_http_local_rate_limited
 
 safety:
   human_recency_window: 30m # never auto-revert a human change younger than this

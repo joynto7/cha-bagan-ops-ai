@@ -1,0 +1,219 @@
+/**
+ * Config adapter: reads `config/platform.yaml`, validates it with zod and translates it into the
+ * domain's PlatformConfig. Invalid files are rejected with the path of the offending field.
+ * `watchConfig` re-reads on change so indicators recompute on the same stored data (no re-ingest).
+ */
+import { readFileSync, unwatchFile, watchFile } from "node:fs";
+import { parse } from "yaml";
+import { z } from "zod";
+import { parseDuration } from "../../core/duration.js";
+import type { PlatformConfig } from "../../core/model/config.js";
+
+const duration = z.string().refine(
+  (s) => {
+    try {
+      parseDuration(s);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: "expected a duration such as 30s, 5m, 1h or 3d" },
+);
+const objective = z.number().gt(0).lt(1);
+const slo = z.object({
+  objective,
+  window_days: z.number().int().positive(),
+  budgeting_method: z.enum(["occurrences", "timeslices"]),
+});
+
+const Schema = z
+  .object({
+    edge: z.object({
+      measured_at: z.string().min(1),
+      path: z.array(z.string()).min(1),
+      off_edge: z.array(z.string()),
+    }),
+    sli: z.object({
+      metrics: z.object({ total: z.string(), errors: z.string(), service_label: z.string() }),
+      aggregate_label_value: z.string(),
+    }),
+    slo: z.object({ defaults: slo, services: z.record(z.string(), slo.partial()).default({}) }),
+    burn_ladder: z.object({
+      tiers: z
+        .array(
+          z.object({
+            tier: z.number().int().positive(),
+            burn_rate: z.number().positive(),
+            long_window: duration,
+            short_window: duration,
+            action: z.enum(["page", "ticket"]),
+          }),
+        )
+        .min(1),
+      missing_long_window_assumption: z.enum(["clean_prior", "sustained"]),
+    }),
+    exclusions: z.array(
+      z.object({
+        id: z.string().min(1),
+        enabled: z.boolean(),
+        description: z.string(),
+        request_match: z
+          .object({
+            field: z.string().min(1),
+            equals: z.union([z.string(), z.number(), z.boolean()]).optional(),
+            greater_than: z.number().optional(),
+          })
+          .refine((m) => (m.equals === undefined) !== (m.greater_than === undefined), {
+            message: "request_match needs exactly one of equals / greater_than",
+          }),
+        metric_match: z.object({ label: z.string().min(1), equals: z.string() }),
+      }),
+    ),
+    severity: z.object({
+      sev1_requires_page_tier: z.boolean(),
+      sev1_projection_window: duration,
+      canary_unhealthy_error_rate: z.number().gt(0).lte(1),
+    }),
+    signals: z.object({
+      crashloop: z.object({
+        metric: z.string(),
+        label: z.string(),
+        equals: z.string(),
+        subject_label: z.string(),
+      }),
+      upstream_requests: z.string(),
+      upstream_retries: z.string(),
+      local_rate_limited: z.string(),
+    }),
+  })
+  .loose();
+
+export class ConfigError extends Error {
+  constructor(
+    readonly source: string,
+    message: string,
+  ) {
+    super(`${source}: ${message}`);
+    this.name = "ConfigError";
+  }
+}
+
+/** Validates parsed YAML (an unknown value) and maps it to the domain shape. */
+export function toPlatformConfig(input: unknown, source = "config"): PlatformConfig {
+  const result = Schema.safeParse(input);
+  if (!result.success) {
+    const issue = result.error.issues[0]!;
+    throw new ConfigError(source, `${issue.path.join(".") || "(root)"}: ${issue.message}`);
+  }
+  const c = result.data;
+  const services = Object.fromEntries(
+    Object.entries(c.slo.services).map(([name, s]) => [
+      name,
+      {
+        ...(s.objective !== undefined && { objective: s.objective }),
+        ...(s.window_days !== undefined && { windowDays: s.window_days }),
+        ...(s.budgeting_method !== undefined && { budgetingMethod: s.budgeting_method }),
+      },
+    ]),
+  );
+  return {
+    edge: { measuredAt: c.edge.measured_at, path: c.edge.path, offEdge: c.edge.off_edge },
+    sli: {
+      totalMetric: c.sli.metrics.total,
+      errorsMetric: c.sli.metrics.errors,
+      serviceLabel: c.sli.metrics.service_label,
+      aggregateLabelValue: c.sli.aggregate_label_value,
+    },
+    slo: {
+      defaults: {
+        objective: c.slo.defaults.objective,
+        windowDays: c.slo.defaults.window_days,
+        budgetingMethod: c.slo.defaults.budgeting_method,
+      },
+      services,
+    },
+    burnLadder: {
+      tiers: c.burn_ladder.tiers.map((t) => ({
+        tier: t.tier,
+        burnRate: t.burn_rate,
+        longWindowSeconds: parseDuration(t.long_window),
+        shortWindowSeconds: parseDuration(t.short_window),
+        action: t.action,
+      })),
+      missingLongWindowAssumption: c.burn_ladder.missing_long_window_assumption,
+    },
+    exclusions: c.exclusions.map((e) => ({
+      id: e.id,
+      enabled: e.enabled,
+      description: e.description,
+      requestMatch: {
+        field: e.request_match.field,
+        ...(e.request_match.equals !== undefined && { equals: e.request_match.equals }),
+        ...(e.request_match.greater_than !== undefined && { greaterThan: e.request_match.greater_than }),
+      },
+      metricMatch: e.metric_match,
+    })),
+    severity: {
+      sev1RequiresPageTier: c.severity.sev1_requires_page_tier,
+      sev1ProjectionWindowSeconds: parseDuration(c.severity.sev1_projection_window),
+      canaryUnhealthyErrorRate: c.severity.canary_unhealthy_error_rate,
+    },
+    signals: {
+      crashloop: {
+        metric: c.signals.crashloop.metric,
+        label: c.signals.crashloop.label,
+        equals: c.signals.crashloop.equals,
+        subjectLabel: c.signals.crashloop.subject_label,
+      },
+      upstreamRequests: c.signals.upstream_requests,
+      upstreamRetries: c.signals.upstream_retries,
+      localRateLimited: c.signals.local_rate_limited,
+    },
+    raw: c as Record<string, unknown>,
+  };
+}
+
+export function parseConfigYaml(text: string, source = "config"): PlatformConfig {
+  let doc: unknown;
+  try {
+    doc = parse(text);
+  } catch (err) {
+    throw new ConfigError(source, `invalid YAML: ${(err as Error).message}`);
+  }
+  return toPlatformConfig(doc, source);
+}
+
+export function loadConfig(path: string): PlatformConfig {
+  return parseConfigYaml(readFileSync(path, "utf8"), path);
+}
+
+export interface ConfigWatcher {
+  current(): PlatformConfig;
+  close(): void;
+}
+
+/**
+ * Hot reload: re-reads the file on change. A bad edit is reported through `onError` and the last
+ * good config stays active, so a typo never takes the platform down.
+ */
+export function watchConfig(
+  path: string,
+  onChange: (config: PlatformConfig) => void,
+  onError: (error: Error) => void = () => {},
+  pollMs = 200,
+): ConfigWatcher {
+  let active = loadConfig(path);
+  // Polling (not fs.watch) so editors that truncate-then-write never hand us a half-written file.
+  const listener = (curr: { mtimeMs: number }, prev: { mtimeMs: number }) => {
+    if (curr.mtimeMs === prev.mtimeMs) return;
+    try {
+      active = loadConfig(path);
+      onChange(active);
+    } catch (err) {
+      onError(err as Error);
+    }
+  };
+  watchFile(path, { interval: pollMs }, listener);
+  return { current: () => active, close: () => unwatchFile(path, listener) };
+}
