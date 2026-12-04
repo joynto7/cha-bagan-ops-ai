@@ -107,12 +107,12 @@ SLO 99.9% → 99%: A recomputes from stored data (source loaded once) to 14.2x a
 
 **Verify:**
 ```
-npm ci && npm run check                       # 72 tests (5 Postgres tests need npm run db:up)
+npm ci && npm run check                       # 82 tests (5 Postgres tests need npm run db:up)
 npm run db:up && npm run db:migrate
 npm run api                                   # :3000
 npm run ui:install && npm run ui:dev          # :5173, proxies /api
 ```
-**Test results (13:05):** `Test Files 11 passed · Tests 72 passed`; tsc, ESLint, Prettier clean; `ui:build` OK.
+**Test results (13:08, merged main):** `Test Files 11 passed · Tests 82 passed`; tsc, ESLint, Prettier clean; `ui:build` OK.
 Browser check: replay A → SEV-1, SLI 85.800%, both paths 4,260/30,000, four tier decisions, no console errors.
 
 **Decisions:** ADR-002 (missing-window assumption and SEV-1 projection). Severity never reads logs.
