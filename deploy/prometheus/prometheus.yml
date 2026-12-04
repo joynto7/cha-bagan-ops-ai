@@ -1,0 +1,10 @@
+# Prometheus: metrics backend (remote-write from the Collector) and alert-rule evaluator (§14B).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 5s
+scrape_configs:
+  # Collector self-metrics only; platform metrics arrive through the Collector (R7).
+  - job_name: otel-collector
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["otelcol-a:8888"]

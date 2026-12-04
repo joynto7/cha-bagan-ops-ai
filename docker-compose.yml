@@ -1,5 +1,8 @@
-# Local infrastructure. CP0: Postgres only. CP6 adds the OTel Collector, Prometheus,
-# Loki, Tempo, nginx and the second API instance.
+name: cha-bagan-ops-ai
+# Local infrastructure. Postgres (shared store) plus the CP6 observability stack:
+# OTel Collector (A + B for the split-sampler fault) → Prometheus / Loki / Tempo, and HAProxy in front
+# of two API instances that run on the host (`npm run api:1`, `npm run api:2`).
+# `npm run db:up` starts Postgres only; `npm run obs:up` starts the rest.
 services:
   db:
     image: postgres:16-alpine
@@ -16,6 +19,46 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  otelcol-a:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment: { COLLECTOR_NAME: otelcol-a }
+    volumes: ["./deploy/otel/collector-a.yaml:/etc/otelcol/config.yaml:ro"]
+    ports: ["4317:4317", "4318:4318", "8888:8888", "13133:13133"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [prometheus, loki, tempo]
+
+  otelcol-b:
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment: { COLLECTOR_NAME: otelcol-b }
+    volumes: ["./deploy/otel/collector-b.yaml:/etc/otelcol/config.yaml:ro"]
+    ports: ["4328:4318", "13134:13133"]
+    depends_on: [tempo]
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["9090:9090"]
+
+  loki:
+    image: grafana/loki:3.3.2
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes: ["./deploy/loki/loki.yaml:/etc/loki/loki.yaml:ro"]
+    ports: ["3100:3100"]
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes: ["./deploy/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro"]
+    ports: ["3200:3200"]
 
 volumes:
   pgdata:

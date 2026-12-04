@@ -1,0 +1,41 @@
+# OTel Collector B: a second trace-only tail sampler. It receives traffic only when the
+# "split tail sampler" fault is injected (tools/emit-mesh.ts --fault split-sampler): spans of one
+# trace then reach two samplers that decide independently, so Tempo holds partial traces.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+      http: { endpoint: 0.0.0.0:4318 }
+
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 128, spike_limit_mib: 32 }
+  batch: { timeout: 2s }
+  resource:
+    attributes:
+      - { key: collector.name, value: "${env:COLLECTOR_NAME}", action: upsert }
+  tail_sampling:
+    decision_wait: 5s
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: sample-rest
+        type: probabilistic
+        probabilistic: { hash_salt: "collector-b", sampling_percentage: 25 } # own seed: decides differently from A
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, tail_sampling, batch]
+      exporters: [otlp/tempo]
