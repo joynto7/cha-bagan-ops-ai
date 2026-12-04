@@ -60,6 +60,8 @@ describe.skipIf(!available)("chaos: worker and LLM adapter killed mid-incident (
     admin = createDb(url);
     await admin.query(`CREATE DATABASE ${name}`);
     db = createDb(dbUrl);
+    // DROP ... WITH (FORCE) below may terminate a connection that is still closing; that is expected.
+    db.on("error", () => {});
     await migrate(db);
   });
   afterAll(async () => {
@@ -131,6 +133,7 @@ describe.skipIf(!available)("chaos: worker and LLM adapter killed mid-incident (
 
     // 4. A restarted worker (new pool) drains the same outbox.
     const restarted = createDb(dbUrl);
+    restarted.on("error", () => {});
     try {
       await drainOutbox(new PgOutbox(restarted), execute);
     } finally {
