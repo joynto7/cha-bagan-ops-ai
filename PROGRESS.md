@@ -4,7 +4,7 @@ Legend: `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE · `[!]` BLOCKED. Times ar
 Every checkpoint ends with an update here **and** a `CPx-R` review block for the second Claude account
 (procedure in `REVIEW.md`). Checkpoints run one after another, each only after the user confirms it.
 
-**Status:** CP2 merged to `main` (15:13–15:50) — #30–#34 merged, #36 wires the configured reasoning adapter; CP2-R (#29) open.
+**Status:** CP2 done (15:13–16:15) — #30–#34, #36 merged; CP1-R (#17) and CP2-R (#29) reviewed PASS-WITH-FIXES, blocking fixes merged in #44 and #46; follow-ups #47–#51.
 **Next judge checkpoint:** Judge CP1 — 4 Dec **17:00** — demo: problem understanding, architecture + ADRs,
 scenarios A–E on screen, A end-to-end to a proposed plan.
 
@@ -23,7 +23,7 @@ All four accounts are signed in on this PC; each track pushes with its owner's t
 |---|---|---|
 | CP0 Foundation | 12:05–12:20 | `[x]` done |
 | CP1 Observe + blast radius (R1, R3) | 12:40–13:15 (budget to 14:50) | `[x]` done |
-| CP2 Attribute + decide + lifecycle (R2, R4) | 15:13–15:45 (budget to 16:40) | `[~]` built, merge pending |
+| CP2 Attribute + decide + lifecycle (R2, R4) | 15:13–16:15 (budget to 16:40) | `[x]` done — merged, reviewed (#29) |
 | **Judge CP1** | **17:00** | |
 | CP3 Safety, execution, verify (R5, R6, R11, R12) | 17:15–20:00 | `[ ]` |
 | CP4 Agent + guardrails + UI flows (R15, R16) | 20:00–22:40 | `[ ]` |
@@ -107,7 +107,7 @@ SLO 99.9% → 99%: A recomputes from stored data (source loaded once) to 14.2x a
 
 **Verify:**
 ```
-npm ci && npm run check                       # 82 tests (5 Postgres tests need npm run db:up)
+npm ci && npm run check                       # all tests (5 Postgres tests need npm run db:up)
 npm run db:up && npm run db:migrate
 npm run api                                   # :3000
 npm run ui:install && npm run ui:dev          # :5173, proxies /api
@@ -117,12 +117,16 @@ Browser check: replay A → SEV-1, SLI 85.800%, both paths 4,260/30,000, four ti
 
 **Decisions:** ADR-002 (missing-window assumption and SEV-1 projection). Severity never reads logs.
 
-### CP1-R — Independent review (second Claude account) — tracked in #17
-- Commit reviewed: _<sha>_ · Reviewer: _…_ · Time: _…_
-- [ ] `npm run check` output pasted · [ ] Postgres tests ran (not skipped) · [ ] A/B/C/D/E behaviours observed (table above)
-- [ ] 99.9→99 recompute without re-ingest (edit `config/platform.yaml` while `npm run api` runs)
-- [ ] Console replay A–E, no console errors · [ ] seed-7 regeneration · [ ] Standing checks
-- Verdict: _…_ · Findings: _…_
+### CP1-R — Independent review — tracked in #17
+- Commit reviewed: `1c731b1` (tree = `8b306f3`) · Reviewer: independent Claude reviewer (fresh context, did not write the code), run from M1's session at the user's request, own worktree and its own `cp1_review` database · Time: 15:55–15:59
+- [x] `npm run check`: `Test Files 15 passed (15) · Tests 123 passed (123)`; tsc, ESLint, Prettier clean
+- [x] Postgres tests ran, 5/5 not skipped (migrations, restart, append-only, idempotency, projection)
+- [x] A 4,260/30,000 SEV-1, 1h 11.83× / 5m 142× · B 18/25,758, 0.7×, canary 4,242/4,242 unhealthy and excluded · C 14/21,000, shed 30%, SEV-3 · D 1,200/30,000 (4%), internal 3,600/32,400, 1.08× · E SEV-2 naming the CrashLoopBackOff pod; request and metric paths agree
+- [x] 0.999 → 0.99 while the API runs: open incidents recomputed with no re-ingest (A SEV-1 → SEV-2, `severity_changed` recorded); restored 0.999 → back; invalid objective rejected, last good config kept
+- [x] Console replay A–E (browser, 16:00): numbers above on screen, no console errors on the current load
+- [x] Seed 7: SLI, ladder, severity, blast totals identical A–H; SHAs, trace IDs, pod name differ
+- [x] Standing checks: architecture test 3/3, ID grep and secrets grep empty, thresholds from config, planted-instruction test present
+- **Verdict: PASS-WITH-FIXES** — neither finding affects CP1 behaviour; both filed for CP3: concurrent replays can open duplicate incidents (#47); a recompute racing a confirm can null the decision (#48). Nits in #51.
 
 ---
 
@@ -157,16 +161,17 @@ npm run api   # then npm run ui:dev → replay A → Confirm cause → Propose r
 ```
 **Test results (15:34, stacked branch):** `Test Files 14 passed · Tests 115 passed` (+ #32: 12 files · 90 tests on its own branch); UI build ✓; browser run of A end-to-end with no console errors.
 
-### CP2-R — Independent review (second Claude account) — tracked in #29
-- Commit reviewed: _<sha>_ · Reviewer: _…_ · Time: _…_
-- [ ] `npm run check` output pasted
-- [ ] A attribution names DestinationRule/ledger-service maxConnections 200 → 20 + commit, with metric, log and span evidence links that open
-- [ ] Decline path: E → NEEDS_REVIEW with missing evidence; A without logs → "correlated with"
-- [ ] Plan: F holds name author + 22m + emergency marker; G names mesh-sync; H escalates
-- [ ] Plan refused (409 `attribution_not_confirmed`) before a human confirms; second confirm → 409 `invalid_transition` with `current_status`
-- [ ] LLM adapter: no key in repo; `reasoning.adapter: llm` without a key degrades to rules with the reason
-- [ ] Standing checks in REVIEW.md
-- Verdict: _…_ · Findings: _…_
+### CP2-R — Independent review — tracked in #29
+- Commit reviewed: `1c731b1` (tree = `8b306f3`) · Reviewer: independent Claude reviewer (fresh context, did not write the code), run from M1's session at the user's request, own worktree, API on :3102 with no Anthropic key · Time: 15:55–15:58
+- [x] `npm run check`: `Test Files 15 passed (15) · Tests 123 passed (123)`, none skipped
+- [x] A: DestinationRule/ledger-service `connectionPool.tcp.maxConnections` 200 → 20, commit a41f9c2 with author, merger, commit and sync times; metric, log, span and revision evidence; all 9 evidence/ruled-out IDs open via `/evidence/A/:id` (unknown → 404 `evidence_not_found`)
+- [x] E → NEEDS_REVIEW naming the missing proxy flag and the CrashLoopBackOff pod; A without logs → "correlated with" (unit test runs the A fixture with `logs: []`)
+- [x] F holds: human_recency (author, 22m) + emergency_change (CHG-2291) · G: self_heal_conflict (mesh-sync) · H: ESCALATED, previous value also unhealthy
+- [x] Plan before confirm → 409 `attribution_not_confirmed`; confirm or plan again after planning → 409 `invalid_transition` with `current_status`; §12 order holds (400 before 404, 404 `revision_not_found` before any state 409)
+- [x] No key in repo; `adapter: llm` without a key → rules with the reason stated; `server.ts` uses `createReasoning`; telemetry wrapped as untrusted, model output zod-validated and cross-checked
+- [x] Standing checks: architecture 3/3, ID and secrets greps empty, recency window / emergency / bot patterns / mechanisms from config
+- **Verdict: PASS-WITH-FIXES.** Fixed before Judge CP2: a second confirm overwrote the decision, and `correct` accepted values that contradict the revision (#43 → #44, T2); a planted `</untrusted_telemetry>` could close the data envelope (#45 → #46, T3). Stale PROGRESS lines fixed here. Follow-ups: human-recency should use merge/sync time and the merger (#49, CP3); same-field revisions ordered by time (#50, CP5); nits (#51).
+- **Process note:** PR #42 (Azizul's account) re-merged the original T3 branch with a merge commit after #32; it changed no files.
 
 ---
 
