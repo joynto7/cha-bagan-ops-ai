@@ -11,8 +11,8 @@ const rangeOf = (set: { window: { start: string; end: string } }) => ({
 });
 
 describe("fixture catalog", () => {
-  it("lists A–H and M for both readings", async () => {
-    expect((await catalog.list("part1")).map((s) => s.id).join("")).toBe("ABCDEFGHM");
+  it("lists A–H, M, Q and R for both readings", async () => {
+    expect((await catalog.list("part1")).map((s) => s.id).join("")).toBe("ABCDEFGHMQR");
     expect((await catalog.list("corrected")).every((s) => s.reading === "corrected")).toBe(true);
   });
 

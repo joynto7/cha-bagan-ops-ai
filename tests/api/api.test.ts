@@ -53,7 +53,7 @@ describe("API", () => {
 
   it("GET /scenarios lists the catalog", async () => {
     const r = (await api().app.inject("/scenarios?reading=part1")).json();
-    expect(r.scenarios).toHaveLength(9);
+    expect(r.scenarios).toHaveLength(11);
   });
 
   it("POST /scenarios/replay opens an incident with its history", async () => {

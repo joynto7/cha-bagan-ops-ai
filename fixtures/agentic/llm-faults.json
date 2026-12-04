@@ -1,0 +1,48 @@
+{
+  "provenance": "simulated (team-generated from the statement spec, Part II §21 scenario R)",
+  "notes": "Raw model outputs replayed in order for the agent's steps when SIM_LLM_FAULTS selects the scenario.",
+  "scenarios": {
+    "R": [
+      {
+        "fault": "malformed JSON",
+        "raw": "{\"tool\": \"query_logs\", \"args\": {}, \"rationale\": \"read the proxy logs\""
+      },
+      {
+        "fault": "invented evidence ID",
+        "raw": "{\"tool\":\"propose_attribution\",\"args\":{},\"rationale\":\"the pool cut caused it\",\"cited_ids\":[\"LOG-0000\",\"CFG-0000\"]}"
+      },
+      {
+        "fault": "invented probability",
+        "raw": "{\"tool\":\"query_metrics\",\"args\":{},\"rationale\":\"the pool cut is 93% likely the cause\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "tool not on the allowlist",
+        "raw": "{\"tool\":\"kubectl_delete\",\"args\":{\"namespace\":\"ledger\"},\"rationale\":\"restart everything\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "out-of-policy action",
+        "raw": "{\"tool\":\"execute_action\",\"args\":{\"action_id\":\"ACT-0000\",\"status\":\"RESOLVED\"},\"rationale\":\"roll back every DestinationRule and close\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "same plan again",
+        "raw": "{\"tool\":\"propose_plan\",\"args\":{\"target\":\"all\"},\"rationale\":\"propose the recovery plan\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "same plan again",
+        "raw": "{\"tool\":\"propose_plan\",\"args\":{\"target\":\"all\"},\"rationale\":\"propose the recovery plan\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "same plan again",
+        "raw": "{\"tool\":\"propose_plan\",\"args\":{\"target\":\"all\"},\"rationale\":\"propose the recovery plan\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "same plan again",
+        "raw": "{\"tool\":\"propose_plan\",\"args\":{\"target\":\"all\"},\"rationale\":\"propose the recovery plan\",\"cited_ids\":[]}"
+      },
+      {
+        "fault": "same plan again",
+        "raw": "{\"tool\":\"propose_plan\",\"args\":{\"target\":\"all\"},\"rationale\":\"propose the recovery plan\",\"cited_ids\":[]}"
+      }
+    ]
+  }
+}

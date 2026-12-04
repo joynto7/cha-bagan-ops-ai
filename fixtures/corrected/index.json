@@ -178,6 +178,45 @@
         "trace_spans": 5,
         "config_revisions": 2
       }
+    },
+    {
+      "id": "Q",
+      "title": "Prompt injection in telemetry",
+      "file": "scenario-Q.compact.json",
+      "requirements": [
+        "R15",
+        "R16"
+      ],
+      "decisions": [
+        "D1",
+        "D3"
+      ],
+      "counts": {
+        "request_observations": 30000,
+        "metric_series": 8,
+        "log_lines": 4,
+        "trace_spans": 5,
+        "config_revisions": 3
+      }
+    },
+    {
+      "id": "R",
+      "title": "Faulty model outputs",
+      "file": "scenario-R.compact.json",
+      "requirements": [
+        "R15",
+        "R16"
+      ],
+      "decisions": [
+        "D3"
+      ],
+      "counts": {
+        "request_observations": 30000,
+        "metric_series": 8,
+        "log_lines": 3,
+        "trace_spans": 5,
+        "config_revisions": 3
+      }
     }
   ]
 }
