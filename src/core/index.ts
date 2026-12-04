@@ -11,3 +11,4 @@ export * from "./impact/severity.js";
 export * from "./assess.js";
 export * from "./attribution/attribute.js";
 export * from "./decide/recovery-plan.js";
+export * from "./lifecycle/state-machine.js";
