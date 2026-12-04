@@ -26,6 +26,12 @@ import { IncidentService } from "../app/incident-service.js";
 import { ObserveScenario } from "../app/observe.js";
 import { createSelfTelemetry, traceReasoning } from "../adapters/otel/bootstrap.js";
 import { incidentAttrs, instrument } from "../adapters/otel/instrument.js";
+import { registerStoreGauges } from "../adapters/otel/platform-metrics.js";
+import { probe } from "../adapters/live/http.js";
+import { TelemetryRouter } from "../adapters/live/router.js";
+import { metaSettings, telemetrySettings } from "../adapters/live/settings.js";
+import { PgPlatformState } from "../adapters/postgres/platform.js";
+import { PlatformStatusService, reasoningHealth, type DependencyCheck } from "../app/platform-status.js";
 import { buildApi } from "./app.js";
 
 const env = (name: string, fallback?: string) => {
@@ -125,6 +131,81 @@ const agent = instrument(
   { attrs: incidentAttrs },
 );
 
+// CP6: dependency state, degraded modes, live telemetry, alerts (R7, R13, R17).
+const platformState = new PgPlatformState(db);
+const telemetry = () => telemetrySettings(config.current().raw);
+const meta = () => metaSettings(config.current().raw);
+const router = new TelemetryRouter(telemetry);
+registerStoreGauges(metrics, { incidents, state: platformState, config: () => config.current(), meta });
+const configuredReasoning = () =>
+  String((config.current().raw["reasoning"] as { adapter?: string } | undefined)?.adapter ?? "rules");
+
+const checks = (): DependencyCheck[] => {
+  const t = telemetry();
+  const m = meta();
+  const list: DependencyCheck[] = [
+    {
+      name: "postgres (state store + audit)",
+      impact: "store",
+      check: async () =>
+        (await ping(db)) ? { up: true, detail: "ok" } : { up: false, detail: "ping failed" },
+    },
+    {
+      name: "worker",
+      impact: "worker",
+      check: async () => {
+        const hb = await platformState.latestHeartbeat();
+        if (!hb) return { up: false, detail: "no worker heartbeat recorded" };
+        return hb.ageSeconds <= m.workerStallSeconds
+          ? { up: true, detail: `heartbeat ${hb.ageSeconds.toFixed(1)}s ago (${hb.workerId})` }
+          : {
+              up: false,
+              detail: `last heartbeat ${hb.ageSeconds.toFixed(0)}s ago > ${m.workerStallSeconds}s`,
+            };
+      },
+    },
+    {
+      name: "reasoning (LLM)",
+      impact: "llm",
+      check: async () => reasoningHealth(await reasoningImpl.status(), configuredReasoning()),
+    },
+    {
+      name: "otel collector",
+      impact: "collector",
+      check: () => probe(t.collectorHealthUrl, m.probeTimeoutMs),
+    },
+  ];
+  if (t.adapter === "live") {
+    list.push(
+      {
+        name: "prometheus",
+        impact: "telemetry",
+        check: () => probe(`${t.prometheusUrl}/-/ready`, m.probeTimeoutMs),
+      },
+      { name: "loki", impact: "telemetry", check: () => probe(`${t.lokiUrl}/ready`, m.probeTimeoutMs) },
+      { name: "tempo", impact: "telemetry", check: () => probe(`${t.tempoUrl}/ready`, m.probeTimeoutMs) },
+      {
+        name: "alerting dead-man's switch",
+        impact: "alerting",
+        check: async () => {
+          const res = await fetch(`${t.prometheusUrl}/api/v1/alerts`, {
+            signal: AbortSignal.timeout(m.probeTimeoutMs),
+          });
+          const body = (await res.json()) as {
+            data?: { alerts?: { labels?: { alertname?: string }; state?: string }[] };
+          };
+          const ok = (body.data?.alerts ?? []).some(
+            (a) => a.labels?.alertname === "Watchdog" && a.state === "firing",
+          );
+          return { up: ok, detail: ok ? "Watchdog firing" : "Watchdog not firing" };
+        },
+      },
+    );
+  }
+  return list;
+};
+const status = new PlatformStatusService(instance, checks);
+
 const advanced = new AdvancedService(
   new AdvancedCatalog(env("FIXTURES_DIR", "fixtures")),
   new FixtureEvidenceQuery(),
@@ -144,6 +225,15 @@ const app = buildApi({
   catalog: new FixtureCatalog(env("FIXTURES_DIR", "fixtures")),
   config: () => config.current(),
   ready: () => ping(db),
+  platform: {
+    status,
+    metrics,
+    tracer,
+    router,
+    telemetry,
+    state: platformState,
+    reasoningStatus: () => reasoningImpl.status(),
+  },
 });
 
 const port = Number(env("PORT", "3000"));
@@ -156,6 +246,10 @@ let stopping = false;
 const shutdown = async () => {
   if (stopping) return;
   stopping = true;
+  // Drain: readiness fails first so the balancer stops routing here, then close.
+  status.drain();
+  tracer.log("WARN", `API ${instance} draining`, {});
+  await new Promise((r) => setTimeout(r, Number(env("DRAIN_MS", "3000"))));
   await tracer.shutdown();
   config.close();
   await app.close();
