@@ -13,9 +13,15 @@ import type { ActorRole, IdempotencyClass, LadderLevel } from "../model/incident
 import { RECOVERY_LADDER } from "../model/incident.js";
 import type { PlatformConfig } from "../model/config.js";
 import type { ObservationSet } from "../model/observations.js";
+import type { Verification } from "../verify/verify.js";
 
 export type HoldKind =
-  "human_recency" | "emergency_change" | "self_heal_conflict" | "non_idempotent" | "irreversible";
+  | "human_recency"
+  | "emergency_change"
+  | "self_heal_conflict"
+  | "non_idempotent"
+  | "irreversible"
+  | "drops_traffic";
 
 export interface Hold {
   readonly kind: HoldKind;
@@ -54,11 +60,35 @@ interface Context {
   readonly set: ObservationSet;
   readonly config: PlatformConfig;
   readonly services: readonly string[];
+  /** The last failed verification, when re-planning after an action did not recover the indicator. */
+  readonly previous: Verification | null;
+}
+
+/** Re-planning after a failed verification: never repeat the action that already ran (no loop). */
+function unfitAfter(level: LadderLevel, v: Verification): string | null | undefined {
+  if (v.outcome === "symptom_persists")
+    switch (level) {
+      case "retry_with_backoff":
+        return "retries are what keep the overload going after the cause was removed";
+      case "circuit_break":
+        return null; // shed load so the retry storm can drain
+      case "roll_back":
+        return `already applied and the cause is removed (${v.causeRemoved.detail})`;
+      default:
+        return undefined;
+    }
+  if (v.outcome === "cause_not_removed" && level === "roll_back")
+    return `a rollback already ran and did not remove the cause (${v.causeRemoved.detail}); repeating it would loop`;
+  return undefined;
 }
 
 /** Per-level fit for the attributed failure. Returns null when the level applies. */
 function unfit(level: LadderLevel, ctx: Context): string | null {
   const { attribution: a, assessment } = ctx;
+  if (ctx.previous) {
+    const after = unfitAfter(level, ctx.previous);
+    if (after !== undefined) return after;
+  }
   const dest = a.destinations.join(", ") || "the upstream";
   switch (level) {
     case "retry_with_backoff":
@@ -173,13 +203,28 @@ function action(level: LadderLevel, ctx: Context): PlannedAction {
       };
       break;
     case "circuit_break":
-      shaped = {
-        ...base,
-        description: "Open a circuit breaker on the failing route",
-        idempotencyClass: "idempotent",
-        reversibility: { reversible: true, how: "close the breaker" },
-        blastRadius: { services, scope: "one route" },
-      };
+      shaped =
+        ctx.previous?.outcome === "symptom_persists"
+          ? {
+              ...base,
+              description: "Shed load at the edge (local rate limit) so the retry storm can drain",
+              holds: [
+                {
+                  kind: "drops_traffic",
+                  detail: `cause removed but the symptom persists (${ctx.previous.symptomResolved.detail}); shedding drops a share of user requests until the storm drains`,
+                },
+              ],
+              idempotencyClass: "idempotent",
+              reversibility: { reversible: true, how: "remove the edge rate limit" },
+              blastRadius: { services, scope: "edge traffic to the failing route" },
+            }
+          : {
+              ...base,
+              description: "Open a circuit breaker on the failing route",
+              idempotencyClass: "idempotent",
+              reversibility: { reversible: true, how: "close the breaker" },
+              blastRadius: { services, scope: "one route" },
+            };
       break;
     case "fall_back":
       shaped = {
@@ -258,6 +303,7 @@ export function planRecovery(
   assessment: Assessment,
   set: ObservationSet,
   config: PlatformConfig,
+  previous: Verification | null = null,
 ): RecoveryPlan {
   const services = [
     ...new Set([
@@ -265,7 +311,7 @@ export function planRecovery(
       ...assessment.blastRadius.affectedServices.map((s) => s.service),
     ]),
   ];
-  const ctx: Context = { attribution, assessment, set, config, services };
+  const ctx: Context = { attribution, assessment, set, config, services, previous };
   const actions = RECOVERY_LADDER.map((level) => action(level, ctx));
   const recommended = actions.find((a) => a.applicable)!;
   const autoEligible = recommended.level !== "escalate" && !recommended.requiresApproval;
