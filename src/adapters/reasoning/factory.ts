@@ -8,6 +8,7 @@ import { parseDuration } from "../../core/duration.js";
 import type { Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
 import { ClaudeReasoning } from "./claude.js";
 import { FallbackReasoning } from "./fallback.js";
+import { FaultReasoning, loadFaultScript } from "./fault.js";
 import { RulesReasoning } from "./rules.js";
 
 const ReasoningConfig = z.object({
@@ -36,7 +37,9 @@ export function createReasoning(
 ): Reasoning {
   const c = ReasoningConfig.parse(raw);
   if (c.adapter === "rules") return new RulesReasoning();
-  if (c.adapter === "fault") return new Degraded("fault adapter arrives with the CP4 guardrail suite");
+  // `fault` alone answers with the rules; the scripted faults are layered on by withFaults (SIM_LLM_FAULTS).
+  if (c.adapter === "fault")
+    return new Degraded("fault adapter: rules plus scripted faults from SIM_LLM_FAULTS");
   if (!env["ANTHROPIC_API_KEY"]) return new Degraded("ANTHROPIC_API_KEY not set; using the rules adapter");
   const client = new Anthropic({ timeout: parseDuration(c.llm.timeout) * 1000, maxRetries: 1 });
   return new FallbackReasoning(
@@ -47,4 +50,14 @@ export function createReasoning(
       resetAfterMs: parseDuration(c.llm.circuit_breaker.reset_after) * 1000,
     },
   );
+}
+
+/** Wraps the configured adapter with the scripted agent faults for the listed environments, if any. */
+export function withFaults(
+  reasoning: Reasoning,
+  fixturesDir: string,
+  environments: readonly string[],
+): Reasoning {
+  if (environments.length === 0) return reasoning;
+  return new FaultReasoning(reasoning, loadFaultScript(fixturesDir), environments);
 }
