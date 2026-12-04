@@ -9,6 +9,7 @@ import type {
   Attribution,
   Channel,
   GateDecision,
+  IdempotencyClass,
   IncidentStatus,
   LadderLevel,
   ObservationSet,
@@ -53,6 +54,7 @@ export interface ActionRecord {
   readonly desiredValue: string | null;
   readonly idempotencyKey: string;
   readonly channel: Channel;
+  readonly idempotencyClass: IdempotencyClass;
   readonly requestedBy: Actor;
   readonly requestedAt: string;
   readonly approval: Approval | null;
@@ -116,12 +118,37 @@ export interface IncidentRepository {
   get(id: string): Promise<IncidentRecord | null>;
   list(): Promise<readonly IncidentRecord[]>;
   findOpen(scenarioId: string, reading: Reading): Promise<IncidentRecord | null>;
+  /**
+   * Opens `incident` unless one is already open for its scenario and reading; atomic, so concurrent
+   * replays open one incident. Returns the incident that is open afterwards.
+   */
+  openIfNone(incident: IncidentRecord): Promise<{ incident: IncidentRecord; opened: boolean }>;
   /** Save the incident and enqueue jobs atomically. */
-  saveWithJobs(incident: IncidentRecord, jobs: readonly OutboxJob[]): Promise<void>;
+  /**
+   * Saves the incident and its outbox jobs in one transaction. With `expectedStatus` the row is
+   * locked and the save refused (ConcurrentChangeError) if another writer moved it first.
+   */
+  saveWithJobs(
+    incident: IncidentRecord,
+    jobs: readonly OutboxJob[],
+    expectedStatus?: IncidentStatus,
+  ): Promise<void>;
   /** Recompute writes only its own columns, so it never overwrites a decision or an action (#48). */
   updateAssessment(id: string, assessment: Assessment, severity: Severity, summary: string): Promise<void>;
 }
 
 export interface IdGenerator {
   next(prefix: string): string;
+}
+
+/** Optimistic concurrency: the incident changed between read and write. */
+export class ConcurrentChangeError extends Error {
+  constructor(
+    readonly incidentId: string,
+    readonly expected: IncidentStatus,
+    readonly current: IncidentStatus | null,
+  ) {
+    super(`incident ${incidentId} moved from ${expected} to ${current ?? "nothing"} while this request ran`);
+    this.name = "ConcurrentChangeError";
+  }
 }

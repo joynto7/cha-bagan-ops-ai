@@ -64,6 +64,18 @@ describe("observe use case", () => {
     expect(types.slice(-2)).toEqual(["indicator_computed", "severity_changed"]);
   });
 
+  it("five concurrent replays open one incident and attribute it once (#47)", async () => {
+    const h = harness();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => h.service.replay("F", "corrected", sre)),
+    );
+    expect(new Set(results.map((r) => r.incident!.id)).size).toBe(1);
+    expect(results.filter((r) => r.opened)).toHaveLength(1);
+    const types = (await h.audit.history(results[0]!.incident!.id)).map((e) => e.type);
+    expect(types.filter((t) => t === "incident_detected")).toHaveLength(1);
+    expect(types.filter((t) => t === "cause_attributed")).toHaveLength(1);
+  });
+
   it("rejects an unknown scenario", async () => {
     await expect(harness().observe.replay("Z", "corrected", sre)).rejects.toBeInstanceOf(
       ScenarioNotFoundError,

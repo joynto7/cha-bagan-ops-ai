@@ -30,7 +30,8 @@ export class IncidentService implements IncidentCommand {
   /** Pipes & Filters: observe, then attribute a newly detected incident (stops at human review). */
   async replay(scenarioId: string, reading: Reading, actor: Actor): Promise<ObserveResult> {
     const result = await this.observe.replay(scenarioId, reading, actor);
-    if (result.incident?.status !== "DETECTED") return result;
+    // Only the replay that opened the incident attributes it, so concurrent replays never repeat it.
+    if (!result.opened || result.incident?.status !== "DETECTED") return result;
     const incident = await this.decide.attribute(result.incident.id, PIPELINE);
     return { ...result, incident };
   }

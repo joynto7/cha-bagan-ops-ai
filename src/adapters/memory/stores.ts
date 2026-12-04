@@ -8,7 +8,8 @@ import type {
   OutboxJob,
   Reading,
 } from "../../app/repositories.js";
-import type { Assessment, Severity } from "../../core/index.js";
+import type { Assessment, IncidentStatus, Severity } from "../../core/index.js";
+import { ConcurrentChangeError } from "../../app/repositories.js";
 import type { AuditStore } from "../../ports/audit-store.js";
 
 export class InMemoryObservations implements ObservationRepository {
@@ -24,7 +25,10 @@ export class InMemoryObservations implements ObservationRepository {
 export class InMemoryIncidents implements IncidentRepository, Outbox {
   private readonly rows = new Map<string, IncidentRecord>();
   private readonly jobs: OutboxJob[] = [];
-  async saveWithJobs(incident: IncidentRecord, jobs: readonly OutboxJob[]) {
+  async saveWithJobs(incident: IncidentRecord, jobs: readonly OutboxJob[], expectedStatus?: IncidentStatus) {
+    const current = this.rows.get(incident.id)?.status ?? null;
+    if (expectedStatus && current !== expectedStatus)
+      throw new ConcurrentChangeError(incident.id, expectedStatus, current);
     this.rows.set(incident.id, incident);
     for (const j of jobs) if (!this.jobs.some((q) => q.kind === j.kind && q.key === j.key)) this.jobs.push(j);
   }
@@ -46,6 +50,16 @@ export class InMemoryIncidents implements IncidentRepository, Outbox {
   }
   async list() {
     return [...this.rows.values()].sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+  }
+  async openIfNone(incident: IncidentRecord) {
+    // No await between the check and the insert, so it is atomic on the event loop.
+    const open = [...this.rows.values()].find(
+      (i) =>
+        i.scenarioId === incident.scenarioId && i.reading === incident.reading && i.status !== "RESOLVED",
+    );
+    if (open) return { incident: open, opened: false };
+    this.rows.set(incident.id, incident);
+    return { incident, opened: true };
   }
   async findOpen(scenarioId: string, reading: Reading) {
     return (
