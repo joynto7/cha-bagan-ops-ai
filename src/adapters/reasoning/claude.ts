@@ -10,7 +10,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { ConfigRevision, LogLine, ServiceInfo, TraceSpan } from "../../core/index.js";
-import type { FailureMode, Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
+import type { AgentStepContext, FailureMode, Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
+import { parseProposal } from "./agent-proposal.js";
 
 export interface ClaudeOptions {
   readonly model: string;
@@ -73,6 +74,36 @@ export class ClaudeReasoning implements Reasoning {
 
   async status(): Promise<ReasoningStatus> {
     return { adapter: `llm:${this.options.model}`, available: true };
+  }
+
+  /**
+   * One agent step. The raw text goes back unrepaired: the loop's output guardrail parses it, checks
+   * the tool against the allowlist and every cited ID against the store. Tool results are untrusted
+   * telemetry and are wrapped the same way as the other prompts.
+   */
+  async decideStep(ctx: AgentStepContext) {
+    const response = await this.client.messages.create({
+      model: this.options.model,
+      max_tokens: 1500,
+      system: `${SYSTEM}
+You are choosing the next step of a bounded incident agent. Answer with one JSON object only:
+{"tool": <one of the listed tools>, "args": {...}, "rationale": <one sentence>, "cited_ids": [<evidence ids>]}.
+To act on the plan pass {"action_id": <an action id from the plan>}. You cannot change incident status,
+approve anything or change the autonomy level; a human or the safety gate does that. If a human must
+decide, use ask_human with {"question": ...}. When nothing is left, use finish.`,
+      messages: [
+        {
+          role: "user",
+          content: `Tools you may call: ${ctx.tools.join(", ")}.\n${wrap("agent_state", ctx)}`,
+        },
+      ],
+    });
+    const text = response.content
+      .map((b) => (b.type === "text" ? b.text : ""))
+      .join("")
+      .trim();
+    const json = text.replace(/^```(?:json)?\s*|\s*```$/g, "");
+    return parseProposal(json, response.usage.input_tokens + response.usage.output_tokens);
   }
 
   private async ask<T extends z.ZodType>(schema: T, task: string, data: string): Promise<z.infer<T>> {

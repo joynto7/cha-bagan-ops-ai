@@ -5,7 +5,7 @@
  * circuit is half-open: exactly one call probes the primary while the others keep using the fallback.
  */
 import type { ConfigRevision, LogLine, ServiceInfo, TraceSpan } from "../../core/index.js";
-import type { Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
+import type { AgentStepContext, Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
 
 export interface BreakerOptions {
   readonly failureThreshold: number;
@@ -67,6 +67,12 @@ export class FallbackReasoning implements Reasoning {
 
   private note = (reason: string) => `[rules fallback: ${this.lastError ?? "circuit open"}] ${reason}`;
 
+  decideStep(ctx: AgentStepContext) {
+    return this.call(
+      (r) => r.decideStep(ctx),
+      (t) => t,
+    );
+  }
   classifyLogs(lines: readonly LogLine[]) {
     return this.call(
       (r) => r.classifyLogs(lines),

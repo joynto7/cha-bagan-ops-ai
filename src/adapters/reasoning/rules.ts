@@ -5,7 +5,8 @@
  * can change the outcome, and anything unrecognised is `unknown` rather than a guess.
  */
 import type { ConfigRevision, LogLine, ServiceInfo, TraceSpan } from "../../core/index.js";
-import type { FailureMode, Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
+import type { AgentStepContext, FailureMode, Reasoning, ReasoningStatus } from "../../ports/reasoning.js";
+import { rulesAgentStep } from "./rules-agent.js";
 
 /** Envoy response flags (Appendix B, §17 erratum 6) → failure mode, with the reading we cite. */
 const FLAG_MODES: Readonly<Record<string, { mode: FailureMode; meaning: string }>> = {
@@ -62,6 +63,10 @@ export function readLine(line: LogLine): LineReading {
 }
 
 export class RulesReasoning implements Reasoning {
+  async decideStep(ctx: AgentStepContext) {
+    return rulesAgentStep(ctx);
+  }
+
   async status(): Promise<ReasoningStatus> {
     return { adapter: "rules", available: true };
   }
