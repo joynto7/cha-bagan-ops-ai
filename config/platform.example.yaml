@@ -128,7 +128,7 @@ attribution:
 
 autonomy:
   default_level: L1 # L0 Observe | L1 Suggest | L2 Act with approval | L3 Act within guardrails
-  l3_allowlist: [retry_with_backoff, refresh, circuit_break_single_route]
+  l3_allowlist: [retry_with_backoff, refresh, circuit_break] # levels L3 may execute without a human approval
 
 agent_budget:
   per_incident: { max_steps: 12, max_tool_calls: 24, max_tokens: 60000, max_wall_clock: 120s }
@@ -137,6 +137,8 @@ agent_budget:
 
 verification:
   hold_period: 5m # symptom must stay resolved this long before recovery_verified
+  bucket: 1m # verification reads the indicator per bucket; every bucket in the hold period must meet the objective
+  max_attempts: 2 # failed verifications before escalating (a remediation that fails escalates, never loops)
 
 reasoning:
   adapter: <rules|llm|fault> # rules | llm | fault — swappable by configuration only
