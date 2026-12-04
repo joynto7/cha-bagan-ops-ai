@@ -122,6 +122,24 @@ describe("circuit breaker with rules fallback", () => {
     expect((await r.classifyLogs([UO])).rationale).toBe("ok");
     expect((await r.status()).available).toBe(true);
   });
+
+  it("half-open lets exactly one concurrent call probe the model (#51)", async () => {
+    let now = 0;
+    const { client, calls } = fake([
+      new Error("a"),
+      { mode: "pool_overflow", cited_ids: ["LOG-1"], rationale: "ok", suspected_injection: false },
+    ]);
+    const r = new FallbackReasoning(claude(client), new RulesReasoning(), {
+      failureThreshold: 1,
+      resetAfterMs: 1000,
+      now: () => now,
+    });
+    await r.classifyLogs([UO]); // opens
+    now = 1000;
+    const answers = await Promise.all(Array.from({ length: 5 }, () => r.classifyLogs([UO])));
+    expect(calls).toHaveLength(2); // the opening failure + one probe
+    expect(answers.filter((a) => a.rationale === "ok")).toHaveLength(1);
+  });
 });
 
 describe("adapter selection by configuration", () => {
