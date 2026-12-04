@@ -192,7 +192,10 @@ export function attribute(
       return { r, fieldIndex, ok };
     })
     .filter((c) => c.ok)
-    .sort((a, b) => a.fieldIndex - b.fieldIndex);
+    // Root limit first; within the same field the LATER effective revision is the operative value (#50).
+    .sort(
+      (a, b) => a.fieldIndex - b.fieldIndex || Date.parse(effectiveAt(b.r)) - Date.parse(effectiveAt(a.r)),
+    );
 
   // 4. Evidence: metric (distinguishing / leading), log lines, failing spans.
   const effectSeries = mechanism.fields.flatMap((f) =>
@@ -259,6 +262,19 @@ export function attribute(
     (c) => c.r !== best && c.fieldIndex === candidates[0]!.fieldIndex && c.r.objectName !== best.objectName,
   );
   if (rival) missing.push(`two objects fit equally: ${describeChange(best)} and ${describeChange(rival.r)}`);
+  // #50: an earlier revision of the same object and field is a rival, not a silent duplicate.
+  const revised = candidates.find(
+    (c) =>
+      c.r !== best &&
+      c.r.objectName === best.objectName &&
+      c.r.field === best.field &&
+      c.r.currentValue !== best.currentValue &&
+      (c.r.commitSha === null || c.r.commitSha !== best.commitSha),
+  );
+  if (revised)
+    missing.push(
+      `the same field was revised more than once: ${describeChange(revised.r)} then ${describeChange(best)}`,
+    );
 
   const complete = missing.length === 0 && ruledOut.length > 0;
   if (ruledOut.length === 0) missing.push("no alternative could be ruled out with evidence");
