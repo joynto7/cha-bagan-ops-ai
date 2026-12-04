@@ -105,6 +105,19 @@ const Schema = z
         self_heal_revert_interval: duration,
       })
       .loose(),
+    autonomy: z
+      .object({
+        default_level: z.enum(["L0", "L1", "L2", "L3"]),
+        l3_allowlist: z.array(z.string().min(1)),
+      })
+      .loose(),
+    verification: z
+      .object({
+        hold_period: duration,
+        bucket: duration,
+        max_attempts: z.number().int().positive(),
+      })
+      .loose(),
     attribution: z.object({
       mechanisms: z
         .array(
@@ -222,6 +235,12 @@ export function toPlatformConfig(input: unknown, source = "config"): PlatformCon
       emergencyPattern: c.safety.emergency_pattern,
       botAuthorPattern: c.safety.bot_author_pattern,
       selfHealRevertSeconds: parseDuration(c.safety.self_heal_revert_interval),
+    },
+    autonomy: { defaultLevel: c.autonomy.default_level, l3Allowlist: c.autonomy.l3_allowlist },
+    verification: {
+      holdPeriodSeconds: parseDuration(c.verification.hold_period),
+      bucketSeconds: parseDuration(c.verification.bucket),
+      maxAttempts: c.verification.max_attempts,
     },
     attribution: {
       mechanisms: c.attribution.mechanisms.map((m) => ({

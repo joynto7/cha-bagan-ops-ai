@@ -104,6 +104,17 @@ export interface PlatformConfig {
     readonly botAuthorPattern: string;
     readonly selfHealRevertSeconds: number;
   };
+  readonly autonomy: {
+    readonly defaultLevel: "L0" | "L1" | "L2" | "L3";
+    /** Ladder levels L3 may execute without a human approval. */
+    readonly l3Allowlist: readonly string[];
+  };
+  readonly verification: {
+    readonly holdPeriodSeconds: number;
+    readonly bucketSeconds: number;
+    /** Failed verifications before the incident escalates instead of looping. */
+    readonly maxAttempts: number;
+  };
   readonly attribution: {
     readonly mechanisms: readonly MechanismConfig[];
     readonly upstreamHealth: { readonly replicasReady: string; readonly ejections: string };
