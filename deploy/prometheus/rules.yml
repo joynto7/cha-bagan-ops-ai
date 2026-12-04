@@ -1,0 +1,82 @@
+# Platform alerts (§14B) and the platform's own SLO (R13).
+# Thresholds are not written here: the platform exports them from config/platform.yaml as gauges,
+# so a config change moves the alert without editing this file.
+groups:
+  - name: platform-slo
+    interval: 5s
+    rules:
+      # Own SLO: share of API requests answered without a 5xx, over 5m and 1h.
+      - record: chabagan:api_availability:ratio_rate5m
+        expr: |
+          1 - (sum(rate(chabagan_http_requests_total{code=~"5.."}[5m])) or vector(0))
+              / clamp_min(sum(rate(chabagan_http_requests_total[5m])), 1e-9)
+      - record: chabagan:api_availability:ratio_rate1h
+        expr: |
+          1 - (sum(rate(chabagan_http_requests_total{code=~"5.."}[1h])) or vector(0))
+              / clamp_min(sum(rate(chabagan_http_requests_total[1h])), 1e-9)
+      - record: chabagan:api_latency_p95_seconds:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(chabagan_http_request_duration_seconds_bucket[5m])))
+
+  # Live SLI burn per service from the mesh telemetry (R7 path). Windows mirror burn_ladder tier 1
+  # in config/platform.yaml (1h & 5m); the objective and threshold come from the exported gauges.
+  - name: mesh-sli-burn
+    interval: 5s
+    rules:
+      - record: chabagan:sli_error_ratio:rate5m
+        expr: |
+          sum by (service_name) (rate(mesh_requests_total{http_response_status_code=~"5.."}[5m]))
+            / sum by (service_name) (rate(mesh_requests_total[5m]))
+      - record: chabagan:sli_error_ratio:rate1h
+        expr: |
+          sum by (service_name) (rate(mesh_requests_total{http_response_status_code=~"5.."}[1h]))
+            / sum by (service_name) (rate(mesh_requests_total[1h]))
+      - record: chabagan:sli_burn:5m
+        expr: chabagan:sli_error_ratio:rate5m / on(service_name) group_left() (1 - max by (service_name) (label_replace(chabagan_slo_objective, "service_name", "$1", "slo_service", "(.*)")))
+      - record: chabagan:sli_burn:1h
+        expr: chabagan:sli_error_ratio:rate1h / on(service_name) group_left() (1 - max by (service_name) (label_replace(chabagan_slo_objective, "service_name", "$1", "slo_service", "(.*)")))
+
+  - name: platform-alerts
+    interval: 5s
+    rules:
+      # Dead-man's switch: always firing. If the platform stops seeing it, the alerting path is broken.
+      - alert: Watchdog
+        expr: vector(1)
+        labels: { severity: none }
+        annotations:
+          summary: Dead-man's switch — fires continuously while the alerting pipeline works.
+
+      # 14B (1): the indicator crosses the page burn threshold on both windows of the page tier.
+      - alert: SliPageBurn
+        expr: |
+          (chabagan:sli_burn:1h > on() group_left() max(chabagan_slo_page_burn_threshold))
+          and on(service_name)
+          (chabagan:sli_burn:5m > on() group_left() max(chabagan_slo_page_burn_threshold))
+        labels: { severity: page, alert_id: "14B-1" }
+        annotations:
+          condition: page-tier burn rate above the configured threshold on both the long and short window
+          window: "1h and 5m (burn_ladder tier 1), evaluated every 5s on live mesh telemetry"
+          recovery: the 5m (or 1h) burn drops back below the threshold once errors stop
+          summary: "SLI page burn on {{ $labels.service_name }}"
+
+      # 14B (2): the worker stalls (no heartbeat) or the oldest outbox job is older than the threshold.
+      - alert: WorkerStalledOrQueueAged
+        expr: |
+          (max(chabagan_worker_heartbeat_age_seconds) > on() group_left() max(chabagan_worker_stall_threshold_seconds))
+          or
+          (max(chabagan_outbox_oldest_age_seconds) > on() group_left() max(chabagan_outbox_age_threshold_seconds))
+        labels: { severity: page, alert_id: "14B-2" }
+        annotations:
+          condition: worker heartbeat older than the stall threshold, or oldest pending outbox job older than the queue-age threshold
+          window: instantaneous, evaluated every 5s from the shared store
+          recovery: heartbeat fresh again and the oldest pending job below the threshold
+          summary: Worker stalled or action queue aged
+
+      # 14B (3): a self-healing controller reverted an action the platform applied.
+      - alert: SelfHealRevertedAction
+        expr: sum(increase(chabagan_selfheal_reverts_total[2m])) > 0
+        labels: { severity: ticket, alert_id: "14B-3" }
+        annotations:
+          condition: at least one platform action reverted by a self-healing (GitOps) controller
+          window: 2m
+          recovery: no revert in the last 2m
+          summary: Self-healing controller reverted a platform action
