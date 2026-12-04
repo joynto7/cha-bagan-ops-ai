@@ -1,5 +1,6 @@
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock, Play, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { StoredPlan } from "@/lib/api";
@@ -7,7 +8,18 @@ import { cn } from "@/lib/utils";
 
 const level = (l: string) => l.replace(/_/g, " ");
 
-export function RecoveryPlanCard({ plan }: { plan: StoredPlan }) {
+type PlannedAction = StoredPlan["actions"][number];
+
+/** `onRun` is given only while the incident can execute (PLANNING / AWAITING_APPROVAL). */
+export function RecoveryPlanCard({
+  plan,
+  onRun,
+  busy = false,
+}: {
+  plan: StoredPlan;
+  onRun?: (action: PlannedAction, approve: boolean) => void;
+  busy?: boolean;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -26,6 +38,7 @@ export function RecoveryPlanCard({ plan }: { plan: StoredPlan }) {
               <TableHead>Reversible</TableHead>
               <TableHead>Blast radius</TableHead>
               <TableHead>Decision</TableHead>
+              {onRun && <TableHead className="w-40">Run</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -68,6 +81,27 @@ export function RecoveryPlanCard({ plan }: { plan: StoredPlan }) {
                       </span>
                     )}
                   </TableCell>
+                  {onRun && (
+                    <TableCell>
+                      {a.applicable && a.level !== "escalate" && (
+                        <div className="flex flex-col gap-1">
+                          {a.requiresApproval && (
+                            <Button size="sm" disabled={busy} onClick={() => onRun(a, true)}>
+                              <ShieldCheck aria-hidden /> Approve &amp; run
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant={a.requiresApproval ? "outline" : "default"}
+                            disabled={busy}
+                            onClick={() => onRun(a, false)}
+                          >
+                            <Play aria-hidden /> Run{a.requiresApproval ? " without approval" : ""}
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })}
