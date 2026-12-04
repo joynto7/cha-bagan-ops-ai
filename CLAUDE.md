@@ -52,7 +52,8 @@ Member map (confirmed 4 Dec):
    no giant mixed commits; a body only when the why is not obvious.
 4. **Every change reaches `main` through a PR** opened from the owner's account: short conventional title,
    body = summary · `Closes #<issue>` · test output · checklist. CI must be green. M1 (`joynto7`) reviews and
-   merges with **rebase-merge** (keeps the small commits). Only M1 integration/docs commits go straight to main.
+   merges with **rebase-merge** (keeps the small commits). Docs and CI changes also go through a PR —
+   nothing is pushed straight to `main`. Workflow-file changes come from `joynto7` (others lack `workflow` scope).
 5. Checkpoint reviews (CPx-R) are tracked as issues labelled `review` on that checkpoint's milestone.
 6. Honest attribution: an account is used only for the track its member owns, directs and can explain.
 
