@@ -94,7 +94,8 @@ describe("safety gate (chain of responsibility)", () => {
   it("M: an old change still needs a human at L1 — autonomy, not recency, holds it", async () => {
     const r = await run("M");
     expect(r.attribution.outcome).toBe("attributed");
-    expect(rollback(r.plan).holds.map((h) => h.kind)).toEqual([]);
+    expect(rollback(r.plan).holds.map((h) => h.kind)).toEqual(["autonomy"]);
+    expect(rollback(r.plan).requiresApproval).toBe(true); // the plan says what the gate enforces
     const d = gate(r, "git", null);
     expect(d.code).toBe("approval_required");
     expect(d.detail).toMatch(/autonomy L1/);
@@ -134,7 +135,12 @@ describe("split verification (R6, R12)", () => {
     expect(rollback(next).applicable).toBe(false);
     const shed = next.actions.find((a) => a.level === "circuit_break")!;
     expect(shed.requiresApproval).toBe(true);
-    expect(shed.holds.map((h) => h.kind)).toEqual(["drops_traffic"]);
+    expect(shed.holds.map((h) => h.kind)).toEqual(["drops_traffic", "autonomy"]);
+
+    const l3 = { ...r.cfg, autonomy: { defaultLevel: "L3" as const, l3Allowlist: ["circuit_break"] } };
+    const atL3 = planRecovery(r.attribution, r.assessment, r.set, l3, v);
+    const shedL3 = atL3.actions.find((a) => a.level === "circuit_break")!;
+    expect(shedL3.holds.map((h) => h.kind)).toEqual(["drops_traffic"]); // still held: it drops traffic
   });
 
   it("a remediation that did not remove the cause escalates instead of looping", async () => {

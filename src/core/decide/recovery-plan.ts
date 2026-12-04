@@ -21,7 +21,8 @@ export type HoldKind =
   | "self_heal_conflict"
   | "non_idempotent"
   | "irreversible"
-  | "drops_traffic";
+  | "drops_traffic"
+  | "autonomy";
 
 export interface Hold {
   readonly kind: HoldKind;
@@ -288,6 +289,13 @@ function action(level: LadderLevel, ctx: Context): PlannedAction {
       });
     if (!shaped.reversibility.reversible)
       holds.push({ kind: "irreversible", detail: shaped.reversibility.how });
+    // Same rule as the safety gate's autonomy link, so a plan never promises what the gate refuses.
+    const { defaultLevel, l3Allowlist } = ctx.config.autonomy;
+    if (!(defaultLevel === "L3" && l3Allowlist.includes(level)))
+      holds.push({
+        kind: "autonomy",
+        detail: `autonomy ${defaultLevel} needs a human approval for ${level.replace(/_/g, " ")}`,
+      });
   }
   const requiresApproval = shaped.applicable && level !== "escalate" && holds.length > 0;
   return {
