@@ -73,6 +73,14 @@ describe("GitOps revert saga over the simulated cluster", () => {
     expect((await observe(r, "corrected/A")).observedValue).toBe("20");
   });
 
+  it("an injected self-heal revert undoes the synced change and fails the saga (14B alert 3)", async () => {
+    const r = make({ "corrected/A": "self_heal" });
+    const out = await r.execute(cmd("corrected/A"));
+    expect(out.applied).toBe(false);
+    expect(out.steps.find((s) => s.name === "self_heal")).toMatchObject({ status: "failed" });
+    expect((await observe(r, "corrected/A")).observedValue).toBe("20");
+  });
+
   it("an injected CI failure is compensated in reverse order", async () => {
     const out = await make({ "corrected/A": "ci" }).execute(cmd("corrected/A"));
     expect(out.detail).toMatch(/saga stopped at ci/);
