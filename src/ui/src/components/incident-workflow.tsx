@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AgentPanel } from "@/components/agent-panel";
 import { AttributionCard } from "@/components/attribution-card";
 import { ExecutionCard } from "@/components/execution-card";
 import { LifecycleStepper } from "@/components/lifecycle-stepper";
@@ -44,8 +45,18 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
   });
   const plan = useMutation({ mutationFn: () => api.plan(incidentId), onSuccess: refresh });
   const act = useMutation({
-    mutationFn: ({ planId, actionId, approve }: { planId: string; actionId: string; approve: boolean }) => {
-      const id = `${actionId}:${approve}`;
+    mutationFn: ({
+      planId,
+      actionId,
+      approve,
+      edit,
+    }: {
+      planId: string;
+      actionId: string;
+      approve: boolean;
+      edit?: { desired_value: string; reason: string };
+    }) => {
+      const id = `${actionId}:${approve}:${edit?.desired_value ?? ""}`;
       const key = keys.current.get(id) ?? crypto.randomUUID();
       keys.current.set(id, key);
       return api.act(incidentId, {
@@ -54,6 +65,7 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
         idempotency_key: key,
         approve,
         ...(approve && { note: "approved from the incident console" }),
+        ...(edit && { edit }),
       });
     },
     onSettled: refresh,
@@ -110,6 +122,7 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
           </CardContent>
         )}
       </Card>
+      <AgentPanel incidentId={incidentId} onChange={refresh} />
       <AttributionCard
         incident={i}
         busy={busy}
@@ -122,6 +135,13 @@ export function IncidentWorkflow({ incidentId }: { incidentId: string }) {
           busy={busy}
           {...(canRun && {
             onRun: (a, approve) => act.mutate({ planId: i.plan!.id, actionId: a.id, approve }),
+            onEdit: (a, value, reason) =>
+              act.mutate({
+                planId: i.plan!.id,
+                actionId: a.id,
+                approve: true,
+                edit: { desired_value: value, reason },
+              }),
           })}
         />
       )}

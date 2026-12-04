@@ -1,8 +1,19 @@
 /** Thin client for the REST API. Types come from the backend's own domain and contracts. */
 import type { ActionRequest, AttributionReview, DemoRole, ErrorBody } from "../../../contracts/index.js";
-import type { Assessment, Attribution, HistoryEvent, IncidentStatus } from "../../../core/index.js";
+import type {
+  Assessment,
+  Attribution,
+  AutonomyLevel,
+  GuardrailDecision,
+  HistoryEvent,
+  IncidentStatus,
+} from "../../../core/index.js";
 import type {
   ActionRecord,
+  AgentControls,
+  AgentRun,
+  AgentStep,
+  AutonomySetting,
   IncidentRecord,
   StoredPlan,
   VerificationRecord,
@@ -11,6 +22,12 @@ import type { IncidentSummary } from "../../../ports/incident-command.js";
 
 export type {
   ActionRecord,
+  AgentControls,
+  AgentRun,
+  AgentStep,
+  AutonomyLevel,
+  AutonomySetting,
+  GuardrailDecision,
   ActionRequest,
   Assessment,
   Attribution,
@@ -94,6 +111,30 @@ export const api = {
     }),
   close: (id: string, note: string) =>
     call<IncidentRecord>(`/incidents/${id}/closure`, { method: "POST", body: JSON.stringify({ note }) }),
+  trajectory: (id: string) => call<Trajectory>(`/incidents/${id}/trajectory`),
+  startAgent: (id: string) =>
+    call<{ run: AgentRun }>(`/incidents/${id}/agent`, { method: "POST", body: "{}" }),
+  takeOver: (id: string, rationale: string) =>
+    call<{ run: AgentRun }>(`/incidents/${id}/agent/takeover`, {
+      method: "POST",
+      body: JSON.stringify({ rationale }),
+    }),
+  setAutonomy: (id: string, level: AutonomyLevel, rationale: string) =>
+    call<IncidentRecord>(`/incidents/${id}/autonomy`, {
+      method: "POST",
+      body: JSON.stringify({ level, rationale }),
+    }),
+  controls: () => call<AgentControls>("/agent/controls"),
+  killSwitch: (on: boolean, rationale: string) =>
+    call<AgentControls>("/agent/kill-switch", { method: "POST", body: JSON.stringify({ on, rationale }) }),
   recompute: (id: string) =>
     call<IncidentRecord>(`/incidents/${id}/recompute`, { method: "POST", body: "{}" }),
 };
+
+export interface Trajectory {
+  incidentId: string;
+  level: { level: AutonomyLevel; reason: string };
+  autonomy: AutonomySetting | null;
+  controls: AgentControls;
+  run: AgentRun | null;
+}
