@@ -2,7 +2,7 @@
   "name": "cha-bagan-ops-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "CHA-BAGAN OPS AI — agentic incident commander for a service mesh (AI Builders Hackathon 2026)",
+  "description": "CHA-BAGAN OPS AI \u2014 agentic incident commander for a service mesh (AI Builders Hackathon 2026)",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -16,15 +16,18 @@
     "test:arch": "vitest run tests/architecture",
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:up": "docker compose up -d db",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "eslint": "^10.16.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
