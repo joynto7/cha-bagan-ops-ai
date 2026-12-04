@@ -161,8 +161,9 @@ export class DecideIncident {
     const at = this.deps.clock.now().toISOString();
 
     if (review.decision === "confirm") {
-      // Only a pipeline attribution waiting at ATTRIBUTED can be confirmed (it is the gate to PLANNING).
-      if (incident.status !== "ATTRIBUTED" || !incident.attribution)
+      // Only a pipeline attribution waiting at ATTRIBUTED, not yet decided by a human, can be confirmed;
+      // a second confirm must not overwrite who confirmed it.
+      if (incident.status !== "ATTRIBUTED" || !incident.attribution || incident.decision)
         throw new InvalidTransitionError(incident.status, "PLANNING");
       const note = review.note ?? `confirmed by ${actor.role}`;
       const decision: AttributionDecision = { decision: "confirmed", actor, at, note };
@@ -170,7 +171,7 @@ export class DecideIncident {
       await this.deps.incidents.save(updated);
       await this.deps.audit.append([
         this.event(incident.id, "cause_attributed", actor, `${note}: ${incident.attribution.statement}`, {
-          before: { decision: incident.decision?.decision ?? null },
+          before: { decision: null },
           after: { decision: "confirmed" },
         }),
       ]);
@@ -198,7 +199,10 @@ export class DecideIncident {
         (r.commitSha === review.changeEvent || r.id === review.changeEvent) &&
         r.objectKind === review.objectKind &&
         r.objectName === review.objectName &&
-        r.field === review.field,
+        r.field === review.field &&
+        // The values must be the ones that revision recorded, or a roll_back could target a value never deployed.
+        r.previousValue === review.previousValue &&
+        r.currentValue === review.currentValue,
     );
     if (!revision) throw new RevisionNotFoundError(review.changeEvent);
     transition(incident.status, "ATTRIBUTING");
