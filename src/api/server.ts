@@ -1,5 +1,6 @@
 /**
- * Process entry: wires Postgres stores, fixture catalog and the config watcher into the API.
+ * Process entry: wires Postgres stores, fixture catalog, the config watcher and the configured
+ * Reasoning adapter into the API.
  * `npm run api` (reads .env). A config change recomputes every open incident from stored data.
  */
 import { watchConfig } from "../adapters/config/yaml-config.js";
@@ -8,7 +9,7 @@ import { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { RandomIds } from "../adapters/ids.js";
 import { createDb, migrate, ping } from "../adapters/postgres/db.js";
 import { PgAuditStore, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
-import { RulesReasoning } from "../adapters/reasoning/rules.js";
+import { createReasoning } from "../adapters/reasoning/factory.js";
 import { DecideIncident } from "../app/decide.js";
 import { IncidentService } from "../app/incident-service.js";
 import { ObserveScenario } from "../app/observe.js";
@@ -38,16 +39,6 @@ const observe = new ObserveScenario({
   ids: new RandomIds(),
 });
 
-const decide = new DecideIncident({
-  observations,
-  incidents,
-  audit,
-  clock: new SystemClock(),
-  config: () => config.current(),
-  ids: new RandomIds(),
-  reasoning: new RulesReasoning(),
-});
-
 const config = watchConfig(
   env("PLATFORM_CONFIG", "config/platform.yaml"),
   async () => {
@@ -58,6 +49,23 @@ const config = watchConfig(
   },
   (err) => console.error(`config rejected, keeping the last good one: ${err.message}`),
 );
+
+// Adapter chosen by `reasoning.adapter` in platform.yaml (rules | llm | fault); read at start-up.
+const reasoning = createReasoning(config.current().raw["reasoning"]);
+const reasoningStatus = await reasoning.status();
+console.log(
+  `reasoning: ${reasoningStatus.adapter}${reasoningStatus.reason ? ` (${reasoningStatus.reason})` : ""}`,
+);
+
+const decide = new DecideIncident({
+  observations,
+  incidents,
+  audit,
+  clock: new SystemClock(),
+  config: () => config.current(),
+  ids: new RandomIds(),
+  reasoning,
+});
 
 const app = buildApi({
   service: new IncidentService(observe, incidents, audit, decide),
