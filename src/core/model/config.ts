@@ -40,6 +40,27 @@ export interface SloTarget {
   readonly budgetingMethod: BudgetingMethod;
 }
 
+/** Proxy failure modes that all look like a 503 (plus the 429 limiter) and must be told apart (R2). */
+export type FailureMode =
+  "pool_overflow" | "host_ejection" | "deadline_exceeded" | "upstream_error" | "rate_limited" | "unknown";
+
+export interface MechanismField {
+  /** Substring of the changed field path, e.g. `connectionPool.tcp.maxConnections`. */
+  readonly match: string;
+  /** Metric that distinguishes this field's effect. */
+  readonly metric: string;
+  /** Whether the metric shows the effect by being positive or by dropping to zero. */
+  readonly when: "positive" | "zero";
+}
+
+export interface MechanismConfig {
+  readonly mode: FailureMode;
+  readonly flags: readonly string[];
+  readonly objectKinds: readonly string[];
+  readonly meaning: string;
+  readonly fields: readonly MechanismField[];
+}
+
 export interface PlatformConfig {
   readonly edge: {
     readonly measuredAt: string;
@@ -76,6 +97,16 @@ export interface PlatformConfig {
     readonly upstreamRequests: string;
     readonly upstreamRetries: string;
     readonly localRateLimited: string;
+  };
+  readonly safety: {
+    readonly humanRecencySeconds: number;
+    readonly emergencyPattern: string;
+    readonly botAuthorPattern: string;
+    readonly selfHealRevertSeconds: number;
+  };
+  readonly attribution: {
+    readonly mechanisms: readonly MechanismConfig[];
+    readonly upstreamHealth: { readonly replicasReady: string; readonly ejections: string };
   };
   /** Sections owned by later checkpoints are kept as validated but untyped records for now. */
   readonly raw: Readonly<Record<string, unknown>>;

@@ -84,6 +84,47 @@ safety:
   self_heal_revert_interval: 30s # GitOps self-heal (Argo CD-style)
   sync_window: 10m # Flux-style reconcile interval used to predict silent regressions
   approval_timeout: 15m # on timeout: escalate, never auto-approve
+  bot_author_pattern: "\\[bot\\]|^bot-|-bot@" # authors matching this are automation, not human principals
+
+# Attribution by mechanism (R2): which proxy flags mean which failure mode, which config fields can
+# produce it, and which metric tells it apart. Within a mode, fields are ordered root limit first.
+attribution:
+  mechanisms:
+    - mode: pool_overflow
+      flags: [UO]
+      object_kinds: [DestinationRule]
+      meaning: a connection-pool limit configured on the caller side is rejecting requests
+      fields:
+        - { match: connectionPool.tcp.maxConnections, metric: upstream_cx_overflow, when: positive }
+        - {
+            match: connectionPool.http.http1MaxPendingRequests,
+            metric: upstream_rq_pending_overflow,
+            when: positive,
+          }
+        - { match: connectionPool, metric: upstream_rq_pending_overflow, when: positive }
+    - mode: host_ejection
+      flags: [UH]
+      object_kinds: [DestinationRule, VirtualService]
+      meaning: no healthy upstream host is left to route to
+      fields:
+        - { match: outlierDetection, metric: outlier_detection_ejections_active, when: positive }
+        - { match: destination.host, metric: envoy_cluster_membership_healthy, when: zero }
+    - mode: deadline_exceeded
+      flags: [UT]
+      object_kinds: [VirtualService]
+      meaning: the route timeout expired before the upstream answered (504)
+      fields:
+        - { match: timeout, metric: upstream_rq_timeout, when: positive }
+    - mode: rate_limited
+      flags: [RL]
+      object_kinds: [EnvoyFilter]
+      meaning: the mesh rate limiter answered 429
+      fields:
+        - { match: local_ratelimit, metric: envoy_http_local_rate_limited, when: positive }
+  # Signals that show whether the upstream itself is down (used to rule that reading out).
+  upstream_health:
+    replicas_ready: kube_deployment_status_replicas_ready
+    ejections: outlier_detection_ejections_active
 
 autonomy:
   default_level: L1 # L0 Observe | L1 Suggest | L2 Act with approval | L3 Act within guardrails
