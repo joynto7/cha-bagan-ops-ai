@@ -5,9 +5,24 @@
  */
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type { z } from "zod";
-import { DemoRole, ROLE_HEADER, ReadingQuery, ReplayRequest, type ErrorBody } from "../contracts/index.js";
-import { assess, formatDuration, type Actor, type PlatformConfig } from "../core/index.js";
+import {
+  AttributionReview,
+  DemoRole,
+  ROLE_HEADER,
+  ReadingQuery,
+  ReplayRequest,
+  RevisionsQuery,
+  type ErrorBody,
+} from "../contracts/index.js";
+import {
+  InvalidTransitionError,
+  assess,
+  formatDuration,
+  type Actor,
+  type PlatformConfig,
+} from "../core/index.js";
 import type { FixtureCatalog } from "../adapters/fixture/catalog.js";
+import { AttributionNotConfirmedError, RevisionNotFoundError, type Review } from "../app/decide.js";
 import { NotImplementedError, type IncidentService } from "../app/incident-service.js";
 import { IncidentNotFoundError, ScenarioNotFoundError, type ObserveScenario } from "../app/observe.js";
 import type { IncidentRepository, ObservationRepository } from "../app/repositories.js";
@@ -73,6 +88,22 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
     if (err instanceof IncidentNotFoundError) {
       return reply.status(404).send(body("incident_not_found", err.message, { incident: err.incidentId }));
     }
+    if (err instanceof RevisionNotFoundError) {
+      return reply.status(404).send(body("revision_not_found", err.message, { change_event: err.reference }));
+    }
+    if (err instanceof InvalidTransitionError) {
+      return reply
+        .status(409)
+        .send(body("invalid_transition", err.message, { current_status: err.from, requested: err.to }));
+    }
+    if (err instanceof AttributionNotConfirmedError) {
+      return reply.status(409).send(
+        body("attribution_not_confirmed", err.message, {
+          incident: err.incidentId,
+          remedy: "POST /incidents/{id}/attribution with decision confirm or correct",
+        }),
+      );
+    }
     if (err instanceof NotImplementedError)
       return reply.status(501).send(body("not_implemented", err.message));
     const e = err as { statusCode?: number; message?: string };
@@ -133,7 +164,7 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.post("/scenarios/replay", async (req, reply) => {
     const input = parse(ReplayRequest, req.body ?? {}, "body");
     const actor = actorOf(req);
-    const result = await deps.observe.replay(input.scenario, input.reading, actor);
+    const result = await deps.service.replay(input.scenario, input.reading, actor);
     return reply.status(result.incident ? 201 : 200).send(result);
   });
 
@@ -165,6 +196,73 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>("/incidents/:id/recompute", async (req) => {
     const actor = actorOf(req);
     return deps.observe.recompute(req.params.id, actor);
+  });
+
+  /** Evidence link target: the raw metric series, log line, span or revision behind a claim. */
+  app.get<{ Params: { scenario: string; id: string } }>("/evidence/:scenario/:id", async (req) => {
+    const { reading } = parse(ReadingQuery, req.query, "query");
+    const set = await deps.observations.get(req.params.scenario, reading);
+    if (!set)
+      throw new ApiError(404, "observations_not_found", "scenario not ingested yet", {
+        scenario: req.params.scenario,
+      });
+    const { id } = req.params;
+    const found =
+      (set.metrics.find((m) => m.id === id) && {
+        kind: "metric",
+        record: set.metrics.find((m) => m.id === id),
+      }) ||
+      (set.logs.find((l) => l.id === id) && { kind: "log", record: set.logs.find((l) => l.id === id) }) ||
+      (set.spans.find((s) => s.id === id) && { kind: "span", record: set.spans.find((s) => s.id === id) }) ||
+      (set.revisions.find((r) => r.id === id) && {
+        kind: "revision",
+        record: set.revisions.find((r) => r.id === id),
+      });
+    if (!found)
+      throw new ApiError(404, "evidence_not_found", `no record ${id} in scenario ${req.params.scenario}`, {
+        id,
+      });
+    return found;
+  });
+
+  app.get("/revisions", async (req) => {
+    const q = parse(RevisionsQuery, req.query, "query");
+    const set = await deps.observations.get(q.scenario, q.reading);
+    if (!set)
+      throw new ApiError(404, "observations_not_found", "scenario not ingested yet", {
+        scenario: q.scenario,
+      });
+    return {
+      revisions: set.revisions.filter(
+        (r) => (!q.repository || r.repository === q.repository) && (!q.path || r.path.startsWith(q.path)),
+      ),
+    };
+  });
+
+  app.post<{ Params: { id: string } }>("/incidents/:id/attribution", async (req) => {
+    const input = parse(AttributionReview, req.body ?? {}, "body");
+    const actor = actorOf(req);
+    const review: Review =
+      input.decision === "correct"
+        ? {
+            decision: "correct",
+            objectKind: input.object_kind,
+            objectName: input.object_name,
+            field: input.field,
+            previousValue: input.previous_value,
+            currentValue: input.current_value,
+            changeEvent: input.change_event,
+            ruledOut: input.ruled_out,
+          }
+        : input.decision === "decline"
+          ? { decision: "decline", reason: input.reason }
+          : { decision: "confirm", ...(input.note !== undefined && { note: input.note }) };
+    return deps.service.reviewAttribution(req.params.id, actor, review);
+  });
+
+  app.post<{ Params: { id: string } }>("/incidents/:id/plans", async (req, reply) => {
+    const actor = actorOf(req);
+    return reply.status(201).send(await deps.service.proposePlan(req.params.id, actor));
   });
 
   return app;
