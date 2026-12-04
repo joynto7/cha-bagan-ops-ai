@@ -69,6 +69,19 @@ export function createReasoning(
   });
 }
 
+/** The local model endpoint to health-probe, when the LLM adapter with the local provider is configured. */
+export function localModelEndpoint(
+  raw: unknown,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): { baseUrl: string; model: string; apiKey?: string } | null {
+  const c = ReasoningConfig.safeParse(raw);
+  if (!c.success || c.data.adapter !== "llm" || c.data.llm.provider !== "local") return null;
+  const baseUrl = env["LOCAL_LLM_BASE_URL"] || c.data.llm.base_url;
+  if (!baseUrl) return null;
+  const apiKey = env["LOCAL_LLM_API_KEY"];
+  return { baseUrl, model: c.data.llm.model, ...(apiKey ? { apiKey } : {}) };
+}
+
 /** Wraps the configured adapter with the scripted agent faults for the listed environments, if any. */
 export function withFaults(
   reasoning: Reasoning,
