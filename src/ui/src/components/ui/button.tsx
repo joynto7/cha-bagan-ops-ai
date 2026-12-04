@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_1px_2px_oklch(0.3_0.08_158/0.3),inset_0_1px_0_oklch(1_0_0/0.14)] hover:bg-primary/90",
+          "bg-primary text-primary-foreground font-semibold shadow-[0_1px_2px_oklch(0_0_0/0.18),inset_0_1px_0_oklch(1_0_0/0.18)] hover:bg-primary/90 hover:shadow-[0_0_0_3px_color-mix(in_oklch,var(--primary)_22%,transparent)]",
         outline:
-          "border-border bg-card shadow-[0_1px_2px_oklch(0.22_0.025_160/0.05)] hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-card shadow-[0_1px_2px_oklch(0_0_0/0.06)] hover:bg-muted hover:border-[var(--border-strong)] hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
