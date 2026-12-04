@@ -556,6 +556,9 @@ const scenarios: Scenario[] = [
             { service: "gateway-edge", rollout: "all", attempt: "first" },
             BASE_REQUESTS,
           ),
+          // Retried attempts also pass the edge counter; without this slice the metric path
+          // cannot reproduce 3,600/32,400 (documented deviation from A.3: 6 series, not 5).
+          metric("http_requests_total", { service: "gateway-edge", rollout: "all", attempt: "retry" }, 2400),
           metric(
             "http_requests_errors_total",
             { service: "gateway-edge", rollout: "all", attempt: "first" },

@@ -77,7 +77,7 @@
       ],
       "counts": {
         "request_observations": 32400,
-        "metric_series": 5,
+        "metric_series": 6,
         "log_lines": 1,
         "trace_spans": 2,
         "config_revisions": 1
