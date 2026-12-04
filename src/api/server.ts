@@ -18,7 +18,8 @@ import {
 import { AdvancedCatalog } from "../adapters/fixture/advanced-loader.js";
 import { FixtureEvidenceQuery } from "../adapters/query/case-query.js";
 import { AdvancedService } from "../app/advanced.js";
-import { createReasoning } from "../adapters/reasoning/factory.js";
+import { createReasoning, localModelEndpoint } from "../adapters/reasoning/factory.js";
+import { probeLocalModel } from "../adapters/reasoning/local-llm.js";
 import { AgentService } from "../app/agent/agent.js";
 import { DecideIncident } from "../app/decide.js";
 import { ExecuteIncident } from "../app/execute.js";
@@ -167,7 +168,14 @@ const checks = (): DependencyCheck[] => {
     {
       name: "reasoning (LLM)",
       impact: "llm",
-      check: async () => reasoningHealth(await reasoningImpl.status(), configuredReasoning()),
+      check: async () => {
+        const health = reasoningHealth(await reasoningImpl.status(), configuredReasoning());
+        // A local model is also probed (token-free) so a dead server or missing model shows at once.
+        const local = localModelEndpoint(config.current().raw["reasoning"]);
+        if (!health.up || !local) return health;
+        const served = await probeLocalModel({ ...local, timeoutMs: m.probeTimeoutMs });
+        return served.up ? health : { up: false, detail: `${health.detail} — ${served.detail}` };
+      },
     },
     {
       name: "otel collector",
