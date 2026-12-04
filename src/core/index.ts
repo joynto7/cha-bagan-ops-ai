@@ -21,3 +21,4 @@ export * from "./observe/slo-eval.js";
 export * from "./observe/export.js";
 export * from "./observe/sli-inputs.js";
 export * from "./attribution/classify.js";
+export * from "./attribution/rank.js";
