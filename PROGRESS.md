@@ -4,7 +4,7 @@ Legend: `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE · `[!]` BLOCKED. Times ar
 Every checkpoint ends with an update here **and** a `CPx-R` review block for the second Claude account
 (procedure in `REVIEW.md`). Checkpoints run one after another, each only after the user confirms it.
 
-**Status:** CP1 done (13:15) — awaiting confirmation for CP2.
+**Status:** CP2 built (15:13–15:45) — PRs #30–#33 open, waiting for human review and merge.
 **Next judge checkpoint:** Judge CP1 — 4 Dec **17:00** — demo: problem understanding, architecture + ADRs,
 scenarios A–E on screen, A end-to-end to a proposed plan.
 
@@ -23,7 +23,7 @@ All four accounts are signed in on this PC; each track pushes with its owner's t
 |---|---|---|
 | CP0 Foundation | 12:05–12:20 | `[x]` done |
 | CP1 Observe + blast radius (R1, R3) | 12:40–13:15 (budget to 14:50) | `[x]` done |
-| CP2 Attribute + decide + lifecycle (R2, R4) | 14:50–16:40 | `[ ]` |
+| CP2 Attribute + decide + lifecycle (R2, R4) | 15:13–15:45 (budget to 16:40) | `[~]` built, merge pending |
 | **Judge CP1** | **17:00** | |
 | CP3 Safety, execution, verify (R5, R6, R11, R12) | 17:15–20:00 | `[ ]` |
 | CP4 Agent + guardrails + UI flows (R15, R16) | 20:00–22:40 | `[ ]` |
@@ -126,18 +126,46 @@ Browser check: replay A → SEV-1, SLI 85.800%, both paths 4,260/30,000, four ti
 
 ---
 
-## CP2 — Attribute + decide + lifecycle (R2, R4) — 14:50–16:40
-- [ ] Mechanism-based attribution: response_flags (UO/UC/UT/UH/URX/RL) × reporter, object/field/old/new/change event, ≥1 metric/log/span evidence, ≥1 ruled-out alternative (T1)
-- [ ] Decline path: `cause_declined`, NEEDS_REVIEW naming missing evidence; "correlated with" wording (T1)
-- [ ] Recovery ladder with idempotency class, reversibility, blast radius; never "restart" first (T1)
-- [ ] State machine with exact §9 statuses + history events; Postgres event store + projections (T2)
-- [ ] Reasoning port: rules adapter + first LLM adapter (log→failure mode, change intent) (T3)
-- [ ] UI: incident detail with evidence links, diff + ruled-out viewer, stepper (T4)
-- Scenarios: A, F unit tests; state-transition test asserting history
+## CP2 — Attribute + decide + lifecycle (R2, R4) — 15:13–15:45
+| Task | Owner | Issue → PR | Status |
+|---|---|---|---|
+| Mechanism-based attribution: flag → mode → config field family (in `platform.yaml`), object/field/old → new, change event with commit/merge/sync times, ≥1 metric/log/span, distinguishing metric + leading indicator, ruled-out alternatives | T1 joynto7 | #21 → #30 | `[x]` built |
+| Decline path: `declined` / `correlated with` + NEEDS_REVIEW, missing evidence named | T1 joynto7 | #22 → #30 | `[x]` built |
+| Recovery ladder: 7 levels in order, idempotency / reversibility / blast radius, holds (human < 30m, emergency pattern, self-heal, non-idempotent), rollback skipped when the previous value is unhealthy | T1 joynto7 | #23 → #30 | `[x]` built |
+| Lifecycle state machine (§9 transition table, invalid moves refused with current status) | T2 GitBintt | #24 → #31 | `[x]` built |
+| Attribute → human review (confirm / decline / correct) → plan; processing vs decision state; migration 002 | T2 GitBintt | #25 → #31 | `[x]` built |
+| Claude reasoning adapter (`claude-opus-5-5`), untrusted-data wrapping, zod output guardrail, circuit breaker → rules, selected by config | T3 Azizul-Islam-Efath | #26 → #32 | `[x]` built |
+| API: `/incidents/:id/attribution`, `/incidents/:id/plans`, `/evidence/:scenario/:id`, `/revisions` | T4 ArafatSany7 | #27 → #33 | `[x]` built |
+| UI: lifecycle stepper, attribution diff + evidence links + ruled-out, ladder plan with holds | T4 ArafatSany7 | #28 → #33 | `[x]` built |
 
-### CP2-R — Independent review (second Claude account)
+**Scenario results (rules adapter):**
+
+| Scenario | Attribution | Plan / status |
+|---|---|---|
+| A | caused by DestinationRule/ledger-service `connectionPool.tcp.maxConnections` 200 → 20, commit a41f9c2; distinguishing `upstream_cx_overflow`, leading `upstream_rq_pending_overflow`; timeout change and "ledger-service is down" ruled out | roll_back held for platform-engineer: human change 9m ago → AWAITING_APPROVAL |
+| F | same object, EMERGENCY-CHG-2291 commit | roll_back held: rafiq.hasan changed it 22m ago + emergency marker |
+| G | same object | roll_back held: mesh-sync (argo, self-heal) owns infra/mesh |
+| H | VirtualService route host v1 → v3 (UH), `envoy_cluster_membership_healthy` | escalate: v1 also unhealthy → ESCALATED |
+| B, C, D, E | declined with missing evidence named (E names the CrashLoopBackOff pod) | NEEDS_REVIEW |
+
+**Merge order (stacked PRs):** #33 into `feat/app-lifecycle` → #31 into `feat/core-attribution` → #30 into `main` → #32 into `main` (independent). All rebase-merge. After that, close #24, #25, #27, #28 by hand (closing keywords only fire on `main`).
+
+**Verify:**
+```
+npm ci && npm run db:migrate && npm run check
+npm run api   # then npm run ui:dev → replay A → Confirm cause → Propose recovery plan
+```
+**Test results (15:34, stacked branch):** `Test Files 14 passed · Tests 115 passed` (+ #32: 12 files · 90 tests on its own branch); UI build ✓; browser run of A end-to-end with no console errors.
+
+### CP2-R — Independent review (second Claude account) — tracked in #29
 - Commit reviewed: _<sha>_ · Reviewer: _…_ · Time: _…_
-- [ ] `npm run check` output pasted · [ ] A attribution names DestinationRule/ledger-service maxConnections 200→20 + commit · [ ] decline path works · [ ] Standing checks
+- [ ] `npm run check` output pasted
+- [ ] A attribution names DestinationRule/ledger-service maxConnections 200 → 20 + commit, with metric, log and span evidence links that open
+- [ ] Decline path: E → NEEDS_REVIEW with missing evidence; A without logs → "correlated with"
+- [ ] Plan: F holds name author + 22m + emergency marker; G names mesh-sync; H escalates
+- [ ] Plan refused (409 `attribution_not_confirmed`) before a human confirms; second confirm → 409 `invalid_transition` with `current_status`
+- [ ] LLM adapter: no key in repo; `reasoning.adapter: llm` without a key degrades to rules with the reason
+- [ ] Standing checks in REVIEW.md
 - Verdict: _…_ · Findings: _…_
 
 ---
