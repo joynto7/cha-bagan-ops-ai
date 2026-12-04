@@ -8,7 +8,7 @@ export type {
   QueryProvenance,
 } from "./telemetry.js";
 export type { ChangeEvent } from "./change-event.js";
-export type { Remediation, RemediationCommand, RemediationOutcome } from "./remediation.js";
+export type { Remediation, RemediationCommand, RemediationOutcome, SagaStep } from "./remediation.js";
 export type { Reasoning, ReasoningStatus, FailureMode } from "./reasoning.js";
 export type { Notification, NotificationMessage } from "./notification.js";
 export type { AuditStore } from "./audit-store.js";
