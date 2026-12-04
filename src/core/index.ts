@@ -23,3 +23,4 @@ export * from "./observe/sli-inputs.js";
 export * from "./attribution/classify.js";
 export * from "./attribution/rank.js";
 export * from "./correlate/correlate.js";
+export * from "./correlate/storm.js";
