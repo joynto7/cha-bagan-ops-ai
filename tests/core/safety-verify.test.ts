@@ -102,6 +102,61 @@ describe("safety gate (chain of responsibility)", () => {
   });
 });
 
+describe("approval role is enforced by the gate itself (CP3-R)", () => {
+  it("an approval from a role that is not the approver does not pass", async () => {
+    const r = await run("A");
+    const owner: Approval = { ...engineer, actor: { id: "so", role: "service-owner" } };
+    const d = gate(r, "git", owner);
+    expect(d.allowed).toBe(false);
+    expect(d.code).toBe("recent_human_change"); // the first link that needs a qualified human refuses
+    const manager: Approval = { ...engineer, actor: { id: "em", role: "engineering-manager" } };
+    expect(gate(r, "git", manager).allowed).toBe(true);
+  });
+});
+
+describe("human recency counts the latest human touch (#49)", () => {
+  // M's change was committed 47m before evaluation: outside the 30m window on commit time alone.
+  async function withChange(over: Record<string, string | null>) {
+    const r = await run("M");
+    const cause = r.attribution.cause!;
+    const attribution = { ...r.attribution, cause: { ...cause, change: { ...cause.change, ...over } } };
+    return rollback(planRecovery(attribution, r.assessment, r.set, r.cfg)).holds;
+  }
+
+  it("an old commit merged by a human 5m ago is held, naming the merger", async () => {
+    const holds = await withChange({
+      mergedAt: "2026-12-03T02:00:00+06:00",
+      syncedAt: null,
+      merger: "rumana.islam",
+    });
+    const recency = holds.find((h) => h.kind === "human_recency")!;
+    expect(recency.detail).toContain("rumana.islam merged it 5m");
+    expect(recency.detail).toMatch(/committed it 47m/);
+  });
+
+  it("a bot commit merged by a human still counts the human merge", async () => {
+    const holds = await withChange({
+      author: "renovate[bot]",
+      mergedAt: "2026-12-03T01:55:00+06:00",
+      syncedAt: "2026-12-03T01:56:00+06:00",
+      merger: "rumana.islam",
+    });
+    const recency = holds.find((h) => h.kind === "human_recency")!;
+    expect(recency.detail).not.toContain("renovate");
+    expect(recency.detail).toContain("synced 9m");
+  });
+
+  it("a human change synced long after the window is held from the sync", async () => {
+    const holds = await withChange({ syncedAt: "2026-12-03T02:01:00+06:00" });
+    expect(holds.map((h) => h.kind)).toContain("human_recency");
+  });
+
+  it("commit and merge outside the window with no later sync are not held", async () => {
+    const holds = await withChange({});
+    expect(holds.map((h) => h.kind)).not.toContain("human_recency");
+  });
+});
+
 describe("split verification (R6, R12)", () => {
   it("recovered: value reverted, mechanism gone, indicator met for the whole hold period", async () => {
     const r = await run("A");
