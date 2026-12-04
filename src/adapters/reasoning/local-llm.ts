@@ -37,6 +37,38 @@ const Completion = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).partial().nullish(),
 });
 
+const ModelList = z.object({ data: z.array(z.object({ id: z.string() })) });
+
+/**
+ * Token-free health probe (R13): is the model server up, and does it serve the configured model? A
+ * missing model would otherwise only show once three answers had failed and the breaker opened.
+ */
+export async function probeLocalModel(
+  o: {
+    readonly baseUrl: string;
+    readonly model: string;
+    readonly timeoutMs: number;
+    readonly apiKey?: string;
+  },
+  fetchImpl: Fetch = fetch,
+): Promise<{ up: boolean; detail: string }> {
+  try {
+    const res = await fetchImpl(`${o.baseUrl.replace(/\/$/, "")}/models`, {
+      headers: o.apiKey ? { authorization: `Bearer ${o.apiKey}` } : {},
+      signal: AbortSignal.timeout(o.timeoutMs),
+    });
+    if (!res.ok) return { up: false, detail: `model server answered ${res.status}` };
+    const list = ModelList.safeParse(await res.json());
+    if (!list.success) return { up: false, detail: "model server sent an unreadable model list" };
+    const ids = list.data.data.map((m) => m.id);
+    return ids.includes(o.model)
+      ? { up: true, detail: `${o.model} served` }
+      : { up: false, detail: `model ${o.model} not served (server has: ${ids.join(", ") || "none"})` };
+  } catch (err) {
+    return { up: false, detail: `model server unreachable: ${(err as Error).message}` };
+  }
+}
+
 export class LocalLlmReasoning extends LlmReasoning {
   protected readonly model: string;
 
