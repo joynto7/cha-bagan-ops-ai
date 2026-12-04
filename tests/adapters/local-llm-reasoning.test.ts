@@ -55,6 +55,7 @@ describe("local LLM reasoning adapter (OpenAI-compatible)", () => {
     expect(req.url).toBe("http://llm.test/v1/chat/completions");
     expect(req.body["model"]).toBe("qwen3.5:4b");
     expect(req.body["temperature"]).toBe(0);
+    expect(req.body["reasoning_effort"]).toBe("none"); // thinking off by default
     const format = req.body["response_format"] as {
       type: string;
       json_schema: { schema: { required: string[] } };
@@ -115,6 +116,15 @@ describe("local LLM reasoning adapter (OpenAI-compatible)", () => {
     const plain = server([answer({ narrative: "n", unknowns: [] })]);
     await qwen(plain.fetchImpl).narrate({});
     expect(plain.calls[0]!.headers["authorization"]).toBeUndefined();
+  });
+
+  it("lets the model think only when configured to", async () => {
+    const { fetchImpl, calls } = server([answer({ narrative: "n", unknowns: [] })]);
+    await new LocalLlmReasoning(
+      { baseUrl: "http://llm.test/v1", model: "qwen3.5:4b", timeoutMs: 5000, think: true },
+      fetchImpl,
+    ).narrate({});
+    expect(calls[0]!.body).not.toHaveProperty("reasoning_effort");
   });
 
   it("returns the agent step text unrepaired to the proposal parser, with token usage", async () => {

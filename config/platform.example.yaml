@@ -158,6 +158,7 @@ reasoning:
     provider: <local|claude>
     base_url: <openai-compatible-base-url> # local only, e.g. http://localhost:11434/v1
     model: <llm-model-id>
+    think: false # local only
     effort: medium
     timeout: 30s
     circuit_breaker: { failure_threshold: 3, reset_after: 60s }
