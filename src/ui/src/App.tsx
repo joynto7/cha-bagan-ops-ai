@@ -14,6 +14,8 @@ import { HistoryTimeline } from "@/components/history-timeline";
 import { IncidentWorkflow } from "@/components/incident-workflow";
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
+import { AdvancedView } from "@/components/advanced-view";
+import { SloObserve } from "@/components/slo-observe";
 import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
 import { bst } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,7 @@ export default function App() {
   const [reading, setReading] = useState<Reading>("corrected");
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<{ assessment: Assessment; incidentId: string | null } | null>(null);
+  const [page, setPage] = useState<"incidents" | "advanced" | "slo">("incidents");
 
   const ready = useQuery({ queryKey: ["ready"], queryFn: api.ready, refetchInterval: 5000, retry: false });
   const scenarios = useQuery({ queryKey: ["scenarios", reading], queryFn: () => api.scenarios(reading) });
@@ -95,6 +98,14 @@ export default function App() {
               </p>
             </div>
           </div>
+
+          <Tabs value={page} onValueChange={(p) => setPage(p as typeof page)}>
+            <TabsList className="rounded-full">
+              <TabsTrigger value="incidents">Incidents</TabsTrigger>
+              <TabsTrigger value="advanced">Correlate &amp; attribute</TabsTrigger>
+              <TabsTrigger value="slo">SLOs · 72 h</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
           <span
             className={cn(
@@ -166,7 +177,22 @@ export default function App() {
         )}
       </header>
 
-      <main className="mx-auto grid max-w-[88rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[19rem_1fr]">
+      {page === "advanced" && (
+        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
+          <AdvancedView />
+        </main>
+      )}
+      {page === "slo" && (
+        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
+          <SloObserve />
+        </main>
+      )}
+      <main
+        className={cn(
+          "mx-auto grid max-w-[88rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[19rem_1fr]",
+          page !== "incidents" && "hidden",
+        )}
+      >
         <aside className="scroll-thin space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 lg:pb-2">
           <Card className="animate-rise">
             <CardHeader>
