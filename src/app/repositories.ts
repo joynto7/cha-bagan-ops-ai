@@ -4,14 +4,20 @@
  */
 import type {
   Actor,
+  Approval,
   Assessment,
   Attribution,
+  Channel,
+  GateDecision,
   IncidentStatus,
+  LadderLevel,
   ObservationSet,
   PlannedAction,
   RecoveryPlan,
   Severity,
+  Verification,
 } from "../core/index.js";
+import type { RemediationOutcome } from "../ports/remediation.js";
 export type Reading = "part1" | "corrected";
 
 export interface ObservationRepository {
@@ -33,6 +39,63 @@ export interface IncidentRecord {
   /** What a human decided about it (decision state), kept apart from processing (§9). */
   readonly decision: AttributionDecision | null;
   readonly plan: StoredPlan | null;
+  /** Actions, verifications and closure (R5/R6); null until the first action is requested. */
+  readonly execution: ExecutionState | null;
+}
+
+export interface ActionRecord {
+  readonly id: string;
+  readonly planId: string;
+  readonly actionId: string;
+  readonly level: LadderLevel;
+  readonly target: string | null;
+  readonly field: string | null;
+  readonly desiredValue: string | null;
+  readonly idempotencyKey: string;
+  readonly channel: Channel;
+  readonly requestedBy: Actor;
+  readonly requestedAt: string;
+  readonly approval: Approval | null;
+  readonly gate: GateDecision;
+  readonly status: "queued" | "applied" | "failed";
+  readonly outcome: RemediationOutcome | null;
+}
+
+export interface VerificationRecord extends Verification {
+  readonly id: string;
+  readonly actionKey: string;
+  readonly at: string;
+  readonly window: { readonly start: string; readonly end: string };
+}
+
+export interface ClosureRecord {
+  readonly actor: Actor;
+  readonly at: string;
+  readonly note: string;
+  readonly budget: {
+    readonly failed: number;
+    readonly allowedInWindow: number;
+    readonly fraction: number;
+    readonly statement: string;
+  };
+}
+
+export interface ExecutionState {
+  readonly actions: readonly ActionRecord[];
+  readonly verifications: readonly VerificationRecord[];
+  readonly closure: ClosureRecord | null;
+}
+
+/** Work for the worker, written in the same transaction as the incident change (transactional outbox). */
+export interface OutboxJob {
+  readonly kind: "execute" | "verify";
+  readonly incidentId: string;
+  readonly key: string;
+}
+
+export interface Outbox {
+  /** Claim the oldest pending job (skipping any another worker holds), run it, and mark it done. */
+  processNext(handler: (job: OutboxJob) => Promise<void>): Promise<boolean>;
 }
 
 export interface AttributionDecision {
@@ -53,6 +116,10 @@ export interface IncidentRepository {
   get(id: string): Promise<IncidentRecord | null>;
   list(): Promise<readonly IncidentRecord[]>;
   findOpen(scenarioId: string, reading: Reading): Promise<IncidentRecord | null>;
+  /** Save the incident and enqueue jobs atomically. */
+  saveWithJobs(incident: IncidentRecord, jobs: readonly OutboxJob[]): Promise<void>;
+  /** Recompute writes only its own columns, so it never overwrites a decision or an action (#48). */
+  updateAssessment(id: string, assessment: Assessment, severity: Severity, summary: string): Promise<void>;
 }
 
 export interface IdGenerator {

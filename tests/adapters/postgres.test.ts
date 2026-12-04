@@ -85,6 +85,7 @@ describe.skipIf(!available)("Postgres stores", () => {
       attribution: null,
       decision: null,
       plan: null,
+      execution: null,
     };
     await incidents.save(record);
     expect(await incidents.get(id)).toEqual(record);
