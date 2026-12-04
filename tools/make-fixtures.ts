@@ -137,7 +137,8 @@ function buildRequests(spec: RequestSpec): Row[] {
 }
 
 // ---------------------------------------------------------------- record builders
-let seq = 0;
+// Another seed starts the counter elsewhere, so non-pinned IDs move too and a hard-coded one is caught.
+let seq = CANONICAL ? 0 : SEED % 900;
 const nextId = (prefix: string, canonical?: string) =>
   CANONICAL && canonical ? canonical : `${prefix}-${String(100 + (++seq % 900)).padStart(3, "0")}`;
 const sha = (canonical?: string) => (CANONICAL && canonical ? canonical : hex(7));
