@@ -144,13 +144,31 @@ function rollbackHolds(ctx: Context): Hold[] {
   const { safety } = ctx.config;
   const holds: Hold[] = [];
   const evaluatedAt = Date.parse(ctx.set.window.end);
-  const age = evaluatedAt - Date.parse(cause.change.committedAt);
-  const human = !new RegExp(safety.botAuthorPattern, "i").test(cause.change.author);
-  if (human && age < safety.humanRecencySeconds * 1000)
-    holds.push({
-      kind: "human_recency",
-      detail: `${cause.change.author} changed it ${minutes(age)} before evaluation (window ${formatDuration(safety.humanRecencySeconds)}); never auto-reverted`,
-    });
+  // A change is "recent" from its latest human touch — commit or merge — or from the sync that put
+  // it live, whichever is later (§17: commit, merge and sync are recorded separately).
+  const bot = new RegExp(safety.botAuthorPattern, "i");
+  const { change } = cause;
+  const touches = [
+    { who: change.author, what: "committed", at: change.committedAt },
+    ...(change.merger && change.mergedAt
+      ? [{ who: change.merger, what: "merged", at: change.mergedAt }]
+      : []),
+  ].filter((t) => !bot.test(t.who));
+  if (touches.length > 0) {
+    const live = [...touches.map((t) => t.at), ...(change.syncedAt ? [change.syncedAt] : [])];
+    const latest = Math.max(...live.map((t) => Date.parse(t)));
+    const age = evaluatedAt - latest;
+    if (age < safety.humanRecencySeconds * 1000) {
+      const who = touches
+        .map((t) => `${t.who} ${t.what} it ${minutes(evaluatedAt - Date.parse(t.at))}`)
+        .join(", ");
+      const synced = change.syncedAt ? `, synced ${minutes(evaluatedAt - Date.parse(change.syncedAt))}` : "";
+      holds.push({
+        kind: "human_recency",
+        detail: `${who}${synced} before evaluation (window ${formatDuration(safety.humanRecencySeconds)}); never auto-reverted`,
+      });
+    }
+  }
   const emergency = new RegExp(safety.emergencyPattern).exec(cause.change.message);
   if (emergency || cause.change.isEmergency)
     holds.push({
