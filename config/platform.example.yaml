@@ -260,3 +260,30 @@ correlate:
   max_queries: 40 # bounded query load per analysis; queries past this are skipped and reported
   service_aliases: [service, app, k8s.service.name, destination_service_name, peer.service]
   alert_group_window: 2m # alerts this close together are one incident candidate (scenario O)
+
+# CP6 — telemetry collection (R7) and live query adapters. `adapter` is hot-swapped on reload:
+# fixture = replayed fixtures only; live = Prometheus / Loki / Tempo behind the OTel Collector,
+# with the stored replay as the independent backup path (14C).
+telemetry:
+  adapter: live # fixture | live
+  live:
+    prometheus_url: http://127.0.0.1:9090
+    loki_url: http://127.0.0.1:3100
+    tempo_url: http://127.0.0.1:3200
+    collector_health_url: http://127.0.0.1:13133
+    timeout: 3s
+    max_queries_per_minute: 120 # bounds the platform's own query load (14C bounded amplification)
+  pipeline_checks:
+    entry_services: [gateway-edge] # services whose SERVER spans legitimately start a trace
+    max_orphan_root_ratio: 0.05 # broken traceparent above this
+    max_partial_trace_ratio: 0.05 # split tail sampler above this
+    min_exemplar_coverage: 0.5 # dropped exemplars below this
+    expected_scrape_interval: 5s
+    gap_intervals: 3 # a gap is more than 3 missed intervals
+
+# CP6 — meta-observability (R13) and serving (R17). Alert thresholds are exported as metrics, so the
+# Prometheus rules in deploy/prometheus/rules.yml follow this file.
+meta:
+  worker_stall_after: 30s # 14B alert 2: no worker heartbeat for this long
+  outbox_age_alert_after: 60s # 14B alert 2: oldest pending action older than this
+  dependency_probe_timeout: 1s
