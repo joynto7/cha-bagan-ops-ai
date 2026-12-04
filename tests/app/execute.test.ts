@@ -267,4 +267,26 @@ describe("execute → verify → close", () => {
     const planned_ = incident.plan!.actions.find((x) => x.level === "roll_back")!;
     expect(res.action.idempotencyClass).toBe(planned_.idempotencyClass);
   });
+
+  it("CP4: an approver's edit runs and is stored as a correction; an unapproved edit is refused", async () => {
+    const { h, incident } = await planned("A");
+    const a = action(incident, "roll_back");
+    const r = await h.execute.requestAction(
+      incident.id,
+      { ...a, idempotencyKey: "edit-1", approve: true, edit: { desiredValue: "150", reason: "two steps" } },
+      engineer,
+    );
+    expect(r.action.desiredValue).toBe("150");
+    expect(r.action.edit).toMatchObject({ to: "150", reason: "two steps", by: engineer });
+    expect((await h.audit.history(incident.id)).some((e) => /plan edited by pe-demo/.test(e.note))).toBe(
+      true,
+    );
+    await expect(
+      h.execute.requestAction(
+        incident.id,
+        { ...a, idempotencyKey: "edit-2", approve: false, edit: { desiredValue: "1", reason: "x" } },
+        engineer,
+      ),
+    ).rejects.toThrow(/approved/);
+  });
 });
