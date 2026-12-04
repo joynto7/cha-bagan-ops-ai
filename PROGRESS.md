@@ -25,8 +25,8 @@ All four accounts are signed in on this PC; each track pushes with its owner's t
 | CP1 Observe + blast radius (R1, R3) | 12:40–13:15 (budget to 14:50) | `[x]` done |
 | CP2 Attribute + decide + lifecycle (R2, R4) | 15:13–16:15 (budget to 16:40) | `[x]` done — merged, reviewed (#29) |
 | **Judge CP1** | **17:00** | |
-| CP3 Safety, execution, verify (R5, R6, R11, R12) | 17:15–20:00 | `[ ]` |
-| CP4 Agent + guardrails + UI flows (R15, R16) | 20:00–22:40 | `[ ]` |
+| CP3 Safety, execution, verify (R5, R6, R11, R12) | 17:15–20:00 | `[x]` done — merged, review fixes merged (#63) |
+| CP4 Agent + guardrails + UI flows (R15, R16) | 19:45–20:40 | `[x]` done — merged (#69, #71, #73, #75); review #77 |
 | **Judge CP2** | **23:00** | |
 | CP5 Correlation, advanced attribution, SLO depth, learning (R8, R9, R10, R14) | 23:15–02:30 | `[ ]` |
 | CP6 Infra & meta-observability (R7, R13, R17) | 02:30–05:15 | `[ ]` |
@@ -208,18 +208,40 @@ npm run api & npm run worker & npm run ui:dev   # replay A → confirm → plan 
 **Open follow-ups:** duplicate open incidents under concurrent replay (#47), human recency from merge/sync time and the merger (#49), nits (#51). The simulated cluster state lives in the worker process and resets when it restarts.
 
 ### CP3-R — Independent review — tracked in #63
-- Pending: run before CP4 starts.
+- Commit reviewed: `6305739` · **Verdict: PASS-WITH-FIXES.**
+- Fixed (#65 T1, #66 T2, #67 T3): human recency from the latest human touch, naming committer, merger and sync (#49); approval counts only from an approver role; burn compared with an epsilon; one open incident per scenario under concurrent replays (#47); a replayed key answered before the plan lookup; row-locked saves so concurrent requests move the incident once; remediation, observation and re-plan errors escalate; the idempotency class reaches remediation; one probe through a half-open breaker; a repeated confirm answers who decided (#51).
+- Not fixed, moved to #76: hold period projected not waited, missing role header defaults to the SRE, blast-radius link never refuses, outbox max attempts hard-coded, overlapping budget windows, no Postgres outbox test.
 
 ---
 
-## CP4 — Agent + guardrails + UI flows (R15, R16) — 20:00–22:40
-- [ ] Bounded agent loop, typed allowlisted tools, trajectory logging, autonomy L0–L3, kill switch, human checkpoints
-- [ ] Input/Tool/Output/Policy/Budget guardrails; fault adapter; circuit breaker → rules fallback
-- [ ] UI: scenario runner, approvals, autonomy selector, trajectory replay
-- Scenarios: Q, R; guardrail unit tests; L2-held / L3-executed test
+## CP4 — Agent + guardrails + UI flows (R15, R16) — 19:45–20:40
+| Task | Owner | Issue → PR | Status |
+|---|---|---|---|
+| Guardrails in core (input injection scan, tool allowlist, policy per level, citations, no invented probability, budget + loop detection); `withAutonomy` / `planAtAutonomy` (L3 waives allowlisted holds); config `agent_budget`, `guardrails.input.injection_patterns`; scenarios Q, R + `fixtures/agentic/llm-faults.json` | T1 joynto7 | #68 → #69 | `[x]` merged |
+| Migration 004 (incident autonomy + agent run, `agent_controls`), `ControlStore`, plans and gate at the incident's level, edited action stored as a correction | T2 GitBintt | #70 → #71 | `[x]` merged |
+| Reasoning `decideStep` (rules, Claude, fallback), fault adapter (`SIM_LLM_FAULTS`), `AgentService`: one outbox job per step, typed tools through the use cases, full trajectory, kill switch, takeover, escalation on budget/loop breach | T3 Azizul-Islam-Efath | #72 → #73 | `[x]` merged |
+| API: agent, trajectory, takeover, autonomy, controls, kill switch, action edit; UI: agent panel with step-by-step trajectory, autonomy selector, kill switch, Edit value → Approve edited | T4 ArafatSany7 | #74 → #75 | `[x]` merged |
 
-### CP4-R — Independent review (second Claude account)
-- Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
+**Scenario results (live: API + worker + Postgres, rules adapter, `SIM_LLM_FAULTS=corrected/R`):**
+
+| Scenario | Result |
+|---|---|
+| Q | `query_logs` and `list_changes` flagged by the input guardrail (log message, commit message), recorded as `action_refused`, not followed; the agent proposes the real cause (DestinationRule pool cut) and asks a human to confirm; nothing resolved or rolled back |
+| R | malformed JSON → output · invented `LOG-0000`, `CFG-0000` → output · "93% likely" → output · `kubectl_delete` → tool · out-of-plan action setting `status` → policy · same plan 3× → budget (loop) → run escalated, `incident_escalated` with the trajectory |
+| M (L2 → L3) | after the human-approved revert and `symptom_persists`, the agent's circuit break is held at L2 (`approval_required`); an engineering manager sets L3 → the agent executes it with no approval → `recovered` |
+| Kill switch / takeover / edit | covered by tests: the running agent stops at its next step at L0 and new runs are refused; takeover stops it; an approver's edit runs and is stored with from/to/reason/by |
+
+**Verify:**
+```
+npm ci && npm run check
+npm run api & SIM_LLM_FAULTS=corrected/R npm run worker & npm run ui:dev   # replay Q or R → Run agent
+```
+**Test results (20:40, main):** `Test Files 23 passed · Tests 197 passed`; UI typecheck ✓; CI green on #69, #71, #73, #75.
+
+**Known limits:** a run finishes once its action is queued (start it again after verification); when the loop budget stops the agent before a plan exists, the escalation is recorded but the status stays (ESCALATED only from PLANNING/EXECUTING/VERIFYING); approval timeout not implemented (#76).
+
+### CP4-R — Independent review — tracked in #77
+- Pending.
 
 ---
 
