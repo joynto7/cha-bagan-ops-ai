@@ -192,7 +192,7 @@ export class DecideIncident {
     }
 
     // correct: a reviewer supplies the cause; it must name a stored revision (no substituted identifier).
-    transition(incident.status, "ATTRIBUTING");
+    // §12 order: resolve the identifier first, then check the state precondition.
     const revision = set.revisions.find(
       (r) =>
         (r.commitSha === review.changeEvent || r.id === review.changeEvent) &&
@@ -201,6 +201,7 @@ export class DecideIncident {
         r.field === review.field,
     );
     if (!revision) throw new RevisionNotFoundError(review.changeEvent);
+    transition(incident.status, "ATTRIBUTING");
     const base = incident.attribution;
     const attribution: Attribution = {
       outcome: "attributed",
