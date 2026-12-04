@@ -1,0 +1,22 @@
+# dependencies / build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# secrets and local state — never commit (rulebook §6.3)
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+pgdata/
+.data/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# organiser PDFs stay outside the repo
+*.pdf

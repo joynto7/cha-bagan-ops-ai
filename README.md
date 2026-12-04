@@ -1,0 +1,68 @@
+# CHA-BAGAN OPS AI
+
+Agentic AI incident commander for a service mesh — it decides whether an SLO is actually burning, attributes
+the failure to a specific configuration change, proposes a safe recovery, and refuses to act when a human or a
+second controller already owns the outcome. Built for the MU CSE Fest 2026 AI Builders Hackathon (Agentic AI &
+Autonomous Systems · FinTech). Kolapata Pay and every service, person and record here are fictional.
+
+> Status: **CP0 Foundation**. Sections marked _(CPx)_ are filled in as checkpoints land — see `PROGRESS.md`.
+
+## Setup
+Requirements: Node.js ≥ 22, npm, Docker (for Postgres).
+```bash
+npm ci
+cp .env.example .env        # local values only; .env is git-ignored
+npm run db:up               # Postgres 16 on localhost:5432
+npm run check               # typecheck + lint + tests
+```
+
+## Configuration
+- `config/platform.yaml` — every judge-tunable value: SLO objective and window, the four burn tiers,
+  exclusion rules, 30-minute human-recency window, `EMERGENCY-` pattern, self-heal interval, agent budgets,
+  autonomy defaults, reasoning adapter. `config/platform.example.yaml` is the placeholder copy.
+- `.env` — secrets and connection strings only (see `.env.example`).
+
+## Startup commands
+_(CP1+)_ API, worker and UI start commands.
+
+## Demo roles
+_(CP1)_ On-Call SRE · Platform Engineer · Service Owner · Engineering Manager (role switcher; no real auth).
+
+## Data reset / seed
+```bash
+npm run fixtures                    # regenerate fixtures/ and fixtures/corrected/ (default seed)
+npm run fixtures -- --seed 7        # different IDs/SHAs, same arithmetic (anti-hardcoding check)
+```
+_(CP2+)_ database reset and scenario replay commands.
+
+## AI approach
+_(CP2)_ Model (`claude-opus-5-5`), its inputs and outputs, where rules decide instead, fallback when the model
+is unavailable, and one observed limitation.
+
+## Fixtures (rules of evidence: **simulated**)
+The organisers' `fixtures/` package was not available to the team, so `tools/make-fixtures.ts` generates the
+eight baseline scenarios from the statement's own specification (Appendix A format and record counts, §13
+behaviour, Appendix B signals). `fixtures/corrected/` applies the §17 errata (Part II reading). The platform
+never imports the generator and hard-codes nothing from it; the loader reads the official compact format, so
+the organisers' files can replace these unchanged.
+
+## External dependencies
+Runtime: `zod`, `yaml` (more added per checkpoint). Dev: `typescript`, `tsx`, `vitest`, `eslint`,
+`typescript-eslint`, `prettier`, `@types/node`. Infrastructure: `postgres:16-alpine` image.
+
+## Attribution
+All application code written by the team during the event with AI coding assistance (allowed by rulebook §6.1).
+Open-source libraries listed above are used under their respective licences. _(Updated per checkpoint.)_
+
+## Known limitations
+_(CP7)_
+
+## Rules of evidence (§14D)
+_(CP7)_ Environment, workload, steps, expected vs observed, logs/metrics, limitations — each result labelled
+implemented / simulated / measured / proposed.
+
+## Team and contributions
+See `PROGRESS.md` (owner per task). _(Member map pending.)_
+
+## Frozen commit
+_(08:00, 5 Dec)_ `git tag freeze` → hash recorded here.

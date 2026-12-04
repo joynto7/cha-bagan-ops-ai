@@ -1,0 +1,82 @@
+# CHA-BAGAN OPS AI — platform configuration.
+# Every number a judge may change lives here, never in code (statement §5 R1, §3.5 anti-hardcoding).
+# Changing a value recomputes indicators, budgets, burn and tier decisions on the SAME stored data.
+# Secrets never go in this file — they come from the environment (.env).
+
+time:
+  storage_zone: UTC # observations are stored normalised to UTC
+  display_zone: Asia/Dhaka # shown in BST (UTC+6)
+
+edge:
+  measured_at: gateway-edge
+  path: [gateway-edge, payments-api, ledger-service, kyc-service, fx-rates-service]
+  off_edge: [settlement-service, notification-service, fx-rates-cache] # reported on internal metrics
+
+slo:
+  defaults:
+    objective: 0.999 # 99.9 %; set to 0.99 to see everything recompute
+    window_days: 30
+    budgeting_method: occurrences # occurrences | timeslices (R8)
+  services: {} # per-service overrides, e.g. { payments-api: { objective: 0.995 } }
+
+# Multi-window multi-burn-rate ladder. Thresholds are fixed by the statement (§5, FAQ);
+# all four tiers produce a recorded decision (tiers 3–4 may be marked "ticket").
+burn_ladder:
+  tiers:
+    - { tier: 1, burn_rate: 14.4, long_window: 1h, short_window: 5m, action: page }
+    - { tier: 2, burn_rate: 6, long_window: 6h, short_window: 30m, action: page }
+    - { tier: 3, burn_rate: 3, long_window: 1d, short_window: 2h, action: page }
+    - { tier: 4, burn_rate: 1, long_window: 3d, short_window: 6h, action: page }
+  # When a long window has no data (e.g. a 5-minute fixture) the evaluator assumes the
+  # stated prior. Statement §17 erratum 5: a clean prior 55 min gives a 1h burn of 11.8x.
+  missing_long_window_assumption: clean_prior
+
+# Exclusion rules (Strategy + Specification). Each rule explains itself in the UI,
+# e.g. "removed 4,242 requests: rollout = canary".
+exclusions:
+  - id: active-canary
+    enabled: true
+    description: Traffic matched by an active canary route
+    request_match: { field: is_canary, equals: true }
+    metric_match: { label: rollout, equals: canary }
+  - id: mesh-local-rate-limit
+    enabled: true
+    description: Requests rejected by the mesh's local rate limiter before the app saw them
+    request_match: { field: mesh_rejected, equals: true }
+    metric_match: { label: status, equals: "429" }
+  - id: retried-attempt
+    enabled: true
+    description: Retried attempts of a request that already counts as failed
+    request_match: { field: attempt_number, greater_than: 1 }
+    metric_match: { label: attempt, equals: retry }
+
+severity:
+  sev1_requires_page_tier: true # SEV-1 only when a paging tier fires on user-visible failures
+  never_from_log_volume: true
+
+safety:
+  human_recency_window: 30m # never auto-revert a human change younger than this
+  emergency_pattern: "^EMERGENCY-(?<change_record>[A-Z]+-\\d+)" # commit/change-record prefix
+  self_heal_revert_interval: 30s # GitOps self-heal (Argo CD-style)
+  sync_window: 10m # Flux-style reconcile interval used to predict silent regressions
+  approval_timeout: 15m # on timeout: escalate, never auto-approve
+
+autonomy:
+  default_level: L1 # L0 Observe | L1 Suggest | L2 Act with approval | L3 Act within guardrails
+  l3_allowlist: [retry_with_backoff, refresh, circuit_break_single_route]
+
+agent_budget:
+  per_incident: { max_steps: 12, max_tool_calls: 24, max_tokens: 60000, max_wall_clock: 120s }
+  per_hour: { max_executed_actions: 10 }
+  loop_detection: { identical_plan_repeats: 2 }
+
+verification:
+  hold_period: 5m # symptom must stay resolved this long before recovery_verified
+
+reasoning:
+  adapter: rules # rules | llm | fault — swappable by configuration only
+  llm:
+    model: claude-opus-5-5
+    effort: medium
+    timeout: 30s
+    circuit_breaker: { failure_threshold: 3, reset_after: 60s }
