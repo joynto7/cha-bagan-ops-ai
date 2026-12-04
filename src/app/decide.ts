@@ -281,7 +281,10 @@ export class DecideIncident {
       incident.decision?.decision === "confirmed" || incident.decision?.decision === "corrected";
     if (!incident.attribution || !confirmed) throw new AttributionNotConfirmedError(incidentId);
 
-    const raw = planRecovery(incident.attribution, incident.assessment, set, this.deps.config(), previous);
+    const config = this.deps.config();
+    // The plan is shaped for this incident's autonomy level (an operator's choice, else the default).
+    const level = incident.autonomy?.level ?? config.autonomy.defaultLevel;
+    const raw = planRecovery(incident.attribution, incident.assessment, set, config, previous, level);
     const plan: StoredPlan = {
       ...raw,
       id: this.deps.ids.next("PLAN"),
