@@ -13,13 +13,19 @@ export function BurnLadder({ a }: { a: Assessment }) {
     <Card>
       <CardHeader>
         <CardTitle>Burn-rate ladder</CardTitle>
-        <CardDescription>
-          Single-window burn over the observed {seconds(l.observedSeconds)}:{" "}
-          <span className="text-foreground text-base font-semibold tabular-nums">
-            <CountUp value={l.singleWindow.burnRate} format={plain(l.singleWindow.burnRate)} />x
-          </span>{" "}
-          · budget {(l.errorBudget * 100).toFixed(2)}% · missing history assumed{" "}
-          <span className="text-foreground">{l.assumption.replace("_", " ")}</span>
+        <CardDescription className="flex flex-wrap gap-1.5 pt-1">
+          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
+            Single window ({seconds(l.observedSeconds)}){" "}
+            <b className="text-foreground tabular-nums">
+              <CountUp value={l.singleWindow.burnRate} format={plain(l.singleWindow.burnRate)} />x
+            </b>
+          </span>
+          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
+            Budget <b className="text-foreground tabular-nums">{(l.errorBudget * 100).toFixed(2)}%</b>
+          </span>
+          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
+            Missing history <b className="text-foreground">{l.assumption.replace("_", " ")}</b>
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -85,8 +91,8 @@ export function BurnLadder({ a }: { a: Assessment }) {
           </TableBody>
         </Table>
         <p className="text-muted-foreground mt-3 text-xs">
-          * window longer than the data; hover for the stated assumption. A tier fires only when both windows
-          exceed its threshold.
+          * Window longer than the data — hover for the assumption. A tier fires only when both windows exceed
+          it.
         </p>
       </CardContent>
     </Card>

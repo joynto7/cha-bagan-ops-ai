@@ -219,13 +219,13 @@ function Timeline({ data }: { data: ObserveView["timeline"] }) {
     {
       key: "availability" as const,
       label: "Availability (good / valid)",
-      color: "oklch(0.55 0.15 250)",
+      color: "var(--series-a)",
       dash: "",
     },
     {
       key: "latency" as const,
       label: "Latency (≤ threshold / valid)",
-      color: "oklch(0.62 0.17 50)",
+      color: "var(--series-b)",
       dash: "5 3",
     },
   ];
