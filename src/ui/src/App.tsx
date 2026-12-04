@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, OctagonX, Play, RefreshCw } from "lucide-react";
+import { Inbox, Leaf, OctagonX, Play, RefreshCw, ShieldAlert, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +15,18 @@ import { IncidentWorkflow } from "@/components/incident-workflow";
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
 import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
+import { bst } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+/** Segments sit above the sliding pill, so their own active fill is switched off. */
+const SEGMENT = "z-10 data-active:bg-transparent! data-active:shadow-none!";
+
+/** Severity edge colour for the scenario summary card. */
+const SEV_EDGE: Record<string, string> = {
+  "SEV-1": "before:bg-sev-1",
+  "SEV-2": "before:bg-sev-2",
+  "SEV-3": "before:bg-sev-3",
+};
 
 export default function App() {
   const qc = useQueryClient();
@@ -69,33 +79,37 @@ export default function App() {
   const a = view?.assessment;
 
   return (
-    <div className="bg-background text-foreground min-h-svh">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-6 py-4">
-          <div className="mr-auto">
-            <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <Activity className="size-5" aria-hidden /> CHA-BAGAN OPS AI
-            </h1>
-            <p className="text-muted-foreground text-xs">
-              Incident commander for the Kolapata Pay service mesh
-            </p>
+    <div className="text-foreground min-h-svh">
+      <header className="glass relative z-40 border-b md:sticky md:top-0">
+        <div className="mx-auto flex max-w-[88rem] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="mr-auto flex items-center gap-3">
+            <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl shadow-[0_4px_14px_-4px_var(--primary)]">
+              <Leaf className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h1 className="text-[15px] leading-tight font-semibold tracking-tight">
+                CHA-BAGAN <span className="text-primary">OPS AI</span>
+              </h1>
+              <p className="text-muted-foreground text-xs">
+                Incident commander for the Kolapata Pay service mesh
+              </p>
+            </div>
           </div>
-          <Button
-            size="sm"
-            variant={killed ? "outline" : "destructive"}
-            disabled={kill.isPending || !controls.isSuccess}
-            onClick={() => kill.mutate(!killed)}
-            title={
-              killed
-                ? `On since ${controls.data?.changedAt ?? ""} (${controls.data?.changedBy?.id ?? ""}): every incident is at L0`
-                : "Drop every incident to L0; running agents stop within one step"
-            }
+
+          <span
+            className={cn(
+              "inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium",
+              ready.isSuccess ? "bg-card text-ok-ink" : "border-destructive/30 bg-destructive/5 text-bad-ink",
+            )}
+            role="status"
           >
-            <OctagonX aria-hidden /> {killed ? "Kill switch ON · resume agent" : "Kill switch"}
-          </Button>
-          <Badge variant={ready.isSuccess ? "outline" : "destructive"}>
+            <span
+              className={cn("size-2 shrink-0 rounded-full", ready.isSuccess ? "bg-ok" : "bg-sev-1")}
+              aria-hidden
+            />
             {ready.isSuccess ? "API ready · store up" : "API not ready"}
-          </Badge>
+          </span>
+
           <Select
             value={role}
             onValueChange={(v) => {
@@ -103,7 +117,8 @@ export default function App() {
               setRoleState(v as DemoRole);
             }}
           >
-            <SelectTrigger className="w-52" aria-label="Acting role">
+            <SelectTrigger className="bg-card w-56 rounded-full" aria-label="Acting role">
+              <UserRound className="text-muted-foreground size-4" aria-hidden />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -114,55 +129,119 @@ export default function App() {
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            size="sm"
+            variant={killed ? "outline" : "destructive"}
+            disabled={kill.isPending || !controls.isSuccess}
+            onClick={() => kill.mutate(!killed)}
+            title={
+              killed
+                ? `On since ${controls.data?.changedAt ?? ""} (${controls.data?.changedBy?.id ?? ""}): every incident is at L0`
+                : "Drop every incident to L0; running agents stop within one step"
+            }
+            className={cn(
+              "h-8 rounded-full px-3.5 font-semibold",
+              !killed && "bg-sev-1 hover:bg-sev-1/90 text-white shadow-[0_2px_10px_-3px_var(--sev-1)]",
+              killed && "border-sev-1/40 text-bad-ink animate-alarm",
+            )}
+          >
+            <OctagonX aria-hidden /> {killed ? "Resume agent" : "Kill switch"}
+          </Button>
         </div>
+        {killed && (
+          <div className="bg-sev-1 animate-fade text-white" role="status">
+            <div className="mx-auto flex max-w-[88rem] items-center gap-2 px-4 py-1.5 text-xs font-medium sm:px-6">
+              <ShieldAlert className="size-4 shrink-0" aria-hidden />
+              Kill switch is ON — every incident is held at L0 and agents stop within one step
+              {controls.data?.changedBy?.id && (
+                <span className="opacity-80">
+                  {" "}
+                  · {controls.data.changedBy.id} at{" "}
+                  {controls.data.changedAt ? bst(controls.data.changedAt) : ""}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-6 py-6 lg:grid-cols-[18rem_1fr]">
-        <aside className="space-y-6">
-          <Card>
+      <main className="mx-auto grid max-w-[88rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[19rem_1fr]">
+        <aside className="scroll-thin space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 lg:pb-2">
+          <Card className="animate-rise">
             <CardHeader>
               <CardTitle>Scenarios</CardTitle>
               <CardDescription>Replay simulated fixtures through Observe</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <Tabs value={reading} onValueChange={(v) => setReading(v as Reading)}>
-                <TabsList className="w-full">
-                  <TabsTrigger value="corrected">Corrected (Part II)</TabsTrigger>
-                  <TabsTrigger value="part1">Part I</TabsTrigger>
+                <TabsList className="relative w-full">
+                  {/* One pill slides between the two readings on a soft spring. */}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "bg-background absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-md shadow-sm",
+                      "transition-transform duration-500 ease-(--ease-spring)",
+                      reading === "part1" && "translate-x-full",
+                    )}
+                  />
+                  <TabsTrigger value="corrected" className={SEGMENT}>
+                    Corrected (Part II)
+                  </TabsTrigger>
+                  <TabsTrigger value="part1" className={SEGMENT}>
+                    Part I
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="space-y-1">
+              <div className="scroll-thin -mx-1 space-y-0.5 px-1 py-1 lg:max-h-[17.5rem] lg:overflow-y-auto">
                 {scenarios.isLoading && <Skeleton className="h-40 w-full" />}
                 {scenarios.data?.scenarios.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setSelected(s.id)}
+                    aria-pressed={selected === s.id}
                     className={cn(
-                      "hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                      selected === s.id && "bg-muted font-medium",
+                      "group/scn flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) active:scale-[0.98] active:duration-75",
+                      "hover:bg-accent",
+                      selected === s.id && "bg-primary/[0.08] text-foreground font-medium",
                     )}
                   >
-                    <span className="bg-secondary grid size-6 shrink-0 place-items-center rounded text-xs font-semibold">
+                    <span
+                      className={cn(
+                        "grid size-6 shrink-0 place-items-center rounded-md text-xs font-semibold transition-colors duration-200",
+                        selected === s.id
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary text-secondary-foreground group-hover/scn:bg-card",
+                      )}
+                    >
                       {s.id}
                     </span>
-                    {s.title}
+                    <span className="line-clamp-2">{s.title}</span>
                   </button>
                 ))}
               </div>
               <Button
-                className="w-full"
+                className="h-9 w-full rounded-xl"
                 disabled={!selected || replay.isPending}
                 onClick={() => selected && replay.mutate(selected)}
               >
-                <Play aria-hidden /> {replay.isPending ? "Replaying…" : `Replay ${selected ?? ""}`}
+                <Play aria-hidden className={cn(replay.isPending && "animate-pulse")} />{" "}
+                {replay.isPending ? "Replaying…" : `Replay ${selected ?? ""}`}
               </Button>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="animate-rise [animation-delay:60ms]">
             <CardHeader>
-              <CardTitle>Incidents</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                Incidents
+                {!!incidents.data?.incidents.length && (
+                  <span className="bg-secondary text-secondary-foreground rounded-full px-2 py-0.5 text-[11px] tabular-nums">
+                    {incidents.data.incidents.length}
+                  </span>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               {incidents.data?.incidents.length === 0 && (
@@ -173,15 +252,19 @@ export default function App() {
                   key={i.id}
                   type="button"
                   onClick={() => openIncident.mutate(i.id)}
+                  aria-pressed={view?.incidentId === i.id}
                   className={cn(
-                    "hover:bg-muted w-full space-y-1 rounded-md border px-3 py-2 text-left text-xs",
-                    view?.incidentId === i.id && "border-foreground",
+                    "bg-card w-full cursor-pointer space-y-1.5 rounded-xl border px-3 py-2.5 text-left text-xs transition-[border-color,box-shadow,background-color,transform] duration-200 ease-(--ease-out-soft) active:scale-[0.985] active:duration-75",
+                    "hover:shadow-soft hover:border-foreground/20",
+                    view?.incidentId === i.id && "border-primary/60 ring-primary/15 shadow-soft ring-4",
                   )}
                 >
                   <div className="flex items-center gap-2">
                     <SeverityBadge level={i.severity} />
-                    <code className="text-muted-foreground">{i.id}</code>
-                    <span className="ml-auto">{i.status}</span>
+                    <code className="text-muted-foreground truncate">{i.id}</code>
+                    <span className="bg-secondary text-secondary-foreground ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
+                      {i.status.replace(/_/g, " ")}
+                    </span>
                   </div>
                   <p className="text-muted-foreground line-clamp-2">{i.summary}</p>
                 </button>
@@ -190,7 +273,7 @@ export default function App() {
           </Card>
         </aside>
 
-        <section ref={detailRef} className="min-w-0 scroll-mt-4 space-y-6">
+        <section ref={detailRef} className="min-w-0 scroll-mt-24 space-y-6">
           {error && (
             <Alert variant="destructive">
               <AlertTitle>{error.body?.error ?? "error"}</AlertTitle>
@@ -198,19 +281,31 @@ export default function App() {
             </Alert>
           )}
           {!a && (
-            <Card>
-              <CardContent className="text-muted-foreground py-16 text-center text-sm">
-                Pick a scenario and replay it to see the SLI, burn ladder, blast radius, attribution and plan.
+            <Card className="animate-rise">
+              <CardContent className="flex flex-col items-center gap-3 py-20 text-center">
+                <span className="bg-accent text-primary grid size-12 place-items-center rounded-2xl">
+                  <Inbox className="size-6" aria-hidden />
+                </span>
+                <p className="text-base font-semibold tracking-tight">No incident in view</p>
+                <p className="text-muted-foreground max-w-sm text-sm">
+                  Pick a scenario and replay it to see the SLI, burn ladder, blast radius, attribution and
+                  plan.
+                </p>
               </CardContent>
             </Card>
           )}
           {a && (
-            <>
-              <Card>
+            <div key={`${a.scenarioId}:${view?.incidentId ?? ""}`} className="stagger space-y-6">
+              <Card
+                className={cn(
+                  "relative before:absolute before:inset-y-0 before:left-0 before:w-1",
+                  SEV_EDGE[a.severity.level ?? ""] ?? "before:bg-ok",
+                )}
+              >
                 <CardHeader>
-                  <CardTitle className="flex flex-wrap items-center gap-3">
+                  <CardTitle className="flex flex-wrap items-center gap-3 text-xl">
                     Scenario {a.scenarioId}
-                    <SeverityBadge level={a.severity.level} />
+                    <SeverityBadge level={a.severity.level} size="lg" />
                     {view?.incidentId && (
                       <Button
                         variant="outline"
@@ -233,9 +328,12 @@ export default function App() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ul className="list-disc space-y-1 pl-5 text-sm">
+                  <ul className="space-y-1.5 text-sm">
                     {a.severity.reasons.map((r) => (
-                      <li key={r}>{r}</li>
+                      <li key={r} className="flex gap-2">
+                        <span className="bg-foreground/40 mt-2 size-1.5 shrink-0 rounded-full" aria-hidden />
+                        <span>{r}</span>
+                      </li>
                     ))}
                   </ul>
                 </CardContent>
@@ -250,7 +348,7 @@ export default function App() {
                 <BlastRadius a={a} />
                 {view?.incidentId && <HistoryTimeline incidentId={view.incidentId} />}
               </div>
-            </>
+            </div>
           )}
         </section>
       </main>
