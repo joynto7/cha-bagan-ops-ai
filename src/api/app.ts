@@ -13,6 +13,8 @@ import {
   ReplayRequest,
   RevisionsQuery,
   type ErrorBody,
+  ActionRequest,
+  ClosureRequest,
 } from "../contracts/index.js";
 import {
   InvalidTransitionError,
@@ -23,6 +25,13 @@ import {
 } from "../core/index.js";
 import type { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { AttributionNotConfirmedError, RevisionNotFoundError, type Review } from "../app/decide.js";
+import {
+  ForbiddenError,
+  IdempotencyKeyReusedError,
+  PlanActionNotFoundError,
+  SafetyRefusalError,
+  VerificationRequiredError,
+} from "../app/execute.js";
 import type { IncidentService } from "../app/incident-service.js";
 import { IncidentNotFoundError, ScenarioNotFoundError, type ObserveScenario } from "../app/observe.js";
 import type { IncidentRepository, ObservationRepository } from "../app/repositories.js";
@@ -104,6 +113,33 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         }),
       );
     }
+    if (err instanceof PlanActionNotFoundError)
+      return reply
+        .status(404)
+        .send(body("plan_action_not_found", err.message, { plan: err.planId, action: err.actionId }));
+    if (err instanceof IdempotencyKeyReusedError)
+      return reply
+        .status(422)
+        .send(body("idempotency_key_reused", err.message, { key: err.key, incident: err.incidentId }));
+    if (err instanceof ForbiddenError)
+      return reply.status(403).send(body("forbidden", err.message, { required_role: err.required }));
+    if (err instanceof SafetyRefusalError) {
+      const d = err.decision;
+      return reply.status(409).send(
+        body(d.code ?? "refused", err.message, {
+          current_status: err.status,
+          approver_role: d.approverRole,
+          gate: d.trail,
+        }),
+      );
+    }
+    if (err instanceof VerificationRequiredError)
+      return reply.status(409).send(
+        body("verification_required", err.message, {
+          current_status: err.status,
+          remedy: "execute an action and wait for recovery_verified before closing",
+        }),
+      );
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) {
       return reply.status(e.statusCode).send(body("invalid_request", e.message ?? "bad request"));
@@ -261,6 +297,30 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>("/incidents/:id/plans", async (req, reply) => {
     const actor = actorOf(req);
     return reply.status(201).send(await deps.service.proposePlan(req.params.id, actor));
+  });
+
+  /** Accepted actions are queued (outbox) and applied by the worker: 202, then poll the incident. */
+  app.post<{ Params: { id: string } }>("/incidents/:id/actions", async (req, reply) => {
+    const input = parse(ActionRequest, req.body ?? {}, "body");
+    const actor = actorOf(req);
+    const result = await deps.service.executeAction(
+      req.params.id,
+      {
+        planId: input.plan_id,
+        actionId: input.action_id,
+        idempotencyKey: input.idempotency_key,
+        approve: input.approve,
+        ...(input.note !== undefined && { note: input.note }),
+        ...(input.channel !== undefined && { channel: input.channel }),
+      },
+      actor,
+    );
+    return reply.status(result.replayed ? 200 : 202).send(result);
+  });
+
+  app.post<{ Params: { id: string } }>("/incidents/:id/closure", async (req) => {
+    const input = parse(ClosureRequest, req.body ?? {}, "body");
+    return deps.service.close(req.params.id, actorOf(req), input.note);
   });
 
   return app;
