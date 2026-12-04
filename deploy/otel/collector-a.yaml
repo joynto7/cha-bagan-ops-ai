@@ -1,0 +1,105 @@
+# OTel Collector A (R7): the platform's single ingest path for all three signals.
+# otlp + prometheus receivers → memory_limiter, resource, transform (semconv), tail_sampling (traces)
+# → one backend per signal: Prometheus (metrics), Loki (logs), Tempo (traces).
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+      http: { endpoint: 0.0.0.0:4318 }
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: chabagan-api
+          scrape_interval: 5s
+          static_configs:
+            - targets: ["host.docker.internal:3001", "host.docker.internal:3002"]
+        - job_name: chabagan-worker
+          scrape_interval: 5s
+          static_configs:
+            - targets: ["host.docker.internal:9464"]
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    timeout: 2s
+    send_batch_size: 512
+  resource:
+    attributes:
+      - { key: deployment.environment, value: local, action: upsert }
+      - { key: collector.name, value: "${env:COLLECTOR_NAME}", action: upsert }
+  # Semantic-convention normalisation: legacy HTTP attribute names → current semconv names.
+  transform:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.status_code"] != nil
+          - delete_key(attributes, "http.status_code")
+          - set(attributes["http.request.method"], attributes["http.method"]) where attributes["http.method"] != nil
+          - delete_key(attributes, "http.method")
+    metric_statements:
+      - context: datapoint
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.status_code"] != nil
+          - delete_key(attributes, "http.status_code")
+    log_statements:
+      - context: log
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.status_code"] != nil
+          - delete_key(attributes, "http.status_code")
+  # Keep every error trace and every platform (self-telemetry) trace; sample the rest.
+  tail_sampling:
+    decision_wait: 5s
+    num_traces: 20000
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: keep-platform
+        type: string_attribute
+        string_attribute: { key: service.name, values: ["chabagan-api", "chabagan-worker"] }
+      - name: keep-slow
+        type: latency
+        latency: { threshold_ms: 1000 }
+      - name: sample-rest
+        type: probabilistic
+        probabilistic: { sampling_percentage: 25 }
+
+exporters:
+  prometheusremotewrite:
+    endpoint: http://prometheus:9090/api/v1/write
+    resource_to_telemetry_conversion: { enabled: true }
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls: { insecure: true }
+
+service:
+  extensions: [health_check]
+  telemetry:
+    metrics:
+      readers:
+        - pull:
+            exporter:
+              prometheus: { host: 0.0.0.0, port: 8888 }
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, transform, tail_sampling, batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp, prometheus]
+      processors: [memory_limiter, resource, transform, batch]
+      exporters: [prometheusremotewrite]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource, transform, batch]
+      exporters: [otlphttp/loki]

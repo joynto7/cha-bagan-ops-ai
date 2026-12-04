@@ -10,6 +10,8 @@
   "scripts": {
     "fixtures": "tsx tools/make-fixtures.ts",
     "api": "node --env-file-if-exists=.env --import tsx src/api/server.ts",
+    "api:1": "PORT=3001 INSTANCE_ID=api-1 npm run api",
+    "api:2": "PORT=3002 INSTANCE_ID=api-2 npm run api",
     "worker": "node --env-file-if-exists=.env --import tsx src/worker.ts",
     "ui:install": "npm --prefix src/ui ci",
     "ui:dev": "npm --prefix src/ui run dev",
@@ -22,7 +24,10 @@
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
-    "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts"
+    "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts",
+    "obs:up": "docker compose up -d otelcol-a otelcol-b prometheus loki tempo",
+    "obs:down": "docker compose stop otelcol-a otelcol-b prometheus loki tempo",
+    "mesh": "tsx tools/emit-mesh.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
