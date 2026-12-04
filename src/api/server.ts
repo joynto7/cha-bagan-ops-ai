@@ -11,6 +11,7 @@ import { createDb, migrate, ping } from "../adapters/postgres/db.js";
 import { PgAuditStore, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
 import { createReasoning } from "../adapters/reasoning/factory.js";
 import { DecideIncident } from "../app/decide.js";
+import { ExecuteIncident } from "../app/execute.js";
 import { IncidentService } from "../app/incident-service.js";
 import { ObserveScenario } from "../app/observe.js";
 import { buildApi } from "./app.js";
@@ -67,8 +68,18 @@ const decide = new DecideIncident({
   reasoning,
 });
 
+// The API only enqueues actions (outbox); `npm run worker` applies and verifies them.
+const execute = new ExecuteIncident({
+  incidents,
+  audit,
+  clock: new SystemClock(),
+  config: () => config.current(),
+  ids: new RandomIds(),
+  decide,
+});
+
 const app = buildApi({
-  service: new IncidentService(observe, incidents, audit, decide),
+  service: new IncidentService(observe, incidents, audit, decide, execute),
   observe,
   incidents,
   observations,

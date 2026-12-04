@@ -1,20 +1,14 @@
 /**
- * IncidentCommand (driving port) implemented over the use cases. Execution, verification and
- * closure arrive in CP3; until then those commands refuse with a clear NotImplemented error.
+ * IncidentCommand (driving port) implemented over the use cases: observe → attribute → review →
+ * plan → execute (worker applies and verifies) → close.
  */
 import type { Actor, HistoryEvent } from "../core/index.js";
 import type { AuditStore } from "../ports/audit-store.js";
 import type { IncidentCommand, IncidentSummary } from "../ports/incident-command.js";
 import { PIPELINE, type DecideIncident, type Review } from "./decide.js";
+import type { ActionRequest, ActionResult, ExecuteIncident } from "./execute.js";
 import type { ObserveResult, ObserveScenario } from "./observe.js";
 import type { IncidentRecord, IncidentRepository, Reading } from "./repositories.js";
-
-export class NotImplementedError extends Error {
-  constructor(command: string, checkpoint: string) {
-    super(`${command} is delivered in ${checkpoint}`);
-    this.name = "NotImplementedError";
-  }
-}
 
 const toSummary = (i: IncidentRecord): IncidentSummary => ({
   id: i.id,
@@ -29,6 +23,7 @@ export class IncidentService implements IncidentCommand {
     private readonly incidents: IncidentRepository,
     private readonly audit: AuditStore,
     private readonly decide: DecideIncident,
+    private readonly execute: ExecuteIncident,
     private readonly reading: Reading = "corrected",
   ) {}
 
@@ -82,16 +77,11 @@ export class IncidentService implements IncidentCommand {
       ruledOut: need("ruled_out").split(";").filter(Boolean),
     });
   }
-  async approve(): Promise<void> {
-    throw new NotImplementedError("approve", "CP3");
+  executeAction(incidentId: string, request: ActionRequest, actor: Actor): Promise<ActionResult> {
+    return this.execute.requestAction(incidentId, request, actor);
   }
-  async executeAction(): Promise<unknown> {
-    throw new NotImplementedError("executeAction", "CP3");
-  }
-  async recordVerification(): Promise<void> {
-    throw new NotImplementedError("recordVerification", "CP3");
-  }
-  async close(): Promise<void> {
-    throw new NotImplementedError("close", "CP3");
+
+  close(incidentId: string, actor: Actor, note: string): Promise<IncidentRecord> {
+    return this.execute.close(incidentId, actor, note);
   }
 }
