@@ -1,10 +1,20 @@
 /** Thin client for the REST API. Types come from the backend's own domain and contracts. */
-import type { DemoRole, ErrorBody } from "../../../contracts/index.js";
-import type { Assessment, HistoryEvent } from "../../../core/index.js";
-import type { IncidentRecord } from "../../../app/repositories.js";
+import type { AttributionReview, DemoRole, ErrorBody } from "../../../contracts/index.js";
+import type { Assessment, Attribution, HistoryEvent, IncidentStatus } from "../../../core/index.js";
+import type { IncidentRecord, StoredPlan } from "../../../app/repositories.js";
 import type { IncidentSummary } from "../../../ports/incident-command.js";
 
-export type { Assessment, DemoRole, HistoryEvent, IncidentRecord, IncidentSummary };
+export type {
+  Assessment,
+  Attribution,
+  AttributionReview,
+  DemoRole,
+  HistoryEvent,
+  IncidentRecord,
+  IncidentStatus,
+  IncidentSummary,
+  StoredPlan,
+};
 export type Reading = "part1" | "corrected";
 
 export const ROLES: readonly { value: DemoRole; label: string }[] = [
@@ -64,6 +74,11 @@ export const api = {
   incidents: () => call<{ incidents: IncidentSummary[] }>("/incidents"),
   incident: (id: string) => call<IncidentRecord>(`/incidents/${id}`),
   history: (id: string) => call<{ events: HistoryEvent[] }>(`/incidents/${id}/history`),
+  review: (id: string, review: AttributionReview) =>
+    call<IncidentRecord>(`/incidents/${id}/attribution`, { method: "POST", body: JSON.stringify(review) }),
+  plan: (id: string) => call<IncidentRecord>(`/incidents/${id}/plans`, { method: "POST", body: "{}" }),
+  evidence: (scenario: string, id: string, reading: Reading) =>
+    call<{ kind: string; record: Record<string, unknown> }>(`/evidence/${scenario}/${id}?reading=${reading}`),
   recompute: (id: string) =>
     call<IncidentRecord>(`/incidents/${id}/recompute`, { method: "POST", body: "{}" }),
 };
