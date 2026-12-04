@@ -1,15 +1,25 @@
 /**
  * Worker process (Transactional Outbox consumer). Claims outbox jobs with FOR UPDATE SKIP LOCKED,
  * applies actions through the Remediation port (simulated cluster + GitOps saga) and verifies them.
- * `npm run worker` (reads .env). `SIM_SAGA_FAULTS="corrected/A=ci"` injects a failing saga step.
+ * It also runs the bounded agent, one step per outbox job.
+ * `npm run worker` (reads .env). `SIM_SAGA_FAULTS="corrected/A=ci"` injects a failing saga step;
+ * `SIM_LLM_FAULTS="corrected/R"` replays the scripted faulty model outputs for scenario R.
  * The simulated cluster keeps its state in this process: restarting the worker resets it.
  */
 import { watchConfig } from "./adapters/config/yaml-config.js";
 import { SystemClock } from "./adapters/clock.js";
 import { RandomIds } from "./adapters/ids.js";
 import { createDb, migrate } from "./adapters/postgres/db.js";
-import { PgAuditStore, PgIncidents, PgObservations, PgOutbox } from "./adapters/postgres/stores.js";
-import { createReasoning } from "./adapters/reasoning/factory.js";
+import {
+  PgAuditStore,
+  PgControls,
+  PgIncidents,
+  PgObservations,
+  PgOutbox,
+} from "./adapters/postgres/stores.js";
+import { createReasoning, withFaults } from "./adapters/reasoning/factory.js";
+import { parseFaultEnvironments } from "./adapters/reasoning/fault.js";
+import { AgentService } from "./app/agent/agent.js";
 import { createRemediation, parseSagaFaults } from "./adapters/remediation/index.js";
 import { DecideIncident } from "./app/decide.js";
 import { ExecuteIncident, drainOutbox } from "./app/execute.js";
@@ -38,14 +48,21 @@ const remediation = createRemediation(
   config.current().safety.selfHealRevertSeconds,
   parseSagaFaults(process.env["SIM_SAGA_FAULTS"]),
 );
+const fixtures = env("FIXTURES_DIR", "fixtures");
+const reasoning = withFaults(
+  createReasoning(config.current().raw["reasoning"]),
+  fixtures,
+  parseFaultEnvironments(process.env["SIM_LLM_FAULTS"]),
+);
+const observations = new PgObservations(db);
 const decide = new DecideIncident({
-  observations: new PgObservations(db),
+  observations,
   incidents,
   audit,
   clock,
   config: () => config.current(),
   ids,
-  reasoning: createReasoning(config.current().raw["reasoning"]),
+  reasoning,
 });
 const execute = new ExecuteIncident({
   incidents,
@@ -55,6 +72,18 @@ const execute = new ExecuteIncident({
   ids,
   decide,
   remediation,
+});
+const agent = new AgentService({
+  incidents,
+  observations,
+  audit,
+  clock,
+  config: () => config.current(),
+  ids,
+  reasoning,
+  controls: new PgControls(db),
+  decide,
+  execute,
 });
 const outbox = new PgOutbox(db);
 const pollMs = Number(env("WORKER_POLL_MS", "500"));
@@ -69,10 +98,11 @@ const shutdown = async () => {
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
+console.log(`worker: reasoning ${(await reasoning.status()).adapter}`);
 console.log(`worker: draining the outbox every ${pollMs}ms (simulated cluster, labelled simulated)`);
 while (running) {
   try {
-    const n = await drainOutbox(outbox, execute);
+    const n = await drainOutbox(outbox, execute, 50, agent);
     if (n > 0) console.log(`worker: processed ${n} job(s)`);
   } catch (err) {
     console.error(`worker: ${(err as Error).message}`);
