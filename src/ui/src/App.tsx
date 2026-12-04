@@ -1,35 +1,182 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Inbox, Leaf, OctagonX, Play, RefreshCw, ShieldAlert, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  Activity,
+  ChartNoAxesColumn,
+  ChevronsLeft,
+  ChevronsRight,
+  Gauge,
+  GitMerge,
+  History,
+  Leaf,
+  Microscope,
+  Moon,
+  OctagonX,
+  Play,
+  Radar,
+  RefreshCw,
+  Server,
+  ShieldAlert,
+  Siren,
+  Sun,
+  UserRound,
+  Workflow,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { BlastRadius } from "@/components/blast-radius";
 import { BurnLadder } from "@/components/burn-ladder";
+import { CountUp, plain } from "@/components/count-up";
 import { ExclusionWaterfall } from "@/components/exclusion-waterfall";
 import { HistoryTimeline } from "@/components/history-timeline";
-import { IncidentWorkflow } from "@/components/incident-workflow";
+import { IncidentWorkflow, type WorkflowPane } from "@/components/incident-workflow";
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
 import { AdvancedView } from "@/components/advanced-view";
 import { PlatformBanner, PlatformView } from "@/components/platform-view";
 import { SloObserve } from "@/components/slo-observe";
 import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
-import { bst } from "@/lib/format";
+import { bst, count, pct } from "@/lib/format";
+import { usePersistentFlag, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** Segments sit above the sliding pill, so their own active fill is switched off. */
 const SEGMENT = "z-10 data-active:bg-transparent! data-active:shadow-none!";
 
-/** Severity edge colour for the scenario summary card. */
-const SEV_EDGE: Record<string, string> = {
-  "SEV-1": "before:bg-sev-1",
-  "SEV-2": "before:bg-sev-2",
-  "SEV-3": "before:bg-sev-3",
+type Page = "incidents" | "advanced" | "slo" | "platform";
+type Section = WorkflowPane | "impact" | "timeline";
+
+const NAV: { id: Page; label: string; Icon: typeof Siren; blurb: string }[] = [
+  {
+    id: "incidents",
+    label: "Incidents",
+    Icon: Siren,
+    blurb: "Replay a scenario and take it to verified recovery",
+  },
+  {
+    id: "advanced",
+    label: "Correlate & attribute",
+    Icon: GitMerge,
+    blurb: "Correlate signals across sources and attribute the cause with evidence",
+  },
+  {
+    id: "slo",
+    label: "SLOs · 72 h",
+    Icon: Gauge,
+    blurb: "72 hours of 1-minute counters, re-evaluated on config change",
+  },
+  {
+    id: "platform",
+    label: "Platform",
+    Icon: Server,
+    blurb: "Dependencies, degraded mode, alerts and the collection pipeline",
+  },
+];
+
+const SECTIONS: { id: Section; label: string; Icon: typeof Siren }[] = [
+  { id: "attribution", label: "Attribution", Icon: Microscope },
+  { id: "response", label: "Response", Icon: Workflow },
+  { id: "impact", label: "Impact", Icon: ChartNoAxesColumn },
+  { id: "timeline", label: "Timeline", Icon: History },
+];
+
+/** Severity tint for the incident header, always paired with the labelled badge. */
+const SEV_TINT: Record<string, string> = {
+  "SEV-1": "var(--sev-1)",
+  "SEV-2": "var(--sev-2)",
+  "SEV-3": "var(--sev-3)",
 };
+const SEV_RAIL: Record<string, string> = { "SEV-1": "bg-sev-1", "SEV-2": "bg-sev-2", "SEV-3": "bg-sev-3" };
+
+function Metric({
+  label,
+  children,
+  hint,
+  tone,
+}: {
+  label: string;
+  children: ReactNode;
+  hint: ReactNode;
+  tone?: "bad" | "warn" | "ok";
+}) {
+  return (
+    <div className="min-w-0 py-4 pr-4 pl-5 [&:nth-child(odd)]:pl-0 xl:[&:nth-child(3)]:pl-5">
+      <div className="eyebrow">{label}</div>
+      <div
+        className={cn(
+          "mt-2 truncate text-[26px] leading-none font-semibold tracking-[-0.02em] tabular-nums",
+          tone === "bad" && "text-bad-ink",
+          tone === "warn" && "text-warn-ink",
+          tone === "ok" && "text-ok-ink",
+        )}
+      >
+        {children}
+      </div>
+      <div className="text-muted-foreground mt-2 truncate text-xs tabular-nums">{hint}</div>
+    </div>
+  );
+}
+
+function SectionTabs({ value, onChange }: { value: Section; onChange: (s: Section) => void }) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Incident sections"
+      className="scroll-thin flex gap-1 overflow-x-auto border-b"
+    >
+      {SECTIONS.map((s) => {
+        const active = value === s.id;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(s.id)}
+            className={cn(
+              "relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-3 text-[13px] font-medium transition-colors duration-150",
+              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <s.Icon className={cn("size-4", active && "text-primary")} aria-hidden />
+            {s.label}
+            {active && (
+              <span aria-hidden className="bg-primary absolute inset-x-2 -bottom-px h-0.5 rounded-full" />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function EmptyIncident() {
+  return (
+    <Card className="animate-rise">
+      <CardContent className="flex flex-col items-center gap-4 py-24 text-center">
+        <span className="relative grid size-14 place-items-center">
+          <span className="bg-primary/10 absolute inset-0 rounded-full" aria-hidden />
+          <span
+            className="animate-beacon border-primary/30 absolute inset-0 rounded-full border"
+            aria-hidden
+          />
+          <Radar className="text-primary relative size-6" aria-hidden />
+        </span>
+        <div className="space-y-1.5">
+          <p className="text-base font-semibold tracking-tight">No incident in view</p>
+          <p className="text-muted-foreground max-w-sm text-sm">
+            Pick a scenario and replay it to see the SLI, burn ladder, blast radius, attribution and plan.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function App() {
   const qc = useQueryClient();
@@ -37,7 +184,10 @@ export default function App() {
   const [reading, setReading] = useState<Reading>("corrected");
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<{ assessment: Assessment; incidentId: string | null } | null>(null);
-  const [page, setPage] = useState<"incidents" | "advanced" | "slo" | "platform">("incidents");
+  const [page, setPage] = useState<Page>("incidents");
+  const [section, setSection] = useState<Section>("attribution");
+  const { theme, toggle: toggleTheme } = useTheme();
+  const [collapsed, setCollapsed] = usePersistentFlag("cb-sidebar-collapsed", false);
 
   const ready = useQuery({ queryKey: ["ready"], queryFn: api.ready, refetchInterval: 5000, retry: false });
   const scenarios = useQuery({ queryKey: ["scenarios", reading], queryFn: () => api.scenarios(reading) });
@@ -57,6 +207,7 @@ export default function App() {
     mutationFn: (id: string) => api.replay(id, reading),
     onSuccess: (r) => {
       setView({ assessment: r.incident?.assessment ?? r.assessment, incidentId: r.incident?.id ?? null });
+      setSection("attribution");
       void qc.invalidateQueries({ queryKey: ["incidents"] });
       if (r.incident) void qc.invalidateQueries({ queryKey: ["history", r.incident.id] });
     },
@@ -67,6 +218,7 @@ export default function App() {
       setSelected(i.scenarioId);
       setReading(i.reading);
       setView({ assessment: i.assessment, incidentId: i.id });
+      setSection("attribution");
     },
   });
 
@@ -79,142 +231,280 @@ export default function App() {
     if (top < 0 || top > window.innerHeight / 3) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [view]);
 
+  // Keyboard: 1–4 switch views (ignored while typing or with modifiers).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= NAV.length) setPage(NAV[n - 1]!.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const error = (replay.error ?? openIncident.error ?? kill.error) as ApiFailure | null;
   const a = view?.assessment;
+  const nav = NAV.find((n) => n.id === page)!;
+  const incidentCount = incidents.data?.incidents.length ?? 0;
+  const firing = a?.ladder.tiers.filter((t) => t.fires).length ?? 0;
+  const sli = a?.sli.requests.value.sli ?? null;
+  const tint = SEV_TINT[a?.severity.level ?? ""] ?? "var(--ok)";
+  const statusText = ready.isSuccess ? "API ready · store up" : "API not ready";
+
+  const impact = a && (
+    <div className="space-y-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[22rem_1fr]">
+        <SliCard a={a} />
+        <BlastRadius a={a} />
+      </div>
+      <ExclusionWaterfall a={a} />
+      <BurnLadder a={a} />
+    </div>
+  );
 
   return (
-    <div className="text-foreground min-h-svh">
-      <header className="glass relative z-40 border-b md:sticky md:top-0">
-        <div className="mx-auto flex max-w-[88rem] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <div className="mr-auto flex items-center gap-3">
-            <span className="bg-primary text-primary-foreground grid size-9 place-items-center rounded-xl shadow-[0_4px_14px_-4px_var(--primary)]">
-              <Leaf className="size-5" aria-hidden />
-            </span>
-            <div>
-              <h1 className="text-[15px] leading-tight font-semibold tracking-tight">
-                CHA-BAGAN <span className="text-primary">OPS AI</span>
-              </h1>
-              <p className="text-muted-foreground text-xs">
-                Incident commander for the Kolapata Pay service mesh
-              </p>
-            </div>
-          </div>
-
-          <Tabs value={page} onValueChange={(p) => setPage(p as typeof page)}>
-            <TabsList className="rounded-full">
-              <TabsTrigger value="incidents">Incidents</TabsTrigger>
-              <TabsTrigger value="advanced">Correlate &amp; attribute</TabsTrigger>
-              <TabsTrigger value="slo">SLOs · 72 h</TabsTrigger>
-              <TabsTrigger value="platform">Platform</TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <span
-            className={cn(
-              "inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium",
-              ready.isSuccess ? "bg-card text-ok-ink" : "border-destructive/30 bg-destructive/5 text-bad-ink",
-            )}
-            role="status"
-          >
-            <span
-              className={cn("size-2 shrink-0 rounded-full", ready.isSuccess ? "bg-ok" : "bg-sev-1")}
-              aria-hidden
-            />
-            {ready.isSuccess ? "API ready · store up" : "API not ready"}
-          </span>
-
-          <Select
-            value={role}
-            onValueChange={(v) => {
-              setRole(v as DemoRole);
-              setRoleState(v as DemoRole);
-            }}
-          >
-            <SelectTrigger className="bg-card w-56 rounded-full" aria-label="Acting role">
-              <UserRound className="text-muted-foreground size-4" aria-hidden />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ROLES.map((r) => (
-                <SelectItem key={r.value} value={r.value}>
-                  {r.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Button
-            size="sm"
-            variant={killed ? "outline" : "destructive"}
-            disabled={kill.isPending || !controls.isSuccess}
-            onClick={() => kill.mutate(!killed)}
-            title={
-              killed
-                ? `On since ${controls.data?.changedAt ?? ""} (${controls.data?.changedBy?.id ?? ""}): every incident is at L0`
-                : "Drop every incident to L0; running agents stop within one step"
-            }
-            className={cn(
-              "h-8 rounded-full px-3.5 font-semibold",
-              !killed && "bg-sev-1 hover:bg-sev-1/90 text-white shadow-[0_2px_10px_-3px_var(--sev-1)]",
-              killed && "border-sev-1/40 text-bad-ink animate-alarm",
-            )}
-          >
-            <OctagonX aria-hidden /> {killed ? "Resume agent" : "Kill switch"}
-          </Button>
-        </div>
-        {killed && (
-          <div className="bg-sev-1 animate-fade text-white" role="status">
-            <div className="mx-auto flex max-w-[88rem] items-center gap-2 px-4 py-1.5 text-xs font-medium sm:px-6">
-              <ShieldAlert className="size-4 shrink-0" aria-hidden />
-              Kill switch is ON — every incident is held at L0 and agents stop within one step
-              {controls.data?.changedBy?.id && (
-                <span className="opacity-80">
-                  {" "}
-                  · {controls.data.changedBy.id} at{" "}
-                  {controls.data.changedAt ? bst(controls.data.changedAt) : ""}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </header>
-      <PlatformBanner />
-
-      {page === "advanced" && (
-        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
-          <AdvancedView />
-        </main>
-      )}
-      {page === "platform" && (
-        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
-          <PlatformView />
-        </main>
-      )}
-      {page === "slo" && (
-        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
-          <SloObserve />
-        </main>
-      )}
-      <main
+    <div className="text-foreground flex min-h-svh">
+      {/* ── Sidebar ─────────────────────────────────────────────────────────────────────────── */}
+      <aside
         className={cn(
-          "mx-auto grid max-w-[88rem] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[19rem_1fr]",
-          page !== "incidents" && "hidden",
+          "bg-sidebar sticky top-0 hidden h-svh shrink-0 flex-col border-r transition-[width] duration-300 ease-(--ease-out-soft) lg:flex",
+          collapsed ? "w-[4.25rem]" : "w-60",
         )}
+        aria-label="Primary"
       >
-        <aside className="scroll-thin space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100svh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1 lg:pb-2">
-          <Card className="animate-rise">
-            <CardHeader>
-              <CardTitle>Scenarios</CardTitle>
-              <CardDescription>Replay simulated fixtures through Observe</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        <div className={cn("flex h-16 items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
+          <span className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg">
+            <Leaf className="size-[18px]" aria-hidden />
+          </span>
+          {!collapsed && (
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-[13px] font-semibold tracking-tight">Cha-Bagan Ops AI</div>
+              <div className="text-muted-foreground truncate text-[11px]">Incident command</div>
+            </div>
+          )}
+        </div>
+
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
+          {NAV.map((n, i) => {
+            const active = page === n.id;
+            const item = (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => setPage(n.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-150",
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground",
+                  collapsed && "justify-center px-0",
+                )}
+              >
+                <n.Icon className={cn("size-4 shrink-0", active && "text-primary")} aria-hidden />
+                {!collapsed && <span className="truncate">{n.label}</span>}
+                {!collapsed && n.id === "incidents" && incidentCount > 0 && (
+                  <span className="text-muted-foreground ml-auto font-mono text-[11px] tabular-nums">
+                    {incidentCount}
+                  </span>
+                )}
+                {collapsed && n.id === "incidents" && incidentCount > 0 && (
+                  <span className="bg-primary absolute top-2 right-2.5 size-1.5 rounded-full" aria-hidden />
+                )}
+              </button>
+            );
+            return collapsed ? (
+              <Tooltip key={n.id}>
+                <TooltipTrigger asChild>{item}</TooltipTrigger>
+                <TooltipContent side="right">
+                  {n.label} <span className="opacity-60">· {i + 1}</span>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              item
+            );
+          })}
+        </nav>
+
+        <div className="space-y-0.5 px-3 py-3">
+          {!collapsed && (
+            <p className="text-muted-foreground px-2.5 pb-2 text-[11px]">Simulated fixtures · times in BST</p>
+          )}
+          <SidebarAction
+            collapsed={collapsed}
+            label={theme === "dark" ? "Light theme" : "Dark theme"}
+            onClick={toggleTheme}
+            Icon={theme === "dark" ? Sun : Moon}
+          />
+          <SidebarAction
+            collapsed={collapsed}
+            label={collapsed ? "Expand sidebar" : "Collapse"}
+            onClick={() => setCollapsed(!collapsed)}
+            Icon={collapsed ? ChevronsRight : ChevronsLeft}
+          />
+        </div>
+      </aside>
+
+      {/* ── Main column ─────────────────────────────────────────────────────────────────────── */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="glass relative z-40 border-b md:sticky md:top-0">
+          <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
+            <div className="mr-auto flex w-full min-w-0 items-center gap-3 sm:w-auto">
+              <span className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg lg:hidden">
+                <Leaf className="size-[18px]" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-[15px] leading-tight font-semibold tracking-tight">
+                  {nav.label}
+                </h1>
+                <p className="text-muted-foreground hidden truncate text-xs md:block">{nav.blurb}</p>
+              </div>
+            </div>
+
+            <span
+              role="status"
+              title={statusText}
+              className={cn(
+                "inline-flex h-8 items-center gap-2 px-1 text-xs font-medium",
+                ready.isSuccess ? "text-muted-foreground" : "text-bad-ink",
+              )}
+            >
+              <span className="relative flex size-2" aria-hidden>
+                {ready.isSuccess && <span className="bg-ok animate-beacon absolute inset-0 rounded-full" />}
+                <span
+                  className={cn("relative size-2 rounded-full", ready.isSuccess ? "bg-ok" : "bg-sev-1")}
+                />
+              </span>
+              <span className="hidden sm:inline">{statusText}</span>
+              <span className="sr-only sm:hidden">{statusText}</span>
+            </span>
+
+            <Select
+              value={role}
+              onValueChange={(v) => {
+                setRole(v as DemoRole);
+                setRoleState(v as DemoRole);
+              }}
+            >
+              <SelectTrigger
+                className="bg-card min-w-0 flex-1 rounded-lg sm:w-48 sm:flex-none"
+                aria-label="Acting role"
+              >
+                <UserRound className="text-muted-foreground size-4" aria-hidden />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROLES.map((r) => (
+                  <SelectItem key={r.value} value={r.value}>
+                    {r.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              size="icon"
+              variant="outline"
+              className="rounded-lg lg:hidden"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            >
+              {theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={kill.isPending || !controls.isSuccess}
+              onClick={() => kill.mutate(!killed)}
+              title={
+                killed
+                  ? `On since ${controls.data?.changedAt ?? ""} (${controls.data?.changedBy?.id ?? ""}): every incident is at L0`
+                  : "Drop every incident to L0; running agents stop within one step"
+              }
+              className={cn(
+                "h-8 rounded-lg px-3 font-semibold",
+                !killed &&
+                  "border-sev-1/35 text-bad-ink hover:border-sev-1 hover:bg-sev-1 bg-transparent hover:text-white",
+                killed && "border-sev-1 bg-sev-1 hover:bg-sev-1/90 animate-alarm text-white hover:text-white",
+              )}
+            >
+              <OctagonX aria-hidden /> {killed ? "Resume agent" : "Kill switch"}
+            </Button>
+          </div>
+
+          {/* Narrow screens: the sidebar folds into a scrollable segment row. */}
+          <nav
+            className="scroll-thin flex gap-1 overflow-x-auto px-4 pb-3 sm:px-8 lg:hidden"
+            aria-label="Views"
+          >
+            {NAV.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => setPage(n.id)}
+                aria-current={page === n.id ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors",
+                  page === n.id ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60",
+                )}
+              >
+                <n.Icon className={cn("size-3.5", page === n.id && "text-primary")} aria-hidden />
+                {n.label}
+              </button>
+            ))}
+          </nav>
+
+          {killed && (
+            <div className="bg-sev-1 animate-fade text-white" role="status">
+              <div className="flex items-center gap-2 px-4 py-1.5 text-xs font-medium sm:px-8">
+                <ShieldAlert className="size-4 shrink-0" aria-hidden />
+                Kill switch is ON — every incident is held at L0 and agents stop within one step
+                {controls.data?.changedBy?.id && (
+                  <span className="opacity-80">
+                    {" "}
+                    · {controls.data.changedBy.id} at{" "}
+                    {controls.data.changedAt ? bst(controls.data.changedAt) : ""}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </header>
+        <PlatformBanner />
+
+        {page !== "incidents" && (
+          <main key={page} className="animate-fade mx-auto w-full max-w-[96rem] px-4 py-8 sm:px-8">
+            {page === "advanced" && <AdvancedView />}
+            {page === "platform" && <PlatformView />}
+            {page === "slo" && <SloObserve />}
+          </main>
+        )}
+
+        <main
+          className={cn(
+            "mx-auto grid w-full max-w-[96rem] gap-8 px-4 py-8 sm:px-8 lg:grid-cols-[19rem_1fr]",
+            page !== "incidents" && "hidden",
+          )}
+        >
+          <aside className="scroll-thin space-y-8 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1 lg:pb-2">
+            {/* Scenario launcher */}
+            <section className="animate-rise space-y-3" aria-labelledby="scn-h">
+              <div className="flex items-baseline justify-between px-1">
+                <h2 id="scn-h" className="eyebrow">
+                  Scenarios
+                </h2>
+                <span className="text-muted-foreground text-[11px]">replay through Observe</span>
+              </div>
               <Tabs value={reading} onValueChange={(v) => setReading(v as Reading)}>
                 <TabsList className="relative w-full">
                   {/* One pill slides between the two readings on a soft spring. */}
                   <span
                     aria-hidden
                     className={cn(
-                      "bg-background absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-md shadow-sm",
+                      "bg-elevated absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-md shadow-[0_1px_2px_oklch(0_0_0/0.15)] ring-1 ring-border",
                       "transition-transform duration-500 ease-(--ease-spring)",
                       reading === "part1" && "translate-x-full",
                     )}
@@ -227,7 +517,7 @@ export default function App() {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="scroll-thin -mx-1 space-y-0.5 px-1 py-1 lg:max-h-[17.5rem] lg:overflow-y-auto">
+              <div className="scroll-thin -mx-1 space-y-px px-1 lg:max-h-[17rem] lg:overflow-y-auto">
                 {scenarios.isLoading && <Skeleton className="h-40 w-full" />}
                 {scenarios.data?.scenarios.map((s) => (
                   <button
@@ -235,157 +525,255 @@ export default function App() {
                     type="button"
                     onClick={() => setSelected(s.id)}
                     aria-pressed={selected === s.id}
+                    title={s.title}
                     className={cn(
-                      "group/scn flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] transition-[background-color,color,transform] duration-200 ease-(--ease-out-soft) active:scale-[0.98] active:duration-75",
-                      "hover:bg-accent",
-                      selected === s.id && "bg-primary/[0.08] text-foreground font-medium",
+                      "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-[7px] text-left text-[13px] transition-colors duration-150",
+                      selected === s.id
+                        ? "bg-muted text-foreground font-medium"
+                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                     )}
                   >
                     <span
                       className={cn(
-                        "grid size-6 shrink-0 place-items-center rounded-md text-xs font-semibold transition-colors duration-200",
+                        "grid size-5 shrink-0 place-items-center rounded font-mono text-[10.5px] font-semibold transition-colors",
                         selected === s.id
                           ? "bg-primary text-primary-foreground"
-                          : "bg-secondary text-secondary-foreground group-hover/scn:bg-card",
+                          : "bg-secondary text-secondary-foreground ring-1 ring-border",
                       )}
                     >
                       {s.id}
                     </span>
-                    <span className="line-clamp-2">{s.title}</span>
+                    <span className="line-clamp-1">{s.title}</span>
                   </button>
                 ))}
               </div>
               <Button
-                className="h-9 w-full rounded-xl"
+                className="h-9 w-full rounded-lg"
                 disabled={!selected || replay.isPending}
                 onClick={() => selected && replay.mutate(selected)}
               >
                 <Play aria-hidden className={cn(replay.isPending && "animate-pulse")} />{" "}
                 {replay.isPending ? "Replaying…" : `Replay ${selected ?? ""}`}
               </Button>
-            </CardContent>
-          </Card>
+            </section>
 
-          <Card className="animate-rise [animation-delay:60ms]">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                Incidents
-                {!!incidents.data?.incidents.length && (
-                  <span className="bg-secondary text-secondary-foreground rounded-full px-2 py-0.5 text-[11px] tabular-nums">
-                    {incidents.data.incidents.length}
+            {/* Incident queue */}
+            <section className="animate-rise space-y-3 [animation-delay:60ms]" aria-labelledby="inc-h">
+              <div className="flex items-baseline justify-between px-1">
+                <h2 id="inc-h" className="eyebrow flex items-center gap-1.5">
+                  <Activity className="size-3" aria-hidden /> Incidents
+                </h2>
+                {!!incidentCount && (
+                  <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                    {incidentCount}
                   </span>
                 )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {incidents.data?.incidents.length === 0 && (
-                <p className="text-muted-foreground text-sm">No incidents yet. Replay a scenario.</p>
-              )}
-              {incidents.data?.incidents.map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  onClick={() => openIncident.mutate(i.id)}
-                  aria-pressed={view?.incidentId === i.id}
-                  className={cn(
-                    "bg-card w-full cursor-pointer space-y-1.5 rounded-xl border px-3 py-2.5 text-left text-xs transition-[border-color,box-shadow,background-color,transform] duration-200 ease-(--ease-out-soft) active:scale-[0.985] active:duration-75",
-                    "hover:shadow-soft hover:border-foreground/20",
-                    view?.incidentId === i.id && "border-primary/60 ring-primary/15 shadow-soft ring-4",
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    <SeverityBadge level={i.severity} />
-                    <code className="text-muted-foreground truncate">{i.id}</code>
-                    <span className="bg-secondary text-secondary-foreground ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase">
-                      {i.status.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                  <p className="text-muted-foreground line-clamp-2">{i.summary}</p>
-                </button>
-              ))}
-            </CardContent>
-          </Card>
-        </aside>
-
-        <section ref={detailRef} className="min-w-0 scroll-mt-24 space-y-6">
-          {error && (
-            <Alert variant="destructive">
-              <AlertTitle>{error.body?.error ?? "error"}</AlertTitle>
-              <AlertDescription>{error.message}</AlertDescription>
-            </Alert>
-          )}
-          {!a && (
-            <Card className="animate-rise">
-              <CardContent className="flex flex-col items-center gap-3 py-20 text-center">
-                <span className="bg-accent text-primary grid size-12 place-items-center rounded-2xl">
-                  <Inbox className="size-6" aria-hidden />
-                </span>
-                <p className="text-base font-semibold tracking-tight">No incident in view</p>
-                <p className="text-muted-foreground max-w-sm text-sm">
-                  Pick a scenario and replay it to see the SLI, burn ladder, blast radius, attribution and
-                  plan.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {a && (
-            <div key={`${a.scenarioId}:${view?.incidentId ?? ""}`} className="stagger space-y-6">
-              <Card
-                className={cn(
-                  "relative before:absolute before:inset-y-0 before:left-0 before:w-1",
-                  SEV_EDGE[a.severity.level ?? ""] ?? "before:bg-ok",
+              </div>
+              <div className="space-y-1">
+                {incidents.data?.incidents.length === 0 && (
+                  <p className="text-muted-foreground px-1 text-sm">No incidents yet. Replay a scenario.</p>
                 )}
-              >
-                <CardHeader>
-                  <CardTitle className="flex flex-wrap items-center gap-3 text-xl">
-                    Scenario {a.scenarioId}
-                    <SeverityBadge level={a.severity.level} size="lg" />
-                    {view?.incidentId && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="ml-auto"
-                        onClick={() =>
-                          api.recompute(view.incidentId!).then((i) => {
-                            setView({ assessment: i.assessment, incidentId: i.id });
-                            void qc.invalidateQueries({ queryKey: ["history", i.id] });
-                            void qc.invalidateQueries({ queryKey: ["incidents"] });
-                          })
-                        }
-                      >
-                        <RefreshCw aria-hidden /> Recompute with current config
-                      </Button>
+                {incidents.data?.incidents.map((i) => (
+                  <button
+                    key={i.id}
+                    type="button"
+                    onClick={() => openIncident.mutate(i.id)}
+                    aria-pressed={view?.incidentId === i.id}
+                    className={cn(
+                      "relative w-full cursor-pointer rounded-lg py-2.5 pr-2.5 pl-4 text-left text-xs transition-colors duration-150",
+                      view?.incidentId === i.id ? "bg-muted" : "hover:bg-muted/60",
                     )}
-                  </CardTitle>
-                  <CardDescription>
-                    Why this severity (measured impact and burn, never log volume):
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-1.5 text-sm">
-                    {a.severity.reasons.map((r) => (
-                      <li key={r} className="flex gap-2">
-                        <span className="bg-foreground/40 mt-2 size-1.5 shrink-0 rounded-full" aria-hidden />
-                        <span>{r}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-              {view?.incidentId && <IncidentWorkflow key={view.incidentId} incidentId={view.incidentId} />}
-              <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
-                <SliCard a={a} />
-                <ExclusionWaterfall a={a} />
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute top-3 bottom-3 left-1.5 w-[3px] rounded-full",
+                        SEV_RAIL[i.severity ?? ""] ?? "bg-ok",
+                      )}
+                    />
+                    <div className="flex items-center gap-2">
+                      <SeverityBadge level={i.severity} />
+                      <code className="text-muted-foreground truncate text-[11px]">{i.id}</code>
+                      <span className="text-muted-foreground ml-auto shrink-0 text-[10px] font-medium tracking-[0.05em] uppercase">
+                        {i.status.replace(/_/g, " ")}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground mt-1 line-clamp-1" title={i.summary}>
+                      {i.summary}
+                    </p>
+                  </button>
+                ))}
               </div>
-              <BurnLadder a={a} />
-              <div className="grid gap-6 xl:grid-cols-2">
-                <BlastRadius a={a} />
-                {view?.incidentId && <HistoryTimeline incidentId={view.incidentId} />}
+            </section>
+          </aside>
+
+          <section ref={detailRef} className="min-w-0 scroll-mt-28 space-y-6">
+            {error && (
+              <Alert variant="destructive">
+                <AlertTitle>{error.body?.error ?? "error"}</AlertTitle>
+                <AlertDescription>{error.message}</AlertDescription>
+              </Alert>
+            )}
+            {!a && <EmptyIncident />}
+            {a && (
+              <div key={`${a.scenarioId}:${view?.incidentId ?? ""}`} className="stagger space-y-6">
+                {/* Incident header */}
+                <Card className="relative gap-0 overflow-hidden py-0" style={{ ["--tint" as string]: tint }}>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 [background:radial-gradient(36rem_12rem_at_0%_0%,color-mix(in_oklch,var(--tint)_10%,transparent),transparent_70%)]"
+                  />
+                  <div className="relative px-6 pt-6">
+                    <div className="flex flex-wrap items-start gap-3">
+                      <div className="min-w-0 space-y-2">
+                        <h2 className="flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-[-0.02em]">
+                          Scenario {a.scenarioId}
+                          <SeverityBadge level={a.severity.level} size="lg" />
+                        </h2>
+                        <p className="text-muted-foreground text-xs">
+                          {a.sli.measuredAt}
+                          {view?.incidentId && (
+                            <>
+                              {" · "}
+                              <code>{view.incidentId}</code>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {view?.incidentId && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-muted-foreground ml-auto h-8 rounded-lg"
+                          onClick={() =>
+                            api.recompute(view.incidentId!).then((i) => {
+                              setView({ assessment: i.assessment, incidentId: i.id });
+                              void qc.invalidateQueries({ queryKey: ["history", i.id] });
+                              void qc.invalidateQueries({ queryKey: ["incidents"] });
+                            })
+                          }
+                        >
+                          <RefreshCw aria-hidden /> Recompute with current config
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="mt-6 grid grid-cols-2 border-t xl:grid-cols-4 [&>*+*]:border-l max-xl:[&>*:nth-child(3)]:border-l-0 max-xl:[&>*:nth-child(n+3)]:border-t">
+                      <Metric
+                        label="User-visible SLI"
+                        tone={sli !== null && sli >= a.objective ? "ok" : "bad"}
+                        hint={`objective ${pct(a.objective, 1)}`}
+                      >
+                        <CountUp value={sli} format={(n) => pct(n, 3)} duration={900} />
+                      </Metric>
+                      <Metric
+                        label="Single-window burn"
+                        tone={a.ladder.singleWindow.burnRate >= 1 ? "warn" : undefined}
+                        hint={`budget ${(a.ladder.errorBudget * 100).toFixed(2)}%`}
+                      >
+                        <CountUp
+                          value={a.ladder.singleWindow.burnRate}
+                          format={plain(a.ladder.singleWindow.burnRate)}
+                        />
+                        ×
+                      </Metric>
+                      <Metric
+                        label="Tiers firing"
+                        tone={firing > 0 ? "bad" : undefined}
+                        hint="both windows must exceed"
+                      >
+                        {firing}
+                        <span className="text-muted-foreground text-lg font-normal">
+                          {" "}
+                          / {a.ladder.tiers.length}
+                        </span>
+                      </Metric>
+                      <Metric
+                        label="User-visible impact"
+                        hint={`${count(a.blastRadius.userVisible.count)} / ${count(a.blastRadius.userVisible.total)} requests`}
+                      >
+                        <CountUp value={a.blastRadius.userVisible.rate} format={pct} />
+                      </Metric>
+                    </div>
+                  </div>
+                  <div className="relative border-t px-6 py-4">
+                    <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
+                      <span className="eyebrow">Severity basis</span>
+                      <span className="text-muted-foreground text-[11px]">
+                        measured impact and burn, never log volume
+                      </span>
+                    </div>
+                    <ul className="space-y-1 text-[13px]">
+                      {a.severity.reasons.map((r) => (
+                        <li key={r} className="flex gap-2.5">
+                          <span
+                            className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--tint)]"
+                            aria-hidden
+                          />
+                          <span>{r}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Card>
+
+                {view?.incidentId ? (
+                  <>
+                    <IncidentWorkflow
+                      key={view.incidentId}
+                      incidentId={view.incidentId}
+                      pane={section === "attribution" || section === "response" ? section : null}
+                      onPlanned={() => setSection("response")}
+                      tabs={<SectionTabs value={section} onChange={setSection} />}
+                    />
+                    <div className={section === "impact" ? "" : "hidden"}>{impact}</div>
+                    <div className={section === "timeline" ? "" : "hidden"}>
+                      <HistoryTimeline incidentId={view.incidentId} />
+                    </div>
+                  </>
+                ) : (
+                  impact
+                )}
               </div>
-            </div>
-          )}
-        </section>
-      </main>
+            )}
+          </section>
+        </main>
+      </div>
     </div>
+  );
+}
+
+function SidebarAction({
+  collapsed,
+  label,
+  onClick,
+  Icon,
+}: {
+  collapsed: boolean;
+  label: string;
+  onClick: () => void;
+  Icon: typeof Siren;
+}) {
+  const btn = (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className={cn(
+        "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors",
+        collapsed && "justify-center px-0",
+      )}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {!collapsed && label}
+    </button>
+  );
+  return collapsed ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{btn}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  ) : (
+    btn
   );
 }
