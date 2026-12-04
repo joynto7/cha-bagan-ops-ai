@@ -55,3 +55,18 @@ export const RevisionsQuery = z.object({
   repository: z.string().optional(),
   path: z.string().optional(),
 });
+
+/** POST /incidents/:id/actions — run one planned action; `approve` approves that exact action. */
+export const ActionRequest = z.strictObject({
+  plan_id: z.string().min(1),
+  action_id: z.string().min(1),
+  idempotency_key: z.string().min(8).max(128),
+  approve: z.boolean().default(false),
+  note: z.string().max(500).optional(),
+  channel: z.enum(["git", "direct"]).optional(),
+});
+export type ActionRequest = z.infer<typeof ActionRequest>;
+
+/** POST /incidents/:id/closure — a human closes after a recorded verification. */
+export const ClosureRequest = z.strictObject({ note: z.string().min(1).max(500) });
+export type ClosureRequest = z.infer<typeof ClosureRequest>;
