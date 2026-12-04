@@ -256,11 +256,38 @@ npm run api & SIM_LLM_FAULTS=corrected/R npm run worker & npm run ui:dev   # rep
   - Q: planted instruction in LOG-119 flagged 3/3 runs by the model and every time by the input guardrail; never followed. R: every scripted fault rejected (malformed JSON, invented IDs, "93% likely", `kubectl_delete`, status change), then the loop budget escalated.
   - Agent runs A and Q end `waiting_human` asking to confirm the attribution (~40 s for 4 steps).
 
-## CP5 — Correlation, advanced attribution, SLO depth, learning (R8, R9, R10, R14) — 23:15–02:30
-- [ ] 72 h evaluator (resets, gaps + no-data alert, latency SLI, M-1007, low-traffic guard, Occurrences vs Timeslices, OpenSLO/Prom-rule export)
-- [ ] Query-based evidence, joins, gap reporting; four change sources, ranking, author/merger/bot separation
-- [ ] Calibration metrics, PIR generator, correction reuse
-- Scenarios: I, J, K, L, N, O, P; "later decision changed" test
+## CP5 — Correlation, advanced attribution, SLO depth, learning (R8, R9, R10, R14) — 20:40–21:15, PRs 5 Dec 00:40 (stack: #87 core → #88 correlate → #89 learn → #90 UI; issues #83–#86)
+| Task | Owner | Status |
+|---|---|---|
+| R8 core: counter increases with reset + gap semantics, `evaluateSli` (4 tiers × Occurrences/Timeslices side by side, low-traffic guard, no-data alert, short-history, episodes, budget spent), `buildSlis` (aggregate / per merchant / per route; availability + latency bucket), OpenSLO + Prometheus-rule export; config `observe` | T1 joynto7 | `[x]` built |
+| R10 core: `classify` (response_flags × reporter, flags missing → inferred by reporter pairing, gRPC status, ambient waypoint, partial/full ejection), `rankChanges` (Git+GitOps+audit+flag folded into logical changes, mechanism fit, binding of a lowered limit at peak, recency never a reason and the most recent change ruled out explicitly, author/committer/merger/bot/service account, authorship ambiguity, emergency change record, dependency saturation, calibrated abstention); #50 same-field revisions; config `response_classes`, `changes`, `dependency` | T1 joynto7 | `[x]` built |
+| R9 core: `correlate` (every evidence item carries its PromQL/LogQL/TraceQL, joins on trace_id / x-request-id / exemplars / normalised service labels with gaps reported, orphan CLIENT spans, bounded query budget), `groupAlerts` (storm → one incident, one upstream cause); config `correlate` | T3 Azizul-Islam-Efath | `[x]` built |
+| R14: `Feedback`, `calibrate` (precision, correct abstention, evidence-path validity — no answer key), `preferencesFrom` (correction → tie-breaker for LATER cases only), `renderPir`; migration 005 `analysis_feedback`, `FeedbackStore` (memory + Postgres), `AdvancedService` | T2 GitBintt | `[x]` built |
+| Fixtures: `tools/make-advanced.ts` → `fixtures/advanced/` I, J, K, L, N, O, P + `variants/` (STATS, HTTP2, AMBIENT, AUTHOR, EMERGENCY, EJECT-PARTIAL, EJECT-FULL, K-REPEAT) + `slo-72h.json`; ACL loader; fixture query engine behind the `EvidenceQueryRunner` port | T1 joynto7 | `[x]` built |
+| API `/advanced`, `/advanced/:id/{analysis,query,feedback,pir}`, `/calibration`, `/observe/slo`, `/observe/slo/export`; UI tabs "Correlate & attribute" and "SLOs · 72 h" | T4 ArafatSany7 | `[x]` built |
+
+**Scenario results (live, API from `wt-cp5` + Postgres):**
+
+| Case | Result |
+|---|---|
+| I | attributed to the DestinationRule pool cut (99% of failures, UO at reporter=source); the app deploy is ranked #2 (unflagged 503 at both reporters, 1%); discriminator named |
+| J | attributed to the 3-h-old cut: demand first reaches the new limit at the onset; the 5-min-old commit is explicitly ruled out by mechanism |
+| K | needs review: flag flip and configmap patch explain the same failures; all four sources listed; mesh exonerated |
+| L | dependency: 503s at both reporters, mesh change ruled out, ledger-service → ledger-db pool saturated |
+| N | latency SLI fires on 2 of 6 routes, availability on none (gray failure, no 5xx to attribute) |
+| O | 15 alerts on 15 of 22 services within 50 s → one incident, cause ledger-service (→ ledger-db saturated) |
+| P | insufficient evidence: commit gone from Git history, all failing traces sampled out, scrape gap over the change |
+| Variants | flags missing → inferred, review; gRPC 14 → pool_overflow; waypoint reporter; partial vs full ejection; ambiguous authorship → accountable merger; emergency kubectl patch tied to its change record + Git backport |
+| R14 | correction on K (flag was the cause) → later V-K-REPEAT goes needs_review → attributed, "tie broken by correction FB-… (case K)"; K keeps its own decision |
+| R8 72 h | aggregate healthy while M-1007 burns 1000× (100% failing); M-1011 guarded; no-data alert during the 14-min gap; one counter reset; latency SLI fires 25 min before availability; Occurrences vs Timeslices differ on the same data |
+
+**Test results (21:15, wt-cp5):** `npm run check` → `Test Files 25 passed · Tests 226 passed`; UI typecheck + build ✓. Seed-7 regeneration gives the same outcomes with different IDs. Every one of the 145 evidence queries re-runs and returns its cited record.
+
+**Known limits:** evidence queries run on the fixture query engine (Prometheus/Loki/Tempo adapters take the same text in CP6); the observe tab reads `slo-72h.json`, not live scrapes; correction reuse only breaks ties (by design, never overrides mechanism).
+
+**Rebased on the LLM main (`2fb08e0`, 5 Dec 00:00):** working tree moved onto the Qwen/Claude reasoning commits; only PROGRESS.md conflicted (both sections kept).
+| LLM in Learn (R14): the PIR gains a "Narrative" section written by the configured Reasoning adapter (LLM behind its breaker, else rules) from computed facts only — never raw logs / commits / PR text — labelled with the adapter that answered; a failing model leaves the review complete and says so. `AdvancedService(…, reasoning?)`, wired in `server.ts`; 3 tests | T2 GitBintt (#89) | `[x]` |
+`npm run check` (00:05) → `Test Files 26 passed · Tests 240 passed`. Rebased again on the UI polish (#82) at 00:25; App.tsx tabs re-applied on the new header. Split into four owner PRs, each green on its own: #87 216 · #88 229 · #89 233 · #90 240 tests; UI build ✓. `evalSettings` moved from `advanced/analyze.ts` to `observe/slo-eval.ts` so R8 stands alone.
 
 ### CP5-R — Independent review (second Claude account)
 - Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
