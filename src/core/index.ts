@@ -17,3 +17,6 @@ export * from "./verify/verify.js";
 export * from "./agent/guardrails.js";
 export * from "./model/advanced.js";
 export * from "./observe/counters.js";
+export * from "./observe/slo-eval.js";
+export * from "./observe/export.js";
+export * from "./observe/sli-inputs.js";
