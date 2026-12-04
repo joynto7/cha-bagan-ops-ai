@@ -108,7 +108,9 @@ export function evaluateLadder(input: LadderInput): LadderReport {
     .map((t): TierDecision => {
       const long = windowBurn(t.longWindowSeconds, rate, input.observedSeconds, budget, input.assumption);
       const short = windowBurn(t.shortWindowSeconds, rate, input.observedSeconds, budget, input.assumption);
-      const fires = long.burnRate >= t.burnRate && short.burnRate >= t.burnRate;
+      // Compare the exact burn, not the 2-place display value (14.396x must not count as 14.4x).
+      const meets = (w: WindowBurn) => w.errorRate / budget >= t.burnRate - 1e-9;
+      const fires = meets(long) && meets(short);
       const reach = (w: number) =>
         secondsToReach(w, rate, input.observedSeconds, t.burnRate, budget, input.assumption);
       const l = reach(t.longWindowSeconds);
