@@ -1,0 +1,180 @@
+{
+  "drill": "pipeline-faults",
+  "started": "2026-12-04T16:26:00.245Z",
+  "finished": "2026-12-04T16:28:44.882Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:26:00.246Z",
+      "event": "inject: none"
+    },
+    {
+      "at": "2026-12-04T16:26:41.284Z",
+      "event": "findings after none",
+      "data": [
+        {
+          "kind": "broken_traceparent",
+          "detected": false,
+          "detail": "0/50 downstream SERVER spans (0.0%) start a new trace instead of continuing the caller's; limit 5.0%"
+        },
+        {
+          "kind": "split_tail_sampler",
+          "detected": false,
+          "detail": "0/25 traces (0.0%) are missing spans their own spans reference; limit 5.0%"
+        },
+        {
+          "kind": "dropped_exemplars",
+          "detected": false,
+          "detail": "39 exemplars with a trace id for 55 error samples (coverage 70.9%); minimum 50.0%"
+        },
+        {
+          "kind": "collection_gap",
+          "detected": false,
+          "detail": "no gap longer than 15s in 13 samples"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T16:26:41.284Z",
+      "event": "emitter run",
+      "data": {
+        "runId": "6cb4fa9e",
+        "requests": 250,
+        "entryRequests": 250,
+        "spans": 1250,
+        "logs": 141,
+        "metricBatches": 6,
+        "failures": 0
+      }
+    },
+    {
+      "at": "2026-12-04T16:26:41.284Z",
+      "event": "inject: broken-traceparent"
+    },
+    {
+      "at": "2026-12-04T16:27:22.619Z",
+      "event": "findings after broken-traceparent",
+      "data": [
+        {
+          "kind": "broken_traceparent",
+          "detected": true,
+          "detail": "11/22 downstream SERVER spans (50.0%) start a new trace instead of continuing the caller's; limit 5.0% — traceparent is being lost between services; caller/callee joins by trace_id are unreliable"
+        },
+        {
+          "kind": "split_tail_sampler",
+          "detected": false,
+          "detail": "0/25 traces (0.0%) are missing spans their own spans reference; limit 5.0%"
+        },
+        {
+          "kind": "dropped_exemplars",
+          "detected": false,
+          "detail": "30 exemplars with a trace id for 48 error samples (coverage 62.5%); minimum 50.0%"
+        },
+        {
+          "kind": "collection_gap",
+          "detected": false,
+          "detail": "no gap longer than 15s in 13 samples"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T16:27:22.619Z",
+      "event": "emitter run",
+      "data": {
+        "runId": "7724e973",
+        "requests": 250,
+        "entryRequests": 250,
+        "spans": 1250,
+        "logs": 119,
+        "metricBatches": 6,
+        "failures": 0
+      }
+    },
+    {
+      "at": "2026-12-04T16:27:22.619Z",
+      "event": "inject: split-sampler"
+    },
+    {
+      "at": "2026-12-04T16:28:03.820Z",
+      "event": "findings after split-sampler",
+      "data": [
+        {
+          "kind": "broken_traceparent",
+          "detected": false,
+          "detail": "0/40 downstream SERVER spans (0.0%) start a new trace instead of continuing the caller's; limit 5.0%"
+        },
+        {
+          "kind": "split_tail_sampler",
+          "detected": true,
+          "detail": "6/25 traces (24.0%) are missing spans their own spans reference; limit 5.0% — tail-sampling decisions are being made on split traces (more than one sampler per trace)"
+        },
+        {
+          "kind": "dropped_exemplars",
+          "detected": false,
+          "detail": "41 exemplars with a trace id for 65 error samples (coverage 63.1%); minimum 50.0%"
+        },
+        {
+          "kind": "collection_gap",
+          "detected": false,
+          "detail": "no gap longer than 15s in 13 samples"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T16:28:03.820Z",
+      "event": "emitter run",
+      "data": {
+        "runId": "e6f2d53b",
+        "requests": 250,
+        "entryRequests": 250,
+        "spans": 1250,
+        "logs": 137,
+        "metricBatches": 6,
+        "failures": 0
+      }
+    },
+    {
+      "at": "2026-12-04T16:28:03.820Z",
+      "event": "inject: drop-exemplars"
+    },
+    {
+      "at": "2026-12-04T16:28:44.879Z",
+      "event": "findings after drop-exemplars",
+      "data": [
+        {
+          "kind": "broken_traceparent",
+          "detected": false,
+          "detail": "0/50 downstream SERVER spans (0.0%) start a new trace instead of continuing the caller's; limit 5.0%"
+        },
+        {
+          "kind": "split_tail_sampler",
+          "detected": false,
+          "detail": "0/25 traces (0.0%) are missing spans their own spans reference; limit 5.0%"
+        },
+        {
+          "kind": "dropped_exemplars",
+          "detected": true,
+          "detail": "0 exemplars with a trace id for 60 error samples (coverage 0.0%); minimum 50.0% — exemplars are being dropped; metric→trace joins fall back to time-window matching"
+        },
+        {
+          "kind": "collection_gap",
+          "detected": false,
+          "detail": "no gap longer than 15s in 13 samples"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T16:28:44.879Z",
+      "event": "emitter run",
+      "data": {
+        "runId": "ce19b137",
+        "requests": 250,
+        "entryRequests": 250,
+        "spans": 1250,
+        "logs": 136,
+        "metricBatches": 6,
+        "failures": 0
+      }
+    }
+  ]
+}

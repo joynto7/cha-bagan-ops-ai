@@ -1,0 +1,970 @@
+{
+  "drill": "kill-instance",
+  "started": "2026-12-04T16:40:35.235Z",
+  "finished": "2026-12-04T16:40:46.412Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:40:35.650Z",
+      "event": "mid-incident",
+      "data": {
+        "incident": "INC-B288C182",
+        "action": "ACT-A2283EE3",
+        "idempotencyKey": "drill-kill-1796402435650"
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:35.659Z",
+      "event": "action submitted",
+      "data": {
+        "status": 202,
+        "servedBy": "api-2"
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:38.700Z",
+      "event": "inject: kill -9 api-1",
+      "data": {
+        "pid": "73166"
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:38.720Z",
+      "event": "replayed the same action",
+      "data": {
+        "status": 200,
+        "servedBy": "api-2",
+        "body": {
+          "replayed": true,
+          "action": {
+            "id": "EXE-331CBA5C",
+            "gate": {
+              "code": null,
+              "trail": [
+                {
+                  "link": "applicability",
+                  "detail": "roll_back fits this failure",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "human_recency",
+                  "detail": "rafiq.hasan@kolapata.example committed it 22m, rafiq.hasan@kolapata.example merged it 22m, synced 1290s before evaluation (window 30m); never auto-reverted — a human (platform-engineer) approved acting anyway",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "emergency",
+                  "detail": "commit message marks an emergency change (CHG-2291); it may be a deliberate mitigation — approved by platform-engineer",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "self_heal_ownership",
+                  "detail": "no self-healing controller owns the target",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "idempotency",
+                  "detail": "idempotent, re-apply commit 47177a0 (trafficPolicy.connectionPool.tcp.maxConnections = 20)",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "blast_radius",
+                  "detail": "scope: one field on DestinationRule/ledger-service (infra/mesh/destinationrules/ledger-service.yaml)",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "autonomy",
+                  "detail": "executing at L2: a named human approved",
+                  "verdict": "pass"
+                },
+                {
+                  "link": "approval",
+                  "detail": "approved by platform-engineer",
+                  "verdict": "pass"
+                }
+              ],
+              "detail": "every safety link passed",
+              "allowed": true,
+              "approverRole": null
+            },
+            "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "level": "roll_back",
+            "planId": "PLAN-EDD33CA9",
+            "status": "applied",
+            "target": "DestinationRule/ledger-service",
+            "channel": "git",
+            "outcome": {
+              "after": {
+                "trafficPolicy.connectionPool.tcp.maxConnections": "200"
+              },
+              "steps": [
+                {
+                  "name": "revert_commit",
+                  "detail": "commit 01e3392 reverts trafficPolicy.connectionPool.tcp.maxConnections to 200 on DestinationRule/ledger-service",
+                  "status": "done"
+                },
+                {
+                  "name": "pull_request",
+                  "detail": "pull request opened for 01e3392",
+                  "status": "done"
+                },
+                {
+                  "name": "approval",
+                  "detail": "approved by demo-platform-engineer (platform-engineer)",
+                  "status": "done"
+                },
+                {
+                  "name": "ci",
+                  "detail": "checks passed",
+                  "status": "done"
+                },
+                {
+                  "name": "merge",
+                  "detail": "merged 01e3392",
+                  "status": "done"
+                },
+                {
+                  "name": "sync_confirmed",
+                  "detail": "controller synced: DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200",
+                  "status": "done"
+                }
+              ],
+              "before": {
+                "trafficPolicy.connectionPool.tcp.maxConnections": "20"
+              },
+              "detail": "reverted through Git (01e3392); DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200",
+              "applied": true,
+              "replayed": false,
+              "idempotencyKey": "drill-kill-1796402435650"
+            },
+            "actionId": "ACT-A2283EE3",
+            "approval": {
+              "at": "2026-12-04T16:40:35.654Z",
+              "note": "approved",
+              "actor": {
+                "id": "demo-platform-engineer",
+                "role": "platform-engineer"
+              }
+            },
+            "requestedAt": "2026-12-04T16:40:35.654Z",
+            "requestedBy": {
+              "id": "demo-platform-engineer",
+              "role": "platform-engineer"
+            },
+            "desiredValue": "200",
+            "idempotencyKey": "drill-kill-1796402435650",
+            "idempotencyClass": "idempotent"
+          },
+          "incident": {
+            "id": "INC-B288C182",
+            "scenarioId": "F",
+            "reading": "corrected",
+            "summary": "SEV-1 at gateway-edge: 14.20% user-visible errors (4,260/30,000), burn 142x",
+            "status": "VERIFYING",
+            "severity": "SEV-1",
+            "detectedAt": "2026-12-04T15:18:32.765Z",
+            "assessment": {
+              "sli": {
+                "metrics": {
+                  "raw": {
+                    "sli": 0.858,
+                    "good": 25740,
+                    "total": 30000,
+                    "errors": 4260,
+                    "errorRate": 0.142
+                  },
+                  "path": "metrics",
+                  "notes": [],
+                  "rules": [
+                    {
+                      "ruleId": "active-canary",
+                      "description": "Traffic matched by an active canary route",
+                      "explanation": "removed 0 requests: rollout = canary",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    },
+                    {
+                      "ruleId": "mesh-local-rate-limit",
+                      "description": "Requests rejected by the mesh's local rate limiter before the app saw them",
+                      "explanation": "removed 0 requests: status = 429",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    },
+                    {
+                      "ruleId": "retried-attempt",
+                      "description": "Retried attempts of a request that already counts as failed",
+                      "explanation": "removed 0 requests: attempt = retry",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    }
+                  ],
+                  "value": {
+                    "sli": 0.858,
+                    "good": 25740,
+                    "total": 30000,
+                    "errors": 4260,
+                    "errorRate": 0.142
+                  }
+                },
+                "requests": {
+                  "raw": {
+                    "sli": 0.858,
+                    "good": 25740,
+                    "total": 30000,
+                    "errors": 4260,
+                    "errorRate": 0.142
+                  },
+                  "path": "requests",
+                  "notes": [],
+                  "rules": [
+                    {
+                      "ruleId": "active-canary",
+                      "description": "Traffic matched by an active canary route",
+                      "explanation": "removed 0 requests: is_canary = true",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    },
+                    {
+                      "ruleId": "mesh-local-rate-limit",
+                      "description": "Requests rejected by the mesh's local rate limiter before the app saw them",
+                      "explanation": "removed 0 requests: mesh_rejected = true",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    },
+                    {
+                      "ruleId": "retried-attempt",
+                      "description": "Retried attempts of a request that already counts as failed",
+                      "explanation": "removed 0 requests: attempt_number > 1",
+                      "withoutRule": {
+                        "sli": 0.858,
+                        "good": 25740,
+                        "total": 30000,
+                        "errors": 4260,
+                        "errorRate": 0.142
+                      },
+                      "removedTotal": 0,
+                      "removedErrors": 0
+                    }
+                  ],
+                  "value": {
+                    "sli": 0.858,
+                    "good": 25740,
+                    "total": 30000,
+                    "errors": 4260,
+                    "errorRate": 0.142
+                  }
+                },
+                "measuredAt": "gateway-edge",
+                "pathsAgree": true
+              },
+              "ladder": {
+                "tiers": [
+                  {
+                    "long": {
+                      "burnRate": 11.83,
+                      "coverage": 0.0833,
+                      "errorRate": 0.011833333333333331,
+                      "assumption": "55m before the data assumed clean at the same request rate",
+                      "windowSeconds": 3600
+                    },
+                    "tier": 1,
+                    "fires": false,
+                    "short": {
+                      "burnRate": 142,
+                      "coverage": 1,
+                      "errorRate": 0.142,
+                      "assumption": null,
+                      "windowSeconds": 300
+                    },
+                    "action": "page",
+                    "decision": "tier 1 not firing: 1h 11.83x / 5m 142x vs 14.4x; fires in 66s if sustained",
+                    "threshold": 14.4,
+                    "projectedFireSeconds": 66
+                  },
+                  {
+                    "long": {
+                      "burnRate": 1.97,
+                      "coverage": 0.0139,
+                      "errorRate": 0.001972222222222222,
+                      "assumption": "355m before the data assumed clean at the same request rate",
+                      "windowSeconds": 21600
+                    },
+                    "tier": 2,
+                    "fires": false,
+                    "short": {
+                      "burnRate": 23.67,
+                      "coverage": 0.1667,
+                      "errorRate": 0.023666666666666662,
+                      "assumption": "25m before the data assumed clean at the same request rate",
+                      "windowSeconds": 1800
+                    },
+                    "action": "page",
+                    "decision": "tier 2 not firing: 6h 1.97x / 30m 23.67x vs 6x; fires in ~10m if sustained",
+                    "threshold": 6,
+                    "projectedFireSeconds": 613
+                  },
+                  {
+                    "long": {
+                      "burnRate": 0.49,
+                      "coverage": 0.0035,
+                      "errorRate": 0.0004930555555555555,
+                      "assumption": "1435m before the data assumed clean at the same request rate",
+                      "windowSeconds": 86400
+                    },
+                    "tier": 3,
+                    "fires": false,
+                    "short": {
+                      "burnRate": 5.92,
+                      "coverage": 0.0417,
+                      "errorRate": 0.0059166666666666656,
+                      "assumption": "115m before the data assumed clean at the same request rate",
+                      "windowSeconds": 7200
+                    },
+                    "action": "page",
+                    "decision": "tier 3 not firing: 1d 0.49x / 2h 5.92x vs 3x; fires in ~25m if sustained",
+                    "threshold": 3,
+                    "projectedFireSeconds": 1526
+                  },
+                  {
+                    "long": {
+                      "burnRate": 0.16,
+                      "coverage": 0.0012,
+                      "errorRate": 0.00016435185185185183,
+                      "assumption": "4315m before the data assumed clean at the same request rate",
+                      "windowSeconds": 259200
+                    },
+                    "tier": 4,
+                    "fires": false,
+                    "short": {
+                      "burnRate": 1.97,
+                      "coverage": 0.0139,
+                      "errorRate": 0.001972222222222222,
+                      "assumption": "355m before the data assumed clean at the same request rate",
+                      "windowSeconds": 21600
+                    },
+                    "action": "page",
+                    "decision": "tier 4 not firing: 3d 0.16x / 6h 1.97x vs 1x; fires in ~25m if sustained",
+                    "threshold": 1,
+                    "projectedFireSeconds": 1526
+                  }
+                ],
+                "firing": null,
+                "objective": 0.999,
+                "assumption": "clean_prior",
+                "errorBudget": 0.001,
+                "singleWindow": {
+                  "burnRate": 142,
+                  "errorRate": 0.142
+                },
+                "observedSeconds": 300
+              },
+              "window": {
+                "end": "2026-12-02T20:05:00.000Z",
+                "start": "2026-12-02T20:00:00.000Z",
+                "observedSeconds": 300
+              },
+              "severity": {
+                "level": "SEV-1",
+                "reasons": [
+                  "tier 1 not firing: 1h 11.83x / 5m 142x vs 14.4x; fires in 66s if sustained"
+                ]
+              },
+              "objective": 0.999,
+              "scenarioId": "F",
+              "blastRadius": {
+                "shed": null,
+                "retry": {
+                  "retryAttempts": 0,
+                  "budgetChargedOnce": true,
+                  "amplificationFromCounters": null,
+                  "amplificationFromRequests": 1
+                },
+                "canary": null,
+                "internal": {
+                  "rate": 0.142,
+                  "count": 4260,
+                  "total": 30000
+                },
+                "userVisible": {
+                  "rate": 0.142,
+                  "count": 4260,
+                  "total": 30000
+                },
+                "crashLooping": [],
+                "affectedRoutes": [
+                  {
+                    "route": "/v1/payments/charge",
+                    "total": 20791,
+                    "failed": 2952,
+                    "errorRate": 0.14198451252945987
+                  },
+                  {
+                    "route": "/v1/payments/refund",
+                    "total": 6163,
+                    "failed": 884,
+                    "errorRate": 0.14343663800097356
+                  },
+                  {
+                    "route": "/v1/payments/status",
+                    "total": 3046,
+                    "failed": 424,
+                    "errorRate": 0.139198949441891
+                  }
+                ],
+                "offEdgeServices": [
+                  "settlement-service",
+                  "notification-service",
+                  "fx-rates-cache"
+                ],
+                "affectedServices": [
+                  {
+                    "service": "payments-api",
+                    "onEdgePath": true,
+                    "failedAttempts": 4260
+                  }
+                ]
+              }
+            },
+            "attribution": {
+              "cause": {
+                "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+                "change": {
+                  "path": "destinationrules/ledger-service.yaml",
+                  "author": "rafiq.hasan@kolapata.example",
+                  "merger": "rafiq.hasan@kolapata.example",
+                  "source": "git",
+                  "message": "EMERGENCY-CHG-2291: cap ledger connections, ledger overwhelmed by settlement batch",
+                  "mergedAt": "2026-12-02T19:43:00.000Z",
+                  "syncedAt": "2026-12-02T19:43:30.000Z",
+                  "commitSha": "47177a0",
+                  "repository": "infra/mesh",
+                  "revisionId": "CFG-109",
+                  "committedAt": "2026-12-02T19:43:00.000Z",
+                  "isEmergency": true
+                },
+                "objectKind": "DestinationRule",
+                "objectName": "ledger-service",
+                "currentValue": "20",
+                "previousValue": "200"
+              },
+              "flags": [
+                "UO"
+              ],
+              "outcome": "attributed",
+              "related": [],
+              "wording": "caused by",
+              "evidence": [
+                {
+                  "id": "MET-106",
+                  "kind": "metric",
+                  "role": "distinguishing",
+                  "summary": "upstream_rq_pending_overflow = 4260 on ledger-service"
+                },
+                {
+                  "id": "LOG-107",
+                  "kind": "log",
+                  "role": "supporting",
+                  "summary": "1 of 1 line(s) carry UO: UO = upstream overflow (connection pool / pending queue full)"
+                },
+                {
+                  "id": "SPN-103",
+                  "kind": "span",
+                  "role": "supporting",
+                  "summary": "payments-api → ledger-service 503 UO"
+                },
+                {
+                  "id": "CFG-109",
+                  "kind": "revision",
+                  "role": "supporting",
+                  "summary": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections 200 → 20 (commit 47177a0)"
+                }
+              ],
+              "ruledOut": [
+                {
+                  "reason": "a http[0].timeout change produces deadline_exceeded (UT), and no UT flag was observed",
+                  "evidence": [
+                    "CFG-108"
+                  ],
+                  "alternative": "VirtualService/payments-to-ledger http[0].timeout 2s → 3s (commit b163510)"
+                },
+                {
+                  "reason": "no UH flag in any failing span or log line",
+                  "evidence": [],
+                  "alternative": "no healthy upstream host is left to route to"
+                }
+              ],
+              "mechanism": "a connection-pool limit configured on the caller side is rejecting requests",
+              "statement": "pool_overflow caused by DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections 200 → 20 (commit 47177a0), authored by rafiq.hasan@kolapata.example, merged by rafiq.hasan@kolapata.example, committed 2026-12-02T19:43:00.000Z, synced 2026-12-02T19:43:30.000Z.",
+              "failureMode": "pool_overflow",
+              "destinations": [
+                "ledger-service"
+              ],
+              "missingEvidence": [],
+              "leadingIndicator": null,
+              "distinguishingMetric": "upstream_rq_pending_overflow"
+            },
+            "decision": {
+              "at": "2026-12-04T16:40:35.550Z",
+              "note": "confirmed by on-call-sre",
+              "actor": {
+                "id": "demo-on-call-sre",
+                "role": "on-call-sre"
+              },
+              "decision": "confirmed"
+            },
+            "plan": {
+              "id": "PLAN-EDD33CA9",
+              "actions": [
+                {
+                  "id": "ACT-4B934D1E",
+                  "field": null,
+                  "holds": [],
+                  "level": "retry_with_backoff",
+                  "target": null,
+                  "applicable": false,
+                  "blastRadius": {
+                    "scope": "every caller of the failing route",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Retry failed calls with exponential backoff",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "a retried payment write cannot be un-sent",
+                    "reversible": false
+                  },
+                  "idempotencyClass": "non-idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": "retries add load to ledger-service's overflowing pool and can charge a payment twice"
+                },
+                {
+                  "id": "ACT-0D60BA82",
+                  "field": null,
+                  "holds": [],
+                  "level": "refresh",
+                  "target": null,
+                  "applicable": false,
+                  "blastRadius": {
+                    "scope": "client-side endpoint tables only",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Refresh endpoints / caches for the destination",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "state is rebuilt from the source of truth",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": "the fault is in configuration (trafficPolicy.connectionPool.tcp.maxConnections); refreshing endpoints does not change it"
+                },
+                {
+                  "id": "ACT-C098DB23",
+                  "field": null,
+                  "holds": [],
+                  "level": "circuit_break",
+                  "target": null,
+                  "applicable": false,
+                  "blastRadius": {
+                    "scope": "one route",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Open a circuit breaker on the failing route",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "close the breaker",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": "the pool limit already sheds like a breaker; breaking harder drops more payments"
+                },
+                {
+                  "id": "ACT-947CFFAA",
+                  "field": null,
+                  "holds": [],
+                  "level": "fall_back",
+                  "target": null,
+                  "applicable": false,
+                  "blastRadius": {
+                    "scope": "one route",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Serve the route from a fallback",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "remove the fallback route",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": "no fallback route is configured for ledger-service"
+                },
+                {
+                  "id": "ACT-A2283EE3",
+                  "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+                  "holds": [
+                    {
+                      "kind": "human_recency",
+                      "detail": "rafiq.hasan@kolapata.example committed it 22m, rafiq.hasan@kolapata.example merged it 22m, synced 1290s before evaluation (window 30m); never auto-reverted"
+                    },
+                    {
+                      "kind": "emergency_change",
+                      "detail": "commit message marks an emergency change (CHG-2291); it may be a deliberate mitigation"
+                    },
+                    {
+                      "kind": "autonomy",
+                      "detail": "autonomy L1 needs a human approval for roll back"
+                    }
+                  ],
+                  "level": "roll_back",
+                  "target": "DestinationRule/ledger-service",
+                  "applicable": true,
+                  "blastRadius": {
+                    "scope": "one field on DestinationRule/ledger-service (infra/mesh/destinationrules/ledger-service.yaml)",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Revert DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections 20 → 200 via a Git pull request",
+                  "approverRole": "platform-engineer",
+                  "desiredValue": "200",
+                  "reversibility": {
+                    "how": "re-apply commit 47177a0 (trafficPolicy.connectionPool.tcp.maxConnections = 20)",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "idempotent",
+                  "requiresApproval": true,
+                  "notApplicableReason": null
+                },
+                {
+                  "id": "ACT-EFFD1EA5",
+                  "field": null,
+                  "holds": [],
+                  "level": "quarantine",
+                  "target": null,
+                  "applicable": false,
+                  "blastRadius": {
+                    "scope": "one instance",
+                    "services": [
+                      "ledger-service",
+                      "payments-api"
+                    ]
+                  },
+                  "description": "Isolate the unhealthy instance from traffic",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "return the instance to the load-balancing pool",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "non-idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": "no single unhealthy instance to isolate"
+                },
+                {
+                  "id": "ACT-0B249D40",
+                  "field": null,
+                  "holds": [],
+                  "level": "escalate",
+                  "target": null,
+                  "applicable": true,
+                  "blastRadius": {
+                    "scope": "no system change",
+                    "services": []
+                  },
+                  "description": "Hand the incident to a human with the full evidence bundle",
+                  "approverRole": null,
+                  "desiredValue": null,
+                  "reversibility": {
+                    "how": "a human resumes or hands back ownership",
+                    "reversible": true
+                  },
+                  "idempotencyClass": "idempotent",
+                  "requiresApproval": false,
+                  "notApplicableReason": null
+                }
+              ],
+              "summary": "roll_back: Revert DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections 20 → 200 via a Git pull request. Held for platform-engineer approval: rafiq.hasan@kolapata.example committed it 22m, rafiq.hasan@kolapata.example merged it 22m, synced 1290s before evaluation (window 30m); never auto-reverted; commit message marks an emergency change (CHG-2291); it may be a deliberate mitigation; autonomy L1 needs a human approval for roll back.",
+              "createdAt": "2026-12-04T16:40:35.644Z",
+              "recommended": "roll_back",
+              "autoEligible": false
+            },
+            "execution": {
+              "actions": [
+                {
+                  "id": "EXE-331CBA5C",
+                  "gate": {
+                    "code": null,
+                    "trail": [
+                      {
+                        "link": "applicability",
+                        "detail": "roll_back fits this failure",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "human_recency",
+                        "detail": "rafiq.hasan@kolapata.example committed it 22m, rafiq.hasan@kolapata.example merged it 22m, synced 1290s before evaluation (window 30m); never auto-reverted — a human (platform-engineer) approved acting anyway",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "emergency",
+                        "detail": "commit message marks an emergency change (CHG-2291); it may be a deliberate mitigation — approved by platform-engineer",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "self_heal_ownership",
+                        "detail": "no self-healing controller owns the target",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "idempotency",
+                        "detail": "idempotent, re-apply commit 47177a0 (trafficPolicy.connectionPool.tcp.maxConnections = 20)",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "blast_radius",
+                        "detail": "scope: one field on DestinationRule/ledger-service (infra/mesh/destinationrules/ledger-service.yaml)",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "autonomy",
+                        "detail": "executing at L2: a named human approved",
+                        "verdict": "pass"
+                      },
+                      {
+                        "link": "approval",
+                        "detail": "approved by platform-engineer",
+                        "verdict": "pass"
+                      }
+                    ],
+                    "detail": "every safety link passed",
+                    "allowed": true,
+                    "approverRole": null
+                  },
+                  "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+                  "level": "roll_back",
+                  "planId": "PLAN-EDD33CA9",
+                  "status": "applied",
+                  "target": "DestinationRule/ledger-service",
+                  "channel": "git",
+                  "outcome": {
+                    "after": {
+                      "trafficPolicy.connectionPool.tcp.maxConnections": "200"
+                    },
+                    "steps": [
+                      {
+                        "name": "revert_commit",
+                        "detail": "commit 01e3392 reverts trafficPolicy.connectionPool.tcp.maxConnections to 200 on DestinationRule/ledger-service",
+                        "status": "done"
+                      },
+                      {
+                        "name": "pull_request",
+                        "detail": "pull request opened for 01e3392",
+                        "status": "done"
+                      },
+                      {
+                        "name": "approval",
+                        "detail": "approved by demo-platform-engineer (platform-engineer)",
+                        "status": "done"
+                      },
+                      {
+                        "name": "ci",
+                        "detail": "checks passed",
+                        "status": "done"
+                      },
+                      {
+                        "name": "merge",
+                        "detail": "merged 01e3392",
+                        "status": "done"
+                      },
+                      {
+                        "name": "sync_confirmed",
+                        "detail": "controller synced: DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200",
+                        "status": "done"
+                      }
+                    ],
+                    "before": {
+                      "trafficPolicy.connectionPool.tcp.maxConnections": "20"
+                    },
+                    "detail": "reverted through Git (01e3392); DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200",
+                    "applied": true,
+                    "replayed": false,
+                    "idempotencyKey": "drill-kill-1796402435650"
+                  },
+                  "actionId": "ACT-A2283EE3",
+                  "approval": {
+                    "at": "2026-12-04T16:40:35.654Z",
+                    "note": "approved",
+                    "actor": {
+                      "id": "demo-platform-engineer",
+                      "role": "platform-engineer"
+                    }
+                  },
+                  "requestedAt": "2026-12-04T16:40:35.654Z",
+                  "requestedBy": {
+                    "id": "demo-platform-engineer",
+                    "role": "platform-engineer"
+                  },
+                  "desiredValue": "200",
+                  "idempotencyKey": "drill-kill-1796402435650",
+                  "idempotencyClass": "idempotent"
+                }
+              ],
+              "closure": null,
+              "verifications": [
+                {
+                  "at": "2026-12-04T16:40:36.200Z",
+                  "id": "VER-53916B76",
+                  "window": {
+                    "end": "2026-12-04T16:45:36.183Z",
+                    "start": "2026-12-04T16:40:36.183Z"
+                  },
+                  "outcome": "recovered",
+                  "actionKey": "drill-kill-1796402435650",
+                  "statement": "Cause removed and symptom resolved: DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200 (was 20); upstream_cx_overflow no longer shows the mechanism (0); indicator at or above 99.90% for 5m (hold period 5m).",
+                  "causeRemoved": {
+                    "value": true,
+                    "detail": "DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections is now 200 (was 20); upstream_cx_overflow no longer shows the mechanism (0)",
+                    "evidence": [
+                      "SIM-corrected/F-1796402436183"
+                    ]
+                  },
+                  "symptomResolved": {
+                    "value": true,
+                    "detail": "indicator at or above 99.90% for 5m (hold period 5m)",
+                    "buckets": [
+                      {
+                        "end": "2026-12-04T16:41:36.183Z",
+                        "sli": 1,
+                        "meets": true,
+                        "start": "2026-12-04T16:40:36.183Z",
+                        "total": 6000,
+                        "failed": 0,
+                        "retried": 0
+                      },
+                      {
+                        "end": "2026-12-04T16:42:36.183Z",
+                        "sli": 1,
+                        "meets": true,
+                        "start": "2026-12-04T16:41:36.183Z",
+                        "total": 6000,
+                        "failed": 0,
+                        "retried": 0
+                      },
+                      {
+                        "end": "2026-12-04T16:43:36.183Z",
+                        "sli": 1,
+                        "meets": true,
+                        "start": "2026-12-04T16:42:36.183Z",
+                        "total": 6000,
+                        "failed": 0,
+                        "retried": 0
+                      },
+                      {
+                        "end": "2026-12-04T16:44:36.183Z",
+                        "sli": 1,
+                        "meets": true,
+                        "start": "2026-12-04T16:43:36.183Z",
+                        "total": 6000,
+                        "failed": 0,
+                        "retried": 0
+                      },
+                      {
+                        "end": "2026-12-04T16:45:36.183Z",
+                        "sli": 1,
+                        "meets": true,
+                        "start": "2026-12-04T16:44:36.183Z",
+                        "total": 6000,
+                        "failed": 0,
+                        "retried": 0
+                      }
+                    ],
+                    "heldSeconds": 300,
+                    "requiredSeconds": 300
+                  }
+                }
+              ]
+            },
+            "autonomy": null,
+            "agent": null
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:41.311Z",
+      "event": "balancer marked api-1 DOWN",
+      "data": {
+        "afterSeconds": 2.611,
+        "checkInterval": "inter 2s, fall 2"
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:46.411Z",
+      "event": "result",
+      "data": {
+        "servedBy": {
+          "api-1": 14,
+          "api-2": 82
+        },
+        "clientFailures": 0,
+        "actionRecordsForKey": 1
+      }
+    },
+    {
+      "at": "2026-12-04T16:40:46.412Z",
+      "event": "restart api-1 with: npm run api:1"
+    }
+  ]
+}

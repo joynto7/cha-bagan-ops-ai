@@ -4,3 +4,4 @@ fixtures
 coverage
 dist
 *.md
+docs/evidence

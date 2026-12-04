@@ -1,0 +1,126 @@
+{
+  "drill": "backend-down",
+  "started": "2026-12-04T16:29:26.090Z",
+  "finished": "2026-12-04T16:29:48.416Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:29:27.758Z",
+      "event": "inject: Loki stopped"
+    },
+    {
+      "at": "2026-12-04T16:29:28.057Z",
+      "event": "log query while Loki is down",
+      "data": {
+        "status": 200,
+        "provenance": {
+          "adapter": "fixture (backup: live logs failed — fetch failed)",
+          "query": "scenario-A {service=\"ledger-service\"}",
+          "degraded": true
+        },
+        "count": 0
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:28.066Z",
+      "event": "platform status",
+      "data": {
+        "instance": "api-2",
+        "checkedAt": "2026-12-04T16:29:28.064Z",
+        "mode": "degraded",
+        "ready": true,
+        "draining": false,
+        "labels": [
+          "a live telemetry backend is down — the stored replay (backup path) serves analysis, labelled degraded"
+        ],
+        "dependencies": [
+          {
+            "name": "postgres (state store + audit)",
+            "impact": "store",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "worker",
+            "impact": "worker",
+            "up": true,
+            "detail": "heartbeat 0.4s ago (worker-73126)"
+          },
+          {
+            "name": "reasoning (LLM)",
+            "impact": "llm",
+            "up": true,
+            "detail": "rules"
+          },
+          {
+            "name": "otel collector",
+            "impact": "collector",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "prometheus",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "loki",
+            "impact": "telemetry",
+            "up": false,
+            "detail": "fetch failed"
+          },
+          {
+            "name": "tempo",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "alerting dead-man's switch",
+            "impact": "alerting",
+            "up": true,
+            "detail": "Watchdog firing"
+          }
+        ],
+        "telemetry": {
+          "adapter": "live",
+          "failovers": [],
+          "queriesLastMinute": 29
+        },
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": true,
+          "lastError": null,
+          "lastSuccessAt": "2026-12-04T16:29:26.892Z",
+          "downSince": null,
+          "dropped": 0,
+          "exportedSpans": 346,
+          "exportedLogs": 1,
+          "buffered": 4
+        },
+        "reasoning": {
+          "adapter": "rules",
+          "available": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:28.283Z",
+      "event": "recover: Loki started"
+    },
+    {
+      "at": "2026-12-04T16:29:48.415Z",
+      "event": "log query after recovery",
+      "data": {
+        "status": 200,
+        "provenance": {
+          "adapter": "loki",
+          "query": "{service_name=\"ledger-service\"}",
+          "degraded": false
+        },
+        "count": 1000
+      }
+    }
+  ]
+}

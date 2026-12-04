@@ -1,0 +1,30 @@
+{
+  "drill": "page",
+  "started": "2026-12-04T16:34:53.182Z",
+  "finished": "2026-12-04T16:40:34.612Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:34:53.183Z",
+      "event": "inject: mesh error burst (40% errors for 45 s) at the entry service"
+    },
+    {
+      "at": "2026-12-04T16:35:39.258Z",
+      "event": "SliPageBurn firing",
+      "data": {
+        "afterSeconds": 0
+      }
+    },
+    {
+      "at": "2026-12-04T16:35:39.258Z",
+      "event": "errors stopped; baseline traffic continues — waiting for the 5m window to recover"
+    },
+    {
+      "at": "2026-12-04T16:40:34.608Z",
+      "event": "SliPageBurn inactive",
+      "data": {
+        "afterSeconds": 295
+      }
+    }
+  ]
+}

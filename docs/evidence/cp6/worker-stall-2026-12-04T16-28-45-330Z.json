@@ -1,0 +1,120 @@
+{
+  "drill": "worker-stall",
+  "started": "2026-12-04T16:28:45.330Z",
+  "finished": "2026-12-04T16:29:25.609Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:28:45.357Z",
+      "event": "inject: SIGSTOP worker",
+      "data": {
+        "pid": "73126"
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:19.551Z",
+      "event": "WorkerStalledOrQueueAged firing",
+      "data": {
+        "afterSeconds": 34
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:19.571Z",
+      "event": "platform status during stall",
+      "data": {
+        "instance": "api-1",
+        "checkedAt": "2026-12-04T16:29:19.568Z",
+        "mode": "degraded",
+        "ready": true,
+        "draining": false,
+        "labels": [
+          "worker stalled — actions queue in the outbox but are not applied until it returns"
+        ],
+        "dependencies": [
+          {
+            "name": "postgres (state store + audit)",
+            "impact": "store",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "worker",
+            "impact": "worker",
+            "up": false,
+            "detail": "last heartbeat 35s ago > 30s"
+          },
+          {
+            "name": "reasoning (LLM)",
+            "impact": "llm",
+            "up": true,
+            "detail": "rules"
+          },
+          {
+            "name": "otel collector",
+            "impact": "collector",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "prometheus",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "loki",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "tempo",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "alerting dead-man's switch",
+            "impact": "alerting",
+            "up": true,
+            "detail": "Watchdog firing"
+          }
+        ],
+        "telemetry": {
+          "adapter": "live",
+          "failovers": [],
+          "queriesLastMinute": 0
+        },
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": true,
+          "lastError": null,
+          "lastSuccessAt": "2026-12-04T16:29:18.889Z",
+          "downSince": null,
+          "dropped": 0,
+          "exportedSpans": 337,
+          "exportedLogs": 1,
+          "buffered": 0
+        },
+        "reasoning": {
+          "adapter": "rules",
+          "available": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:19.572Z",
+      "event": "recover: SIGCONT worker",
+      "data": {
+        "pid": "73126"
+      }
+    },
+    {
+      "at": "2026-12-04T16:29:25.608Z",
+      "event": "WorkerStalledOrQueueAged inactive",
+      "data": {
+        "afterSeconds": 6
+      }
+    }
+  ]
+}

@@ -294,10 +294,50 @@ npm run api & SIM_LLM_FAULTS=corrected/R npm run worker & npm run ui:dev   # rep
 
 ---
 
-## CP6 — Infra & meta-observability (R7, R13, R17) — 02:30–05:15
-- [ ] OTel Collector + live adapters + fault injections + 90 s outage; self-telemetry, own SLO, dead-man's switch, three 14B alerts
-- [ ] 2 API instances + nginx + worker; degraded read-only mode; adapter hot-swap by config
-- Tests: chaos (worker, Collector, LLM), kill-instance, contract tests per port
+## CP6 — Infra & meta-observability (R7, R13, R17) — started 21:10 (4 Dec), ahead of the 02:30 slot
+Built in `../wt-cp6`; rebased on the LLM main and then on CP5; split into owner PRs on 5 Dec 00:50 — stack
+#96 collect → #97 platform status → #98 self-telemetry → #99 platform API/UI → this docs PR; issues #92–#95.
+Details and runbook: `docs/cp6-infra.md`.
+
+| Task | Owner (PR) | Files | Status |
+|---|---|---|---|
+| Compose stack: OTel Collector A (+B for the split-sampler fault), Prometheus, Loki, Tempo; Collector config (otlp + prometheus receivers; memory_limiter, resource, transform, tail_sampling, batch) | T1 joynto7 (#96) | `docker-compose.yml`, `deploy/otel/`, `deploy/prometheus/prometheus.yml`, `deploy/loki/`, `deploy/tempo/` | `[x]` |
+| Live adapters (PromQL / LogQL / TraceQL) on the existing ports, router with config hot-swap, failover to the stored replay, query budget; pipeline fault checks in core; simulated mesh emitter | T1 joynto7 (#96) | `src/adapters/live/`, `src/core/collect/`, `tools/emit-mesh.ts`, `config/platform*.yaml` (`telemetry:`, `meta:`), `tests/adapters/live-telemetry.test.ts`, `tests/core/pipeline-checks.test.ts` | `[x]` |
+| Worker heartbeat + outbox health in Postgres (migration 006), platform status / degraded / read-only service, readiness, drain on SIGTERM, self-heal saga fault | T2 GitBintt (#97) | `src/adapters/postgres/{platform.ts,migrations/006_platform.sql}`, `src/app/platform-status.ts`, `src/adapters/remediation/gitops-saga.ts`, `tests/app/platform-status.test.ts`, `tests/adapters/remediation.test.ts` | `[x]` |
+| Self-telemetry: OTLP/HTTP tracer + logs, metrics registry, span decorators for stages / agent / tool / LLM calls; wiring in `server.ts` and `worker.ts` | T3 Azizul-Islam-Efath (#98) | `src/adapters/otel/`, `src/api/server.ts`, `src/worker.ts`, `tests/adapters/otel.test.ts` | `[x]` |
+| HAProxy LB, alert rules (three 14B alerts + Watchdog + own SLO), platform API routes, Platform tab + degraded banner in the UI, drills | T4 ArafatSany7 (#99) | `deploy/lb/`, `deploy/prometheus/rules.yml`, `src/api/{platform.ts,app.ts}`, `src/ui/src/{App.tsx,components/platform-view.tsx,lib/platform-api.ts}`, `tools/chaos.ts`, `tests/api/platform.test.ts` | `[x]` |
+
+**Merged with CP5:** the overlaps (`src/api/app.ts`, `src/api/server.ts`, `config/platform*.yaml`, `src/ui/src/App.tsx`)
+were additive and are resolved on top of CP5; the PIR narrative now runs through the traced Reasoning adapter, so it
+gets an LLM span too. CP6 adds migration `006_*` after CP5's `005_feedback.sql`.
+
+**Decisions:** HAProxy instead of nginx (OSS nginx has no active `/ready` checks). Page alert (14B-1) evaluates
+the live mesh SLI in Prometheus (windows = tier 1, objective/threshold exported from config); fixture incidents
+still show their ladder on the dashboard. Local demo uses a separate database `chabagan_cp6` on the same Postgres.
+
+**Drill results (live local stack, simulated mesh; raw timestamped JSON in `docs/evidence/cp6/`):**
+
+| Drill | Requirement | Result |
+|---|---|---|
+| pipeline-faults | R7 | clean run → nothing flagged; broken traceparent → 11/22 downstream SERVER spans start a new trace (50% > 5%) flagged; split tail sampler and dropped exemplars each flagged on their own run |
+| collector-outage | R7 | Collector A stopped 90 s mid-traffic → labelled degraded (self-telemetry buffered, mesh gap); after resume emitted 1,470 = counted 1,470 in Prometheus (no double-counting); back to normal |
+| page | R13 / 14B-1 | 40% error burst → `SliPageBurn` firing; errors stop → inactive after 295 s (5-min window) |
+| worker-stall | R13 / 14B-2 | SIGSTOP worker → `WorkerStalledOrQueueAged` firing after 34 s, platform degraded; SIGCONT → inactive 6 s later |
+| self-heal | R13 / 14B-3 | Git action reverted by the controller → `SelfHealRevertedAction` firing after 6 s, inactive after 116 s |
+| backend-down | R13 / 14C | Loki stopped → log queries served by the stored replay, labelled degraded; Loki back → served by Loki (1,000 lines) |
+| llm-down | R13 | 18:29 run: LLM endpoint dead → `reasoning (LLM)` down "model server unreachable", label "LLM unavailable — the deterministic rules adapter answers"; replay still 201 on the rules. (The 16:29 file predates the health-check fix: its LLM label came from the wrong comparison; kept as raw history, superseded.) |
+| kill-instance | R17 | `kill -9` api-1 mid-incident → HAProxy marks it DOWN after 2.6 s (inter 2s, fall 2); 96 requests, 0 client failures; the replayed action returns `replayed: true` and one action record exists for the key |
+
+**Rebased on the LLM main (`2fb08e0`, 5 Dec 00:00) — LLM fixes:**
+| Fix | Owner (PR) | Status |
+|---|---|---|
+| Reasoning health check compared `adapter === "llm"`, but LLM adapters report `llm:<model>` → a healthy Qwen/Claude showed "LLM unavailable" and the platform degraded. Extracted `reasoningHealth()` (up = configured LLM answering; open breaker or rules stand-in = down), 3 tests | T2 GitBintt (#97) | `[x]` |
+| `llm-down` drill: forces `adapter: llm` whatever is configured and points both providers (`LOCAL_LLM_BASE_URL`, `ANTHROPIC_BASE_URL`) at a dead port. Re-run at 18:29 UTC (see table) | T4 ArafatSany7 (#99) | `[x]` |
+| The re-run showed the LLM reported "up" until the breaker opened (replays reused open incidents, so no model call failed). Token-free local model probe (`GET /models`): a dead server or a configured model it does not serve is down at once, 3 tests | T3 Azizul-Islam-Efath (#98), wiring T4 (#99) | `[x]` |
+| §19 chaos test `tests/chaos/chaos.test.ts` (Postgres, throwaway DB): worker killed after the remediation side effect and before persisting + LLM adapter killed mid-incident → restarted worker applies the action once (1 effect, 1 `action_executed`, 0 pending outbox), new incidents analysed on the rules, breaker opens | T2 GitBintt (#97) | `[x]` |
+| `docs/evidence` added to `.prettierignore` (raw drill output stays byte-exact) | T1 joynto7 | `[x]` |
+**Tests (with Postgres), each PR green on its own:** #96 254 · #97 265 · #98 272 · #99 278 (Test Files 34); UI build ✓.
+**Local model:** config selects `qwen3.5:4b`, but this machine's Ollama has only `qwen3.5:9b` / `llama3.1:8b` → every call is "model not found" and the rules answer (breaker open). 9B runs 59% on CPU here and did not answer in 150 s. With the probe the Platform tab now says so directly. Fix on the demo machine: `ollama pull qwen3.5:4b` (or provider `claude` with a key).
 
 ### CP6-R — Independent review (second Claude account)
 - Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_

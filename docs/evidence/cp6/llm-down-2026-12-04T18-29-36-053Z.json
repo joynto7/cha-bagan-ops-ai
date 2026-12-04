@@ -1,0 +1,107 @@
+{
+  "drill": "llm-down",
+  "started": "2026-12-04T18:29:36.053Z",
+  "finished": "2026-12-04T18:29:44.668Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T18:29:36.060Z",
+      "event": "inject: instance api-llm-drill with an unreachable LLM endpoint",
+      "data": {
+        "port": 3009
+      }
+    },
+    {
+      "at": "2026-12-04T18:29:44.327Z",
+      "event": "replay through the LLM instance (decisions fall back to rules)",
+      "data": {
+        "status": 201
+      }
+    },
+    {
+      "at": "2026-12-04T18:29:44.668Z",
+      "event": "platform status on the LLM instance",
+      "data": {
+        "instance": "api-llm-drill",
+        "checkedAt": "2026-12-04T18:29:44.667Z",
+        "mode": "degraded",
+        "ready": true,
+        "draining": false,
+        "labels": [
+          "worker stalled — actions queue in the outbox but are not applied until it returns",
+          "LLM unavailable — the deterministic rules adapter answers (labelled on every decision)"
+        ],
+        "dependencies": [
+          {
+            "name": "postgres (state store + audit)",
+            "impact": "store",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "worker",
+            "impact": "worker",
+            "up": false,
+            "detail": "last heartbeat 11518s ago > 30s"
+          },
+          {
+            "name": "reasoning (LLM)",
+            "impact": "llm",
+            "up": false,
+            "detail": "llm:qwen3.5:4b — model server unreachable: fetch failed"
+          },
+          {
+            "name": "otel collector",
+            "impact": "collector",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "prometheus",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "loki",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "tempo",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "alerting dead-man's switch",
+            "impact": "alerting",
+            "up": true,
+            "detail": "Watchdog firing"
+          }
+        ],
+        "telemetry": {
+          "adapter": "live",
+          "failovers": [],
+          "queriesLastMinute": 0
+        },
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": true,
+          "lastError": null,
+          "lastSuccessAt": "2026-12-04T18:29:38.745Z",
+          "downSince": null,
+          "dropped": 0,
+          "exportedSpans": 1,
+          "exportedLogs": 1,
+          "buffered": 8
+        },
+        "reasoning": {
+          "adapter": "llm:qwen3.5:4b",
+          "available": true
+        }
+      }
+    }
+  ]
+}

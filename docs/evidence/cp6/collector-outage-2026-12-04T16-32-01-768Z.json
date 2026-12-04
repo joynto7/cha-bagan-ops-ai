@@ -1,0 +1,298 @@
+{
+  "drill": "collector-outage",
+  "started": "2026-12-04T16:32:01.768Z",
+  "finished": "2026-12-04T16:34:52.627Z",
+  "label": "measured (local stack, simulated mesh)",
+  "log": [
+    {
+      "at": "2026-12-04T16:32:01.769Z",
+      "event": "start mesh traffic for 150 s (counts kept by the emitter)"
+    },
+    {
+      "at": "2026-12-04T16:32:27.283Z",
+      "event": "inject: Collector A stopped"
+    },
+    {
+      "at": "2026-12-04T16:32:42.349Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:27.000Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 478,
+          "exportedLogs": 1,
+          "buffered": 8
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:32:57.372Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:26.997Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 475,
+          "exportedLogs": 1,
+          "buffered": 15
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:33:12.390Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:27.000Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 478,
+          "exportedLogs": 1,
+          "buffered": 24
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:33:27.414Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:26.997Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 475,
+          "exportedLogs": 1,
+          "buffered": 31
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:33:42.430Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:27.000Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 478,
+          "exportedLogs": 1,
+          "buffered": 40
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:33:57.451Z",
+      "event": "platform status during outage",
+      "data": {
+        "mode": "degraded",
+        "labels": [
+          "OTel Collector down — self-telemetry buffered, mesh telemetry has a gap (no double-counting on resume)"
+        ],
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": false,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:32:26.997Z",
+          "downSince": "2026-12-04T16:32:28.992Z",
+          "dropped": 0,
+          "exportedSpans": 475,
+          "exportedLogs": 1,
+          "buffered": 47
+        }
+      }
+    },
+    {
+      "at": "2026-12-04T16:33:57.798Z",
+      "event": "recover: Collector A started after 90 s"
+    },
+    {
+      "at": "2026-12-04T16:34:32.394Z",
+      "event": "emitter finished",
+      "data": {
+        "runId": "472683ca",
+        "requests": 1470,
+        "entryRequests": 1470,
+        "spans": 7350,
+        "logs": 444,
+        "metricBatches": 13,
+        "failures": 196
+      }
+    },
+    {
+      "at": "2026-12-04T16:34:52.413Z",
+      "event": "no double-counting check",
+      "data": {
+        "emitted": 1470,
+        "countedInPrometheus": 1470,
+        "equal": true,
+        "query": "sum(max_over_time(mesh_requests_total{mesh_run=\"472683ca\",service_name=\"gateway-edge\"}[15m]))"
+      }
+    },
+    {
+      "at": "2026-12-04T16:34:52.619Z",
+      "event": "pipeline check after the outage",
+      "data": [
+        {
+          "kind": "broken_traceparent",
+          "detected": false,
+          "measured": 0,
+          "threshold": 0.05,
+          "detail": "0/50 downstream SERVER spans (0.0%) start a new trace instead of continuing the caller's; limit 5.0%",
+          "evidence": []
+        },
+        {
+          "kind": "split_tail_sampler",
+          "detected": false,
+          "measured": 0,
+          "threshold": 0.05,
+          "detail": "0/25 traces (0.0%) are missing spans their own spans reference; limit 5.0%",
+          "evidence": []
+        },
+        {
+          "kind": "dropped_exemplars",
+          "detected": false,
+          "measured": 0.9629629629629629,
+          "threshold": 0.5,
+          "detail": "26 exemplars with a trace id for 27 error samples (coverage 96.3%); minimum 50.0%",
+          "evidence": []
+        },
+        {
+          "kind": "collection_gap",
+          "detected": true,
+          "measured": 100,
+          "threshold": 15,
+          "detail": "1 gap(s), longest 100s — data in these intervals is missing, not zero; rates across them are computed from cumulative counters, so nothing is counted twice when collection resumes",
+          "evidence": [
+            "2026-12-04T16:32:25.000Z..2026-12-04T16:34:05.000Z"
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-12-04T16:34:52.626Z",
+      "event": "platform status after recovery",
+      "data": {
+        "instance": "api-1",
+        "checkedAt": "2026-12-04T16:34:52.624Z",
+        "mode": "normal",
+        "ready": true,
+        "draining": false,
+        "labels": [],
+        "dependencies": [
+          {
+            "name": "postgres (state store + audit)",
+            "impact": "store",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "worker",
+            "impact": "worker",
+            "up": true,
+            "detail": "heartbeat 0.9s ago (worker-73126)"
+          },
+          {
+            "name": "reasoning (LLM)",
+            "impact": "llm",
+            "up": true,
+            "detail": "rules"
+          },
+          {
+            "name": "otel collector",
+            "impact": "collector",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "prometheus",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "loki",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "tempo",
+            "impact": "telemetry",
+            "up": true,
+            "detail": "ok"
+          },
+          {
+            "name": "alerting dead-man's switch",
+            "impact": "alerting",
+            "up": true,
+            "detail": "Watchdog firing"
+          }
+        ],
+        "telemetry": {
+          "adapter": "live",
+          "failovers": [
+            {
+              "at": "2026-12-04T16:29:28.056Z",
+              "signal": "logs",
+              "reason": "fetch failed",
+              "servedBy": "backup"
+            }
+          ],
+          "queriesLastMinute": 0
+        },
+        "selfTelemetry": {
+          "endpoint": "http://127.0.0.1:4318",
+          "reachable": true,
+          "lastError": "fetch failed",
+          "lastSuccessAt": "2026-12-04T16:34:51.106Z",
+          "downSince": null,
+          "dropped": 0,
+          "exportedSpans": 560,
+          "exportedLogs": 1,
+          "buffered": 1
+        },
+        "reasoning": {
+          "adapter": "rules",
+          "available": true
+        }
+      }
+    }
+  ]
+}
