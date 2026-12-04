@@ -46,6 +46,7 @@ services:
       - --storage.tsdb.retention.time=2d
     volumes:
       - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
     ports: ["9090:9090"]
 
   loki:
@@ -59,6 +60,12 @@ services:
     command: ["-config.file=/etc/tempo/tempo.yaml"]
     volumes: ["./deploy/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro"]
     ports: ["3200:3200"]
+
+  lb:
+    image: haproxy:3.0-alpine
+    volumes: ["./deploy/lb/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["8080:8080", "8404:8404"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
 
 volumes:
   pgdata:
