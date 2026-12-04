@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InvalidTransitionError } from "../../src/core/index.js";
 import {
+  ExecuteIncident,
   ForbiddenError,
   SafetyRefusalError,
   VerificationRequiredError,
@@ -181,5 +182,89 @@ describe("execute → verify → close", () => {
     await run(h);
     await h.execute.close(incident.id, sre, "ok");
     await expect(h.execute.close(incident.id, sre, "again")).rejects.toBeInstanceOf(InvalidTransitionError);
+  });
+
+  it("CP3-R: a key replays its original outcome even after a re-plan replaced its plan", async () => {
+    const { h, incident } = await planned("M");
+    const req = { ...action(incident, "roll_back"), idempotencyKey: "m-replan", approve: true };
+    const first = await h.execute.requestAction(incident.id, req, engineer);
+    await run(h); // verify → symptom_persists → new plan
+    expect((await h.incidents.get(incident.id))!.plan!.id).not.toBe(req.planId);
+    const again = await h.execute.requestAction(incident.id, req, engineer);
+    expect(again.replayed).toBe(true);
+    expect(again.action.id).toBe(first.action.id);
+  });
+
+  it("CP3-R: concurrent requests with different keys — one runs, the others are refused and recorded", async () => {
+    const { h, incident } = await planned("A");
+    const a = action(incident, "roll_back");
+    const results = await Promise.allSettled(
+      ["k-1", "k-2", "k-3"].map((k) =>
+        h.execute.requestAction(incident.id, { ...a, idempotencyKey: k, approve: true }, engineer),
+      ),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.filter((r) => r.status === "rejected");
+    expect(rejected.every((r) => r.reason instanceof InvalidTransitionError)).toBe(true);
+    expect((await h.incidents.get(incident.id))!.execution!.actions).toHaveLength(1);
+    expect((await types(h, incident.id)).filter((t) => t === "action_refused")).toHaveLength(2);
+  });
+
+  it("CP3-R: the same key sent concurrently applies once and the rest are replays", async () => {
+    const { h, incident } = await planned("A");
+    const req = { ...action(incident, "roll_back"), idempotencyKey: "same", approve: true };
+    const results = await Promise.all(
+      [1, 2, 3].map(() => h.execute.requestAction(incident.id, req, engineer)),
+    );
+    expect(results.filter((r) => !r.replayed)).toHaveLength(1);
+    expect(new Set(results.map((r) => r.action.id)).size).toBe(1);
+  });
+
+  it("CP3-R: approving an action that cannot run is not_applicable, not 403", async () => {
+    const { h, incident } = await planned("H");
+    const req = { ...action(incident, "roll_back"), idempotencyKey: "h-pe", approve: true };
+    const err = (await h.execute
+      .requestAction(incident.id, req, engineer)
+      .catch((e: unknown) => e)) as SafetyRefusalError;
+    expect(err).toBeInstanceOf(SafetyRefusalError);
+    expect(err.decision.code).toBe("not_applicable");
+  });
+
+  it("CP3-R: a remediation that throws escalates instead of stranding the incident", async () => {
+    const { h, incident } = await planned("A");
+    const broken = new ExecuteIncident({
+      ...h,
+      remediation: {
+        execute: async () => {
+          throw new Error("cluster unreachable");
+        },
+        compensate: async () => {
+          throw new Error("unused");
+        },
+        observeAfter: async () => {
+          throw new Error("unused");
+        },
+      },
+    });
+    await broken.requestAction(
+      incident.id,
+      { ...action(incident, "roll_back"), idempotencyKey: "a-down", approve: true },
+      engineer,
+    );
+    await drainOutbox(h.incidents, broken);
+    expect((await h.incidents.get(incident.id))!.status).toBe("ESCALATED");
+    const esc = (await h.audit.history(incident.id)).find((e) => e.type === "incident_escalated")!;
+    expect(esc.note).toMatch(/cluster unreachable/);
+  });
+
+  it("CP3-R: the worker passes the planned idempotency class to the remediation", async () => {
+    const { h, incident } = await planned("A");
+    const res = await h.execute.requestAction(
+      incident.id,
+      { ...action(incident, "roll_back"), idempotencyKey: "a-class", approve: true },
+      engineer,
+    );
+    const planned_ = incident.plan!.actions.find((x) => x.level === "roll_back")!;
+    expect(res.action.idempotencyClass).toBe(planned_.idempotencyClass);
   });
 });
