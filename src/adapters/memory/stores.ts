@@ -4,8 +4,11 @@ import type {
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
+  Outbox,
+  OutboxJob,
   Reading,
 } from "../../app/repositories.js";
+import type { Assessment, Severity } from "../../core/index.js";
 import type { AuditStore } from "../../ports/audit-store.js";
 
 export class InMemoryObservations implements ObservationRepository {
@@ -18,8 +21,23 @@ export class InMemoryObservations implements ObservationRepository {
   }
 }
 
-export class InMemoryIncidents implements IncidentRepository {
+export class InMemoryIncidents implements IncidentRepository, Outbox {
   private readonly rows = new Map<string, IncidentRecord>();
+  private readonly jobs: OutboxJob[] = [];
+  async saveWithJobs(incident: IncidentRecord, jobs: readonly OutboxJob[]) {
+    this.rows.set(incident.id, incident);
+    for (const j of jobs) if (!this.jobs.some((q) => q.kind === j.kind && q.key === j.key)) this.jobs.push(j);
+  }
+  async updateAssessment(id: string, assessment: Assessment, severity: Severity, summary: string) {
+    const row = this.rows.get(id);
+    if (row) this.rows.set(id, { ...row, assessment, severity, summary });
+  }
+  async processNext(handler: (job: OutboxJob) => Promise<void>) {
+    const job = this.jobs.shift();
+    if (!job) return false;
+    await handler(job);
+    return true;
+  }
   async save(incident: IncidentRecord) {
     this.rows.set(incident.id, incident);
   }

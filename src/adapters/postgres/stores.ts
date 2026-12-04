@@ -4,8 +4,11 @@ import type {
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
+  Outbox,
+  OutboxJob,
   Reading,
 } from "../../app/repositories.js";
+import type { Assessment, Severity } from "../../core/index.js";
 import type { AuditStore } from "../../ports/audit-store.js";
 import type { Db } from "./db.js";
 
@@ -41,6 +44,7 @@ interface IncidentRow {
   attribution: IncidentRecord["attribution"];
   decision: IncidentRecord["decision"];
   plan: IncidentRecord["plan"];
+  execution: IncidentRecord["execution"];
 }
 
 const toIncident = (r: IncidentRow): IncidentRecord => ({
@@ -55,32 +59,60 @@ const toIncident = (r: IncidentRow): IncidentRecord => ({
   attribution: r.attribution ?? null,
   decision: r.decision ?? null,
   plan: r.plan ?? null,
+  execution: r.execution ?? null,
 });
+
+const UPSERT = `INSERT INTO incidents (id, scenario_id, reading, summary, status, severity, detected_at, assessment,
+    attribution, decision, plan, execution)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+  ON CONFLICT (id) DO UPDATE SET summary = EXCLUDED.summary, status = EXCLUDED.status,
+    severity = EXCLUDED.severity, assessment = EXCLUDED.assessment, attribution = EXCLUDED.attribution,
+    decision = EXCLUDED.decision, plan = EXCLUDED.plan, execution = EXCLUDED.execution, updated_at = now()`;
+const params = (i: IncidentRecord) => [
+  i.id,
+  i.scenarioId,
+  i.reading,
+  i.summary,
+  i.status,
+  i.severity,
+  i.detectedAt,
+  JSON.stringify(i.assessment),
+  JSON.stringify(i.attribution),
+  JSON.stringify(i.decision),
+  JSON.stringify(i.plan),
+  JSON.stringify(i.execution),
+];
 
 export class PgIncidents implements IncidentRepository {
   constructor(private readonly db: Db) {}
 
   async save(i: IncidentRecord) {
+    await this.db.query(UPSERT, params(i));
+  }
+
+  async saveWithJobs(i: IncidentRecord, jobs: readonly OutboxJob[]) {
+    const client = await this.db.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(UPSERT, params(i));
+      for (const j of jobs)
+        await client.query(
+          `INSERT INTO outbox (kind, incident_id, job_key) VALUES ($1, $2, $3) ON CONFLICT (kind, job_key) DO NOTHING`,
+          [j.kind, j.incidentId, j.key],
+        );
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  async updateAssessment(id: string, assessment: Assessment, severity: Severity, summary: string) {
     await this.db.query(
-      `INSERT INTO incidents (id, scenario_id, reading, summary, status, severity, detected_at, assessment,
-         attribution, decision, plan)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       ON CONFLICT (id) DO UPDATE SET summary = EXCLUDED.summary, status = EXCLUDED.status,
-         severity = EXCLUDED.severity, assessment = EXCLUDED.assessment, attribution = EXCLUDED.attribution,
-         decision = EXCLUDED.decision, plan = EXCLUDED.plan, updated_at = now()`,
-      [
-        i.id,
-        i.scenarioId,
-        i.reading,
-        i.summary,
-        i.status,
-        i.severity,
-        i.detectedAt,
-        JSON.stringify(i.assessment),
-        JSON.stringify(i.attribution),
-        JSON.stringify(i.decision),
-        JSON.stringify(i.plan),
-      ],
+      "UPDATE incidents SET assessment = $2, severity = $3, summary = $4, updated_at = now() WHERE id = $1",
+      [id, JSON.stringify(assessment), severity, summary],
     );
   }
 
@@ -177,5 +209,54 @@ export class PgAuditStore implements AuditStore {
       "INSERT INTO idempotency_keys (key, outcome) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING",
       [key, JSON.stringify(outcome)],
     );
+  }
+}
+
+/** Transactional outbox consumer: one job per call, claimed with FOR UPDATE SKIP LOCKED. */
+export class PgOutbox implements Outbox {
+  constructor(
+    private readonly db: Db,
+    private readonly maxAttempts = 3,
+  ) {}
+
+  async processNext(handler: (job: OutboxJob) => Promise<void>) {
+    const client = await this.db.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows } = await client.query<{
+        id: string;
+        kind: OutboxJob["kind"];
+        incident_id: string;
+        job_key: string;
+        attempts: number;
+      }>(
+        `SELECT id, kind, incident_id, job_key, attempts FROM outbox WHERE processed_at IS NULL
+         ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      );
+      const row = rows[0];
+      if (!row) {
+        await client.query("COMMIT");
+        return false;
+      }
+      try {
+        await handler({ kind: row.kind, incidentId: row.incident_id, key: row.job_key });
+        await client.query("UPDATE outbox SET processed_at = now(), attempts = attempts + 1 WHERE id = $1", [
+          row.id,
+        ]);
+      } catch (err) {
+        const give = row.attempts + 1 >= this.maxAttempts;
+        await client.query(
+          `UPDATE outbox SET attempts = attempts + 1, last_error = $2${give ? ", processed_at = now()" : ""} WHERE id = $1`,
+          [row.id, (err as Error).message],
+        );
+      }
+      await client.query("COMMIT");
+      return true;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 }

@@ -133,6 +133,7 @@ export class ObserveScenario {
       attribution: null,
       decision: null,
       plan: null,
+      execution: null,
     };
     await this.deps.incidents.save(incident);
     await this.deps.audit.append([
@@ -187,7 +188,7 @@ export class ObserveScenario {
         }),
       );
     }
-    await this.deps.incidents.save(updated);
+    await this.deps.incidents.updateAssessment(updated.id, assessment, level, updated.summary);
     await this.deps.audit.append(events);
     return updated;
   }
