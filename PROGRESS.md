@@ -175,14 +175,40 @@ npm run api   # then npm run ui:dev → replay A → Confirm cause → Propose r
 
 ---
 
-## CP3 — Safety, execution, verify (R5, R6, R11, R12) — 17:15–20:00
-- [ ] Chain-of-Responsibility safety gate; Command + Saga (simulated cluster + Git PR adapters) with compensations
-- [ ] Transactional outbox, separate worker, idempotency + `action_replayed`; §12 validation order + three distinct 409s
-- [ ] Split verification (`cause_removed` / `symptom_resolved`) with hold period; closure rules
-- Scenarios: F, G, H, M; idempotency test; closure-refusal test
+## CP3 — Safety, execution, verify (R5, R6, R11, R12) — 17:15–19:20
+| Task | Owner | Issue → PR | Status |
+|---|---|---|---|
+| Safety gate as a Chain of Responsibility (applicability → human recency → emergency → self-heal ownership → idempotency → blast radius → autonomy → approval); refusal codes `recent_human_change`, `approval_required`, `self_heal_conflict`, `not_applicable`; the planner applies the same autonomy rule | T1 joynto7 | #53 → #59 | `[x]` merged |
+| Split verification: cause removed vs symptom resolved for a 5m hold period (1m buckets); re-plan from a verification never repeats the rollback; error budget consumed at closure | T1 joynto7 | #54 → #59 | `[x]` merged |
+| Scenario M (metastable retry storm) + plant model in fixtures for the simulated cluster | T1 joynto7 | #55 → #59 | `[x]` merged |
+| Simulated cluster (labelled simulated) with a self-heal controller + GitOps revert saga (revert → PR → approval → CI → merge → sync) with compensation in reverse; `SIM_SAGA_FAULTS` fault injection | T3 Azizul-Islam-Efath | #56 → #60 | `[x]` merged |
+| §12-ordered action requests, transactional outbox (`FOR UPDATE SKIP LOCKED`) + `npm run worker`, verify → re-plan / escalate after 2 attempts, human closure with budget; migration 003; recompute keeps the plan (#48) | T2 GitBintt | #57 → #61 | `[x]` merged |
+| API `POST /incidents/:id/actions` (202 queued / 200 replay) and `/closure`, distinct 403/404/409 codes with the gate trail; UI: approve & run buttons, saga steps, verification card, close with budget | T4 ArafatSany7 | #58 → #62 | `[x]` merged |
 
-### CP3-R — Independent review (second Claude account)
-- Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
+**Scenario results (live: API + worker + Postgres, rules adapter):**
+
+| Scenario | Result |
+|---|---|
+| A | run without approval → 409 `recent_human_change` (author, 9m); platform-engineer approves → saga 6/6 steps → cause removed + symptom resolved (5m held) → closed RESOLVED, 1.64% of the 30-day budget |
+| F | refusal names the human author, 22m and the emergency marker |
+| G | `channel: direct` → 409 `self_heal_conflict` (mesh-sync); Git revert → recovered |
+| H | previous host also unhealthy → plan escalates; the revert is refused `not_applicable` |
+| M | revert removes the cause but the retry storm persists → `symptom_persists` → re-plan to shed load at the edge (held: drops_traffic + autonomy) → approved → recovered → closed, 3.14% of the budget |
+| Saga fault | `SIM_SAGA_FAULTS=corrected/A=ci` → steps compensated in reverse → ESCALATED with the saga steps |
+
+**Found during the live check:** at autonomy L1 the planner showed M's revert as "may proceed" while the gate refused it. Fixed in core (`fix(core): hold plan actions the autonomy level gates`) before merge.
+
+**Verify:**
+```
+npm ci && npm run db:migrate && npm run check
+npm run api & npm run worker & npm run ui:dev   # replay A → confirm → plan → Approve & run (Platform Engineer) → Close
+```
+**Test results (19:03, integrated tree):** `Test Files 19 passed · Tests 157 passed`; UI build ✓; CI green on #59–#62.
+
+**Open follow-ups:** duplicate open incidents under concurrent replay (#47), human recency from merge/sync time and the merger (#49), nits (#51). The simulated cluster state lives in the worker process and resets when it restarts.
+
+### CP3-R — Independent review — tracked in #63
+- Pending: run before CP4 starts.
 
 ---
 
