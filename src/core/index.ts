@@ -10,3 +10,4 @@ export * from "./impact/blast-radius.js";
 export * from "./impact/severity.js";
 export * from "./assess.js";
 export * from "./attribution/attribute.js";
+export * from "./decide/recovery-plan.js";
