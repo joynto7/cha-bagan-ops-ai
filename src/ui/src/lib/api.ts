@@ -19,6 +19,15 @@ import type {
   VerificationRecord,
 } from "../../../app/repositories.js";
 import type { IncidentSummary } from "../../../ports/incident-command.js";
+import type { AnalysisView, ObserveView } from "../../../app/advanced.js";
+import type { BudgetingMethod, Calibration, Feedback, FeedbackVerdict } from "../../../core/index.js";
+
+export type { AnalysisView, ObserveView, BudgetingMethod, Calibration, Feedback, FeedbackVerdict };
+export interface AdvancedEntry {
+  id: string;
+  title: string;
+  variantOf: string | null;
+}
 
 export type {
   ActionRecord,
@@ -129,7 +138,21 @@ export const api = {
     call<AgentControls>("/agent/kill-switch", { method: "POST", body: JSON.stringify({ on, rationale }) }),
   recompute: (id: string) =>
     call<IncidentRecord>(`/incidents/${id}/recompute`, { method: "POST", body: "{}" }),
+  // CP5
+  advancedCases: () => call<{ cases: AdvancedEntry[] }>("/advanced"),
+  analysis: (id: string) => call<AnalysisView>(`/advanced/${id}/analysis`),
+  feedback: (id: string, body: { verdict: FeedbackVerdict; change_id?: string; note: string }) =>
+    call<{ feedback: Feedback }>(`/advanced/${id}/feedback`, { method: "POST", body: JSON.stringify(body) }),
+  calibration: () => call<Calibration & { brokenPaths: string[] }>("/calibration"),
+  observe: (method: BudgetingMethod) => call<ObserveView>(`/observe/slo?method=${method}`),
 };
+
+/** Evidence links open the exact query the analysis cited (served by the API, readable JSON). */
+export const queryHref = (caseId: string, language: string, text: string) =>
+  `/api/advanced/${encodeURIComponent(caseId)}/query?lang=${encodeURIComponent(language)}&q=${encodeURIComponent(text)}`;
+export const pirHref = (caseId: string) => `/api/advanced/${encodeURIComponent(caseId)}/pir`;
+export const exportHref = (format: "openslo" | "prometheus", method: BudgetingMethod) =>
+  `/api/observe/slo/export?format=${format}&method=${method}`;
 
 export interface Trajectory {
   incidentId: string;
