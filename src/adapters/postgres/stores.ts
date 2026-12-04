@@ -1,8 +1,9 @@
 /** Postgres implementations of the observation, incident and audit stores. */
-import type { Actor, HistoryEvent, HistoryEventType, ObservationSet } from "../../core/index.js";
+import type { Actor, Feedback, HistoryEvent, HistoryEventType, ObservationSet } from "../../core/index.js";
 import type {
   AgentControls,
   ControlStore,
+  FeedbackStore,
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
@@ -322,5 +323,22 @@ export class PgControls implements ControlStore {
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
       [JSON.stringify(c)],
     );
+  }
+}
+
+export class PgFeedback implements FeedbackStore {
+  constructor(private readonly db: Db) {}
+  async add(f: Feedback) {
+    await this.db.query("INSERT INTO analysis_feedback (id, case_id, body) VALUES ($1, $2, $3)", [
+      f.id,
+      f.caseId,
+      JSON.stringify(f),
+    ]);
+  }
+  async list(): Promise<Feedback[]> {
+    const { rows } = await this.db.query<{ body: Feedback }>(
+      "SELECT body FROM analysis_feedback ORDER BY created_at, id",
+    );
+    return rows.map((r) => r.body);
   }
 }

@@ -1,8 +1,9 @@
 /** In-memory stores for unit tests and for running without Postgres. Same contracts as Postgres. */
-import type { HistoryEvent, ObservationSet } from "../../core/index.js";
+import type { Feedback, HistoryEvent, ObservationSet } from "../../core/index.js";
 import type {
   AgentControls,
   ControlStore,
+  FeedbackStore,
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
@@ -96,5 +97,15 @@ export class InMemoryControls implements ControlStore {
   }
   async set(c: AgentControls) {
     this.value = c;
+  }
+}
+
+export class InMemoryFeedback implements FeedbackStore {
+  private readonly rows: Feedback[] = [];
+  async add(f: Feedback) {
+    this.rows.push(f);
+  }
+  async list() {
+    return [...this.rows];
   }
 }

@@ -3,6 +3,7 @@
  * them back from here (no re-ingest after a config change).
  */
 import type {
+  Feedback,
   Actor,
   Approval,
   Assessment,
@@ -97,6 +98,12 @@ export interface AgentControls {
   readonly changedBy: Actor | null;
   readonly changedAt: string | null;
   readonly rationale: string | null;
+}
+
+/** R14: append-only operator feedback on advanced analyses. */
+export interface FeedbackStore {
+  add(feedback: Feedback): Promise<void>;
+  list(): Promise<Feedback[]>;
 }
 
 export interface ControlStore {
