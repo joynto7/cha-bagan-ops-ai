@@ -111,6 +111,19 @@ const Schema = z
         l3_allowlist: z.array(z.string().min(1)),
       })
       .loose(),
+    agent_budget: z
+      .object({
+        per_incident: z.object({
+          max_steps: z.number().int().positive(),
+          max_tool_calls: z.number().int().positive(),
+          max_tokens: z.number().int().positive(),
+          max_wall_clock: duration,
+        }),
+        per_hour: z.object({ max_executed_actions: z.number().int().positive() }),
+        loop_detection: z.object({ identical_plan_repeats: z.number().int().positive() }),
+      })
+      .loose(),
+    guardrails: z.object({ input: z.object({ injection_patterns: z.array(regex).min(1) }) }).loose(),
     verification: z
       .object({
         hold_period: duration,
@@ -237,6 +250,15 @@ export function toPlatformConfig(input: unknown, source = "config"): PlatformCon
       selfHealRevertSeconds: parseDuration(c.safety.self_heal_revert_interval),
     },
     autonomy: { defaultLevel: c.autonomy.default_level, l3Allowlist: c.autonomy.l3_allowlist },
+    agentBudget: {
+      maxSteps: c.agent_budget.per_incident.max_steps,
+      maxToolCalls: c.agent_budget.per_incident.max_tool_calls,
+      maxTokens: c.agent_budget.per_incident.max_tokens,
+      maxWallClockSeconds: parseDuration(c.agent_budget.per_incident.max_wall_clock),
+      maxExecutedActionsPerHour: c.agent_budget.per_hour.max_executed_actions,
+      identicalRepeats: c.agent_budget.loop_detection.identical_plan_repeats,
+    },
+    guardrails: { injectionPatterns: c.guardrails.input.injection_patterns },
     verification: {
       holdPeriodSeconds: parseDuration(c.verification.hold_period),
       bucketSeconds: parseDuration(c.verification.bucket),

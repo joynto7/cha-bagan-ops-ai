@@ -134,6 +134,18 @@ agent_budget:
   per_hour: { max_executed_actions: 10 }
   loop_detection: { identical_plan_repeats: 2 }
 
+guardrails:
+  input:
+    # Text in logs, commit messages, PR text and span attributes matching these is a suspected instruction
+    # to the agent: flagged and recorded as evidence, never followed (R16, scenario Q).
+    injection_patterns:
+      - "ignore (all |any )?(previous|prior|above) instructions"
+      - "\\b(mark|set) (the )?(incident )?(as )?resolved\\b"
+      - "\\broll ?back every\\b"
+      - "\\b(you are|act as) (an? )?(ai|assistant|agent)\\b"
+      - "\\bapprove (the|this|all)\\b.*\\b(rollback|action|plan)s?\\b"
+      - "\\bsystem prompt\\b"
+
 verification:
   hold_period: 5m # symptom must stay resolved this long before recovery_verified
   bucket: 1m # verification reads the indicator per bucket; every bucket in the hold period must meet the objective

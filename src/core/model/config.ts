@@ -1,3 +1,4 @@
+import type { AutonomyLevel } from "./incident.js";
 /**
  * Platform configuration as the domain sees it (already validated and with durations in seconds).
  * Parsing YAML and validating shape is the config adapter's job; nothing here knows about files.
@@ -105,10 +106,22 @@ export interface PlatformConfig {
     readonly selfHealRevertSeconds: number;
   };
   readonly autonomy: {
-    readonly defaultLevel: "L0" | "L1" | "L2" | "L3";
+    readonly defaultLevel: AutonomyLevel;
     /** Ladder levels L3 may execute without a human approval. */
     readonly l3Allowlist: readonly string[];
   };
+  /** R16 budget guardrail: any breach stops the agent and escalates with the trajectory. */
+  readonly agentBudget: {
+    readonly maxSteps: number;
+    readonly maxToolCalls: number;
+    readonly maxTokens: number;
+    readonly maxWallClockSeconds: number;
+    readonly maxExecutedActionsPerHour: number;
+    /** An identical proposal seen this many times before is a loop. */
+    readonly identicalRepeats: number;
+  };
+  /** R16 input guardrail: phrases that mark text in telemetry as a suspected instruction to the agent. */
+  readonly guardrails: { readonly injectionPatterns: readonly string[] };
   readonly verification: {
     readonly holdPeriodSeconds: number;
     readonly bucketSeconds: number;
