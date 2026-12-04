@@ -1,9 +1,11 @@
 import { Bell, BellOff, Clock } from "lucide-react";
+import { CountUp, plain } from "@/components/count-up";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Assessment } from "@/lib/api";
 import { seconds } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export function BurnLadder({ a }: { a: Assessment }) {
   const l = a.ladder;
@@ -13,8 +15,10 @@ export function BurnLadder({ a }: { a: Assessment }) {
         <CardTitle>Burn-rate ladder</CardTitle>
         <CardDescription>
           Single-window burn over the observed {seconds(l.observedSeconds)}:{" "}
-          <span className="text-foreground font-semibold tabular-nums">{l.singleWindow.burnRate}x</span> ·
-          budget {(l.errorBudget * 100).toFixed(2)}% · missing history assumed{" "}
+          <span className="text-foreground text-base font-semibold tabular-nums">
+            <CountUp value={l.singleWindow.burnRate} format={plain(l.singleWindow.burnRate)} />x
+          </span>{" "}
+          · budget {(l.errorBudget * 100).toFixed(2)}% · missing history assumed{" "}
           <span className="text-foreground">{l.assumption.replace("_", " ")}</span>
         </CardDescription>
       </CardHeader>
@@ -31,30 +35,47 @@ export function BurnLadder({ a }: { a: Assessment }) {
           </TableHeader>
           <TableBody>
             {l.tiers.map((t) => (
-              <TableRow key={t.tier}>
+              <TableRow
+                key={t.tier}
+                className={cn(
+                  t.fires && "bg-sev-1/[0.05] hover:bg-sev-1/[0.08]",
+                  !t.fires && t.projectedFireSeconds !== null && "bg-sev-2/[0.06] hover:bg-sev-2/[0.1]",
+                )}
+              >
                 <TableCell className="font-medium">
-                  {t.tier} <span className="text-muted-foreground text-xs">{t.action}</span>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "h-5 w-1 rounded-full",
+                        t.fires ? "bg-sev-1" : t.projectedFireSeconds !== null ? "bg-sev-2" : "bg-border",
+                      )}
+                    />
+                    {t.tier} <span className="text-muted-foreground text-xs font-normal">{t.action}</span>
+                  </span>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{t.threshold}x</TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">{t.threshold}x</TableCell>
                 <TableCell className="text-right tabular-nums" title={t.long.assumption ?? "fully observed"}>
-                  {seconds(t.long.windowSeconds)} · {t.long.burnRate}x
+                  <span className="text-muted-foreground">{seconds(t.long.windowSeconds)} · </span>
+                  <span className="font-medium">{t.long.burnRate}x</span>
                   {t.long.coverage < 1 && <span className="text-muted-foreground"> *</span>}
                 </TableCell>
                 <TableCell className="text-right tabular-nums" title={t.short.assumption ?? "fully observed"}>
-                  {seconds(t.short.windowSeconds)} · {t.short.burnRate}x
+                  <span className="text-muted-foreground">{seconds(t.short.windowSeconds)} · </span>
+                  <span className="font-medium">{t.short.burnRate}x</span>
                   {t.short.coverage < 1 && <span className="text-muted-foreground"> *</span>}
                 </TableCell>
                 <TableCell>
                   {t.fires ? (
-                    <Badge variant="destructive">
+                    <Badge className="bg-sev-1 h-6 px-2.5 font-semibold text-white">
                       <Bell aria-hidden /> fires
                     </Badge>
                   ) : t.projectedFireSeconds !== null ? (
-                    <Badge variant="outline">
+                    <Badge variant="outline" className="border-sev-2/50 text-warn-ink h-6 px-2.5">
                       <Clock aria-hidden /> in {seconds(t.projectedFireSeconds)} if sustained
                     </Badge>
                   ) : (
-                    <Badge variant="secondary">
+                    <Badge variant="secondary" className="text-muted-foreground h-6 px-2.5">
                       <BellOff aria-hidden /> quiet
                     </Badge>
                   )}
@@ -63,7 +84,7 @@ export function BurnLadder({ a }: { a: Assessment }) {
             ))}
           </TableBody>
         </Table>
-        <p className="text-muted-foreground mt-2 text-xs">
+        <p className="text-muted-foreground mt-3 text-xs">
           * window longer than the data; hover for the stated assumption. A tier fires only when both windows
           exceed its threshold.
         </p>

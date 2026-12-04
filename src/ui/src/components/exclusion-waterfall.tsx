@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Assessment } from "@/lib/api";
 import { count, pct } from "@/lib/format";
+import { prefersReducedMotion } from "@/lib/motion";
 
 const KEPT = "#257de0"; // sequential blue: requests that count
 const REMOVED = "#a3a3a3"; // neutral: requests a rule removed
@@ -15,6 +16,7 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
     ...path.rules.map((r) => ({ step: r.ruleId, value: r.removedTotal, kept: false })),
     { step: "Counted in SLI", value: path.value.total, kept: true },
   ];
+  const animate = !prefersReducedMotion();
   return (
     <Card>
       <CardHeader>
@@ -22,7 +24,19 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
         <CardDescription>Which requests the SLI leaves out, and what each rule changes</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="h-44" role="img" aria-label="Requests removed by each exclusion rule">
+        <div className="text-muted-foreground flex flex-wrap gap-4 text-xs" aria-hidden>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: KEPT }} /> requests that count
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ background: REMOVED }} /> removed by a rule
+          </span>
+        </div>
+        <div
+          className="text-muted-foreground h-44"
+          role="img"
+          aria-label="Requests removed by each exclusion rule"
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24 }} barCategoryGap={6}>
               <XAxis
@@ -47,10 +61,19 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
                 contentStyle={{
                   background: "var(--popover)",
                   border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  boxShadow: "var(--shadow-lift)",
                   fontSize: 12,
                 }}
               />
-              <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={18}>
+              <Bar
+                dataKey="value"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={18}
+                isAnimationActive={animate}
+                animationDuration={700}
+                animationEasing="ease-out"
+              >
                 {rows.map((r) => (
                   <Cell key={r.step} fill={r.kept ? KEPT : REMOVED} />
                 ))}
@@ -69,11 +92,16 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
           <TableBody>
             {path.rules.map((r) => (
               <TableRow key={r.ruleId}>
-                <TableCell className="font-medium">{r.ruleId}</TableCell>
-                <TableCell className="text-muted-foreground">{r.explanation}</TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="font-medium">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="size-2 rounded-full" style={{ background: REMOVED }} aria-hidden />
+                    {r.ruleId}
+                  </span>
+                </TableCell>
+                <TableCell className="text-muted-foreground whitespace-normal">{r.explanation}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
                   {pct(r.withoutRule.sli, 3)}{" "}
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-muted-foreground text-xs font-normal">
                     ({count(r.withoutRule.errors)}/{count(r.withoutRule.total)})
                   </span>
                 </TableCell>
@@ -82,7 +110,7 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
             <TableRow>
               <TableCell className="font-medium">none</TableCell>
               <TableCell className="text-muted-foreground">no exclusions applied</TableCell>
-              <TableCell className="text-right tabular-nums">{pct(path.raw.sli, 3)}</TableCell>
+              <TableCell className="text-right font-medium tabular-nums">{pct(path.raw.sli, 3)}</TableCell>
             </TableRow>
           </TableBody>
         </Table>
