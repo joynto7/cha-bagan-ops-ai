@@ -162,5 +162,5 @@ describe.skipIf(!available)("chaos: worker and LLM adapter killed mid-incident (
     const status = await reasoning.status();
     expect(status.available).toBe(false);
     expect(status.reason).toMatch(/circuit open/);
-  });
+  }, 30_000); // Postgres round trips under the full suite can pass the 5 s default
 });
