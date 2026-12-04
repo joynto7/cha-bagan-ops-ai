@@ -9,6 +9,8 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: {
     port: 5173,
+    // Bind IPv4 explicitly: "localhost" alone may resolve to [::1] only, which breaks 127.0.0.1.
+    host: "127.0.0.1",
     // Types and contracts are shared with the backend (src/core, src/contracts).
     fs: { allow: [path.resolve(import.meta.dirname, "../..")] },
     proxy: {
