@@ -1,5 +1,5 @@
 /**
- * Local open-weight model (default: Qwen 3.5 9B served by Ollama) behind the Reasoning port, spoken to
+ * Local open-weight model (default: Qwen 3.5 4B served by Ollama) behind the Reasoning port, spoken to
  * through the OpenAI-compatible `/chat/completions` endpoint with plain `fetch` — the same adapter works
  * with Ollama, llama.cpp server, vLLM or LM Studio. Answers are constrained with the zod schema as a
  * JSON schema (`response_format`), then validated by LlmReasoning like every other model.

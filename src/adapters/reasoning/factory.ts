@@ -1,7 +1,7 @@
 /**
  * Chooses the Reasoning adapter from `config/platform.yaml` (`reasoning.adapter`) — swapping is a
  * configuration change only. `llm` wraps the model chosen by `reasoning.llm.provider` — a local
- * open-weight model (Qwen 3.5 9B via Ollama) or Claude — in a circuit breaker that falls back to the rules.
+ * open-weight model (Qwen 3.5 4B via Ollama) or Claude — in a circuit breaker that falls back to the rules.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
