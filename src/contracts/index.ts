@@ -31,3 +31,27 @@ export interface ErrorBody {
   readonly message: string;
   readonly detail: Readonly<Record<string, unknown>>;
 }
+
+/** POST /incidents/:id/attribution — confirm the pipeline's cause, decline it, or supply one. */
+export const AttributionReview = z.discriminatedUnion("decision", [
+  z.strictObject({ decision: z.literal("confirm"), note: z.string().max(500).optional() }),
+  z.strictObject({ decision: z.literal("decline"), reason: z.string().min(1).max(500) }),
+  z.strictObject({
+    decision: z.literal("correct"),
+    object_kind: z.string().min(1),
+    object_name: z.string().min(1),
+    field: z.string().min(1),
+    previous_value: z.string(),
+    current_value: z.string(),
+    change_event: z.string().min(1),
+    ruled_out: z.array(z.string().min(1)).min(1),
+  }),
+]);
+export type AttributionReview = z.infer<typeof AttributionReview>;
+
+export const RevisionsQuery = z.object({
+  scenario: z.string().min(1).max(32),
+  reading: Reading.default("corrected"),
+  repository: z.string().optional(),
+  path: z.string().optional(),
+});
