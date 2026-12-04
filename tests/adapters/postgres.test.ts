@@ -82,9 +82,24 @@ describe.skipIf(!available)("Postgres stores", () => {
       severity: "SEV-3" as const,
       detectedAt: "2026-12-02T20:05:00.000Z",
       assessment: {} as never,
+      attribution: null,
+      decision: null,
+      plan: null,
     };
     await incidents.save(record);
     expect(await incidents.get(id)).toEqual(record);
+    const decided = {
+      ...record,
+      status: "ATTRIBUTED" as const,
+      decision: {
+        decision: "confirmed" as const,
+        actor: { id: "t", role: "on-call-sre" as const },
+        at: record.detectedAt,
+        note: "ok",
+      },
+    };
+    await incidents.save(decided);
+    expect(await incidents.get(id)).toEqual(decided);
     expect((await incidents.findOpen(key, "corrected"))?.id).toBe(id);
     await db.query("DELETE FROM incidents WHERE id = $1", [id]);
   });

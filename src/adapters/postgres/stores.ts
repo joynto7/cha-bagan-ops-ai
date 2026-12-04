@@ -38,6 +38,9 @@ interface IncidentRow {
   severity: IncidentRecord["severity"];
   detected_at: Date;
   assessment: IncidentRecord["assessment"];
+  attribution: IncidentRecord["attribution"];
+  decision: IncidentRecord["decision"];
+  plan: IncidentRecord["plan"];
 }
 
 const toIncident = (r: IncidentRow): IncidentRecord => ({
@@ -49,6 +52,9 @@ const toIncident = (r: IncidentRow): IncidentRecord => ({
   severity: r.severity,
   detectedAt: r.detected_at.toISOString(),
   assessment: r.assessment,
+  attribution: r.attribution ?? null,
+  decision: r.decision ?? null,
+  plan: r.plan ?? null,
 });
 
 export class PgIncidents implements IncidentRepository {
@@ -56,10 +62,12 @@ export class PgIncidents implements IncidentRepository {
 
   async save(i: IncidentRecord) {
     await this.db.query(
-      `INSERT INTO incidents (id, scenario_id, reading, summary, status, severity, detected_at, assessment)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO incidents (id, scenario_id, reading, summary, status, severity, detected_at, assessment,
+         attribution, decision, plan)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (id) DO UPDATE SET summary = EXCLUDED.summary, status = EXCLUDED.status,
-         severity = EXCLUDED.severity, assessment = EXCLUDED.assessment, updated_at = now()`,
+         severity = EXCLUDED.severity, assessment = EXCLUDED.assessment, attribution = EXCLUDED.attribution,
+         decision = EXCLUDED.decision, plan = EXCLUDED.plan, updated_at = now()`,
       [
         i.id,
         i.scenarioId,
@@ -69,6 +77,9 @@ export class PgIncidents implements IncidentRepository {
         i.severity,
         i.detectedAt,
         JSON.stringify(i.assessment),
+        JSON.stringify(i.attribution),
+        JSON.stringify(i.decision),
+        JSON.stringify(i.plan),
       ],
     );
   }
