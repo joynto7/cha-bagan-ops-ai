@@ -12,7 +12,7 @@ export function SliCard({ a }: { a: Assessment }) {
   return (
     <Card>
       <CardHeader>
-        <CardDescription>User-visible SLI at {a.sli.measuredAt}</CardDescription>
+        <CardDescription>User-visible SLI · {a.sli.measuredAt}</CardDescription>
         <CardTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
           <CountUp
             value={req.sli}
@@ -35,9 +35,9 @@ export function SliCard({ a }: { a: Assessment }) {
           ) : (
             <XCircle className="size-4" aria-hidden />
           )}
-          <span>{meets ? "Within objective" : "Below objective"} over the observed window</span>
+          <span>{meets ? "Within objective" : "Below objective"}</span>
         </div>
-        <dl className="divide-border grid grid-cols-[auto_1fr] divide-y rounded-xl border tabular-nums">
+        <dl className="grid grid-cols-[auto_1fr] rounded-xl border text-[13px] tabular-nums [&>*:nth-child(n+3)]:border-t">
           <dt className="text-muted-foreground px-3 py-2">Request path</dt>
           <dd className="px-3 py-2 text-right font-medium">
             {count(req.errors)} / {count(req.total)} failed
@@ -48,7 +48,7 @@ export function SliCard({ a }: { a: Assessment }) {
           </dd>
           <dt className="text-muted-foreground px-3 py-2">Paths agree</dt>
           <dd className={cn("px-3 py-2 text-right font-medium", !a.sli.pathsAgree && "text-warn-ink")}>
-            {a.sli.pathsAgree ? "yes" : "no — see notes"}
+            {a.sli.pathsAgree ? "✓ yes" : "no — see notes"}
           </dd>
         </dl>
         {a.sli.metrics.notes.map((n) => (

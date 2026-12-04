@@ -5,8 +5,8 @@ import type { Assessment } from "@/lib/api";
 import { count, pct } from "@/lib/format";
 import { prefersReducedMotion } from "@/lib/motion";
 
-const KEPT = "#257de0"; // sequential blue: requests that count
-const REMOVED = "#a3a3a3"; // neutral: requests a rule removed
+const KEPT = "var(--measured)"; // sequential blue: requests that count
+const REMOVED = "var(--neutral-mark)"; // neutral: requests a rule removed
 
 /** Each exclusion rule as a step from all requests down to what the SLI charges. */
 export function ExclusionWaterfall({ a }: { a: Assessment }) {
@@ -21,72 +21,74 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
     <Card>
       <CardHeader>
         <CardTitle>Exclusions</CardTitle>
-        <CardDescription>Which requests the SLI leaves out, and what each rule changes</CardDescription>
+        <CardDescription>What each rule removes from the SLI</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="text-muted-foreground flex flex-wrap gap-4 text-xs" aria-hidden>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm" style={{ background: KEPT }} /> requests that count
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm" style={{ background: REMOVED }} /> removed by a rule
-          </span>
-        </div>
-        <div
-          className="text-muted-foreground h-44"
-          role="img"
-          aria-label="Requests removed by each exclusion rule"
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24 }} barCategoryGap={6}>
-              <XAxis
-                type="number"
-                tickFormatter={count}
-                stroke="currentColor"
-                fontSize={11}
-                tickLine={false}
-              />
-              <YAxis
-                type="category"
-                dataKey="step"
-                width={150}
-                stroke="currentColor"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                cursor={{ fill: "var(--muted)" }}
-                formatter={(v) => [count(Number(v)), "requests"]}
-                contentStyle={{
-                  background: "var(--popover)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 10,
-                  boxShadow: "var(--shadow-lift)",
-                  fontSize: 12,
-                }}
-              />
-              <Bar
-                dataKey="value"
-                radius={[0, 6, 6, 0]}
-                maxBarSize={18}
-                isAnimationActive={animate}
-                animationDuration={700}
-                animationEasing="ease-out"
-              >
-                {rows.map((r) => (
-                  <Cell key={r.step} fill={r.kept ? KEPT : REMOVED} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+      <CardContent className="grid gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="space-y-3">
+          <div className="text-muted-foreground flex flex-wrap gap-4 text-xs" aria-hidden>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm" style={{ background: KEPT }} /> requests that count
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm" style={{ background: REMOVED }} /> removed by a rule
+            </span>
+          </div>
+          <div
+            className="text-muted-foreground h-44"
+            role="img"
+            aria-label="Requests removed by each exclusion rule"
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 24 }} barCategoryGap={6}>
+                <XAxis
+                  type="number"
+                  tickFormatter={count}
+                  stroke="currentColor"
+                  fontSize={11}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="step"
+                  width={150}
+                  stroke="currentColor"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--muted)" }}
+                  formatter={(v) => [count(Number(v)), "requests"]}
+                  contentStyle={{
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 10,
+                    boxShadow: "var(--shadow-lift)",
+                    fontSize: 12,
+                  }}
+                />
+                <Bar
+                  dataKey="value"
+                  radius={[0, 6, 6, 0]}
+                  maxBarSize={18}
+                  isAnimationActive={animate}
+                  animationDuration={700}
+                  animationEasing="ease-out"
+                >
+                  {rows.map((r) => (
+                    <Cell key={r.step} fill={r.kept ? KEPT : REMOVED} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </div>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Rule</TableHead>
-              <TableHead>What it removed</TableHead>
-              <TableHead className="text-right">SLI without this rule</TableHead>
+              <TableHead>Removed</TableHead>
+              <TableHead className="text-right">SLI without it</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -109,7 +111,7 @@ export function ExclusionWaterfall({ a }: { a: Assessment }) {
             ))}
             <TableRow>
               <TableCell className="font-medium">none</TableCell>
-              <TableCell className="text-muted-foreground">no exclusions applied</TableCell>
+              <TableCell className="text-muted-foreground">no exclusions</TableCell>
               <TableCell className="text-right font-medium tabular-nums">{pct(path.raw.sli, 3)}</TableCell>
             </TableRow>
           </TableBody>
