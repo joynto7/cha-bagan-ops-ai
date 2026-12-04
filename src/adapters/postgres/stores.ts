@@ -1,6 +1,8 @@
 /** Postgres implementations of the observation, incident and audit stores. */
 import type { Actor, HistoryEvent, HistoryEventType, ObservationSet } from "../../core/index.js";
 import type {
+  AgentControls,
+  ControlStore,
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
@@ -46,6 +48,8 @@ interface IncidentRow {
   decision: IncidentRecord["decision"];
   plan: IncidentRecord["plan"];
   execution: IncidentRecord["execution"];
+  autonomy: IncidentRecord["autonomy"];
+  agent: IncidentRecord["agent"];
 }
 
 const toIncident = (r: IncidentRow): IncidentRecord => ({
@@ -61,14 +65,17 @@ const toIncident = (r: IncidentRow): IncidentRecord => ({
   decision: r.decision ?? null,
   plan: r.plan ?? null,
   execution: r.execution ?? null,
+  autonomy: r.autonomy ?? null,
+  agent: r.agent ?? null,
 });
 
 const UPSERT = `INSERT INTO incidents (id, scenario_id, reading, summary, status, severity, detected_at, assessment,
-    attribution, decision, plan, execution)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    attribution, decision, plan, execution, autonomy, agent)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
   ON CONFLICT (id) DO UPDATE SET summary = EXCLUDED.summary, status = EXCLUDED.status,
     severity = EXCLUDED.severity, assessment = EXCLUDED.assessment, attribution = EXCLUDED.attribution,
-    decision = EXCLUDED.decision, plan = EXCLUDED.plan, execution = EXCLUDED.execution, updated_at = now()`;
+    decision = EXCLUDED.decision, plan = EXCLUDED.plan, execution = EXCLUDED.execution,
+    autonomy = EXCLUDED.autonomy, agent = EXCLUDED.agent, updated_at = now()`;
 const params = (i: IncidentRecord) => [
   i.id,
   i.scenarioId,
@@ -82,6 +89,8 @@ const params = (i: IncidentRecord) => [
   JSON.stringify(i.decision),
   JSON.stringify(i.plan),
   JSON.stringify(i.execution),
+  JSON.stringify(i.autonomy ?? null),
+  JSON.stringify(i.agent ?? null),
 ];
 
 export class PgIncidents implements IncidentRepository {
@@ -295,5 +304,23 @@ export class PgOutbox implements Outbox {
     } finally {
       client.release();
     }
+  }
+}
+
+/** The kill switch and its audit fields, one row (R15). */
+export class PgControls implements ControlStore {
+  constructor(private readonly db: Db) {}
+  async get(): Promise<AgentControls> {
+    const { rows } = await this.db.query<{ value: AgentControls }>(
+      "SELECT value FROM agent_controls WHERE key = 'agent'",
+    );
+    return rows[0]?.value ?? { killSwitch: false, changedBy: null, changedAt: null, rationale: null };
+  }
+  async set(c: AgentControls) {
+    await this.db.query(
+      `INSERT INTO agent_controls (key, value) VALUES ('agent', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+      [JSON.stringify(c)],
+    );
   }
 }

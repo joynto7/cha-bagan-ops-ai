@@ -1,6 +1,8 @@
 /** In-memory stores for unit tests and for running without Postgres. Same contracts as Postgres. */
 import type { HistoryEvent, ObservationSet } from "../../core/index.js";
 import type {
+  AgentControls,
+  ControlStore,
   IncidentRecord,
   IncidentRepository,
   ObservationRepository,
@@ -84,5 +86,15 @@ export class InMemoryAuditStore implements AuditStore {
   }
   async rememberIdempotent(key: string, outcome: unknown) {
     if (!this.keys.has(key)) this.keys.set(key, outcome);
+  }
+}
+
+export class InMemoryControls implements ControlStore {
+  private value: AgentControls = { killSwitch: false, changedBy: null, changedAt: null, rationale: null };
+  async get() {
+    return this.value;
+  }
+  async set(c: AgentControls) {
+    this.value = c;
   }
 }
