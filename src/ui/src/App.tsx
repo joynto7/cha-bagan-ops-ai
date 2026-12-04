@@ -15,6 +15,7 @@ import { IncidentWorkflow } from "@/components/incident-workflow";
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
 import { AdvancedView } from "@/components/advanced-view";
+import { PlatformBanner, PlatformView } from "@/components/platform-view";
 import { SloObserve } from "@/components/slo-observe";
 import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
 import { bst } from "@/lib/format";
@@ -36,7 +37,7 @@ export default function App() {
   const [reading, setReading] = useState<Reading>("corrected");
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<{ assessment: Assessment; incidentId: string | null } | null>(null);
-  const [page, setPage] = useState<"incidents" | "advanced" | "slo">("incidents");
+  const [page, setPage] = useState<"incidents" | "advanced" | "slo" | "platform">("incidents");
 
   const ready = useQuery({ queryKey: ["ready"], queryFn: api.ready, refetchInterval: 5000, retry: false });
   const scenarios = useQuery({ queryKey: ["scenarios", reading], queryFn: () => api.scenarios(reading) });
@@ -104,6 +105,7 @@ export default function App() {
               <TabsTrigger value="incidents">Incidents</TabsTrigger>
               <TabsTrigger value="advanced">Correlate &amp; attribute</TabsTrigger>
               <TabsTrigger value="slo">SLOs · 72 h</TabsTrigger>
+              <TabsTrigger value="platform">Platform</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -176,10 +178,16 @@ export default function App() {
           </div>
         )}
       </header>
+      <PlatformBanner />
 
       {page === "advanced" && (
         <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
           <AdvancedView />
+        </main>
+      )}
+      {page === "platform" && (
+        <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6">
+          <PlatformView />
         </main>
       )}
       {page === "slo" && (
