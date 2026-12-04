@@ -60,6 +60,15 @@ export interface ActionRequest {
   readonly approve: boolean;
   readonly note?: string;
   readonly channel?: Channel;
+  /** The approver's edit of the action's value; stored on the action as a correction. */
+  readonly edit?: { readonly desiredValue: string; readonly reason: string };
+}
+
+export class EditRequiresApprovalError extends Error {
+  constructor() {
+    super("an edited action must be approved by the person who edits it (approve: true)");
+    this.name = "EditRequiresApprovalError";
+  }
 }
 
 export class PlanActionNotFoundError extends Error {
@@ -173,9 +182,12 @@ export class ExecuteIncident {
     } | null;
     if (owner && owner.incidentId !== incident.id)
       throw new IdempotencyKeyReusedError(req.idempotencyKey, owner.incidentId);
-    const planned =
+    const original_ =
       incident.plan?.id === req.planId ? incident.plan.actions.find((a) => a.id === req.actionId) : undefined;
-    if (!planned) throw new PlanActionNotFoundError(req.planId, req.actionId);
+    if (!original_) throw new PlanActionNotFoundError(req.planId, req.actionId);
+    if (req.edit && !req.approve) throw new EditRequiresApprovalError();
+    // An edit changes only the value the action sets; the gate then judges the edited action.
+    const planned = req.edit ? { ...original_, desiredValue: req.edit.desiredValue } : original_;
 
     // 3. authorisation: only a named human holding the approver role approves.
     //    (an action that cannot run at all is answered by the gate with not_applicable instead)
@@ -205,7 +217,7 @@ export class ExecuteIncident {
             action: planned,
             channel,
             approval,
-            autonomy: config.autonomy.defaultLevel,
+            autonomy: incident.autonomy?.level ?? config.autonomy.defaultLevel,
             l3Allowlist: config.autonomy.l3Allowlist,
           });
     if (!gate.allowed) {
@@ -236,6 +248,16 @@ export class ExecuteIncident {
       gate,
       status: "queued",
       outcome: null,
+      ...(req.edit && {
+        edit: {
+          field: planned.field,
+          from: original_.desiredValue,
+          to: req.edit.desiredValue,
+          reason: req.edit.reason,
+          by: actor,
+          at,
+        },
+      }),
     };
     const updated: IncidentRecord = {
       ...incident,
@@ -261,6 +283,19 @@ export class ExecuteIncident {
       ]);
       throw new InvalidTransitionError(now.status, "EXECUTING");
     }
+    if (action.edit)
+      await this.deps.audit.append([
+        this.event(
+          incident.id,
+          "plan_proposed",
+          actor,
+          `plan edited by ${actor.id} (${actor.role}) before approval: ${action.level} ${action.field ?? ""} ${action.edit.from ?? "-"} → ${action.edit.to}; ${action.edit.reason}`,
+          {
+            before: { desiredValue: action.edit.from },
+            after: { desiredValue: action.edit.to, action: action.id, correction: true },
+          },
+        ),
+      ]);
     await this.deps.audit.rememberIdempotent(`action:${req.idempotencyKey}`, { incidentId: incident.id });
     return { replayed: false, action, incident: updated };
   }
@@ -268,7 +303,7 @@ export class ExecuteIncident {
   /** Worker: one outbox job. Safe to run twice — a processed action or verification is skipped. */
   async runJob(job: OutboxJob): Promise<void> {
     if (job.kind === "execute") await this.apply(job);
-    else await this.verify(job);
+    else if (job.kind === "verify") await this.verify(job);
   }
 
   private remediation() {
@@ -491,8 +526,14 @@ export async function drainOutbox(
   outbox: { processNext(h: (job: OutboxJob) => Promise<void>): Promise<boolean> },
   execute: ExecuteIncident,
   max = 50,
+  agent?: { runStep(job: OutboxJob): Promise<void> },
 ): Promise<number> {
   let n = 0;
-  while (n < max && (await outbox.processNext((job) => execute.runJob(job)))) n++;
+  const run = (job: OutboxJob) => {
+    if (job.kind !== "agent") return execute.runJob(job);
+    if (!agent) throw new Error("agent job without an agent runner");
+    return agent.runStep(job);
+  };
+  while (n < max && (await outbox.processNext(run))) n++;
   return n;
 }
