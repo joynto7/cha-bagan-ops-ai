@@ -1,4 +1,5 @@
 import { CheckCircle2, CircleDashed, CircleX, Undo2 } from "lucide-react";
+import { CheckMark } from "@/components/check-mark";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,16 +11,18 @@ import { bst, count, pct, seconds } from "@/lib/format";
 const level = (l: string) => l.replace(/_/g, " ");
 
 function StepIcon({ status }: { status: string }) {
-  if (status === "done") return <CheckCircle2 className="size-3.5 text-[#0aac23]" aria-label="done" />;
-  if (status === "compensated") return <Undo2 className="size-3.5 text-[#f18a59]" aria-label="compensated" />;
-  return <CircleX className="size-3.5 text-[#e2422f]" aria-label="failed" />;
+  if (status === "done")
+    return <CheckMark ring role="img" className="text-ok-ink size-3.5 shrink-0" aria-label="done" />;
+  if (status === "compensated")
+    return <Undo2 className="text-warn-ink size-3.5 shrink-0" aria-label="compensated" />;
+  return <CircleX className="text-bad-ink size-3.5 shrink-0" aria-label="failed" />;
 }
 
 function ActionBlock({ a }: { a: ActionRecord }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{level(a.level)}</span>
+        <span className="font-semibold capitalize">{level(a.level)}</span>
         <Badge variant="outline">{a.channel}</Badge>
         <Badge
           variant={a.status === "failed" ? "destructive" : a.status === "applied" ? "default" : "secondary"}
@@ -32,13 +35,13 @@ function ActionBlock({ a }: { a: ActionRecord }) {
         </span>
       </div>
       {a.edit && (
-        <p className="text-xs">
+        <p className="bg-sev-3/[0.12] rounded-lg px-3 py-1.5 text-xs">
           Edited by <b>{a.edit.by.id}</b> ({a.edit.by.role}) before approval: {a.edit.field ?? "value"}{" "}
           {a.edit.from ?? "-"} → <b>{a.edit.to}</b> — “{a.edit.reason}”
         </p>
       )}
       {a.approval && (
-        <p className="text-xs">
+        <p className="bg-ok/[0.08] rounded-lg px-3 py-1.5 text-xs">
           Approved by <b>{a.approval.actor.id}</b> ({a.approval.actor.role}): “{a.approval.note}”
         </p>
       )}
@@ -46,7 +49,7 @@ function ActionBlock({ a }: { a: ActionRecord }) {
         <summary className="text-muted-foreground cursor-pointer">
           Safety gate — {a.gate.trail.length} links passed
         </summary>
-        <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+        <ol className="mt-1.5 list-decimal space-y-0.5 pl-5">
           {a.gate.trail.map((s) => (
             <li key={s.link}>
               <b>{s.link.replace(/_/g, " ")}</b>: {s.detail}
@@ -56,14 +59,18 @@ function ActionBlock({ a }: { a: ActionRecord }) {
       </details>
       {a.status === "queued" ? (
         <p className="text-muted-foreground flex items-center gap-1 text-xs">
-          <CircleDashed className="size-3.5 animate-spin" aria-hidden /> queued in the outbox — the worker
-          applies it
+          <CircleDashed className="text-primary size-3.5 animate-spin" aria-hidden /> queued in the outbox —
+          the worker applies it
         </p>
       ) : (
         a.outcome && (
           <ol className="space-y-1 text-xs" aria-label="saga steps">
             {a.outcome.steps.map((s, i) => (
-              <li key={`${s.name}-${i}`} className="flex items-start gap-1.5">
+              <li
+                key={`${s.name}-${i}`}
+                className="animate-rise flex items-start gap-1.5"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
                 <StepIcon status={s.status} />
                 <span>
                   <b>{s.name.replace(/_/g, " ")}</b> — {s.detail}
@@ -79,12 +86,14 @@ function ActionBlock({ a }: { a: ActionRecord }) {
 
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
-    <div className="rounded-md border p-3">
-      <div className="flex items-center gap-1.5 text-sm font-medium">
+    <div
+      className={`rounded-xl border p-3 ${ok ? "border-ok/30 bg-ok/[0.05]" : "border-sev-1/30 bg-sev-1/[0.04]"}`}
+    >
+      <div className="flex items-center gap-1.5 text-sm font-semibold">
         {ok ? (
-          <CheckCircle2 className="size-4 text-[#0aac23]" aria-hidden />
+          <CheckMark ring className="text-ok-ink size-4 shrink-0" aria-hidden />
         ) : (
-          <CircleX className="size-4 text-[#e2422f]" aria-hidden />
+          <CircleX className="text-bad-ink size-4" aria-hidden />
         )}
         {label}: {ok ? "yes" : "no"}
       </div>
@@ -97,7 +106,7 @@ function VerificationBlock({ v }: { v: VerificationRecord }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">Verification</span>
+        <span className="font-semibold">Verification</span>
         <Badge variant={v.outcome === "recovered" ? "default" : "destructive"}>{level(v.outcome)}</Badge>
         <span className="text-muted-foreground text-xs">{bst(v.at)}</span>
       </div>
@@ -109,14 +118,27 @@ function VerificationBlock({ v }: { v: VerificationRecord }) {
           detail={`${v.symptomResolved.detail} (held ${seconds(v.symptomResolved.heldSeconds)} of ${seconds(v.symptomResolved.requiredSeconds)})`}
         />
       </div>
-      <div className="flex gap-1" aria-label="post-action indicator by bucket">
-        {v.symptomResolved.buckets.map((b) => (
+      <div
+        className="flex h-7 items-end gap-1"
+        role="img"
+        aria-label={`post-action indicator by bucket: ${v.symptomResolved.buckets.filter((b) => b.meets).length} of ${v.symptomResolved.buckets.length} buckets met the SLO`}
+      >
+        {v.symptomResolved.buckets.map((b, i) => (
           <div
             key={b.start}
-            title={`${bst(b.start)}: SLI ${pct(b.sli, 3)} · ${count(b.failed)} failed of ${count(b.total)}`}
-            className={`h-6 flex-1 rounded-sm ${b.meets ? "bg-[#0aac23]/70" : "bg-[#e2422f]/70"}`}
+            title={`${bst(b.start)}: SLI ${pct(b.sli, 3)} · ${count(b.failed)} failed of ${count(b.total)} · ${b.meets ? "met" : "missed"}`}
+            className={`animate-grow-y h-full flex-1 origin-bottom rounded-md ${b.meets ? "bg-ok/75" : "bg-sev-1/80 stripe-fail"}`}
+            style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}
           />
         ))}
+      </div>
+      <div className="text-muted-foreground flex gap-4 text-[11px]" aria-hidden>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="bg-ok/75 size-2.5 rounded-sm" /> met the SLO
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="bg-sev-1/80 stripe-fail size-2.5 rounded-sm" /> missed
+        </span>
       </div>
       <p className="text-xs">{v.statement}</p>
     </div>
@@ -160,8 +182,14 @@ export function ExecutionCard({
           </div>
         ))}
         {exec.closure ? (
-          <div className="space-y-1 text-sm">
+          <div className="border-ok/30 bg-ok/[0.06] animate-rise space-y-1 rounded-xl border p-3 text-sm">
             <p>
+              <CheckMark
+                ring
+                className="text-ok-ink mr-1 inline size-4 align-[-3px]"
+                delay={150}
+                aria-hidden
+              />
               <b>Resolved</b> by {exec.closure.actor.id} ({exec.closure.actor.role}) · {bst(exec.closure.at)}{" "}
               — “{exec.closure.note}”
             </p>
@@ -172,7 +200,7 @@ export function ExecutionCard({
             <div className="flex flex-wrap items-center gap-2">
               <input
                 aria-label="closure note"
-                className="border-input h-8 min-w-64 flex-1 rounded-md border bg-transparent px-2 text-sm"
+                className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/40 h-8 min-w-64 flex-1 rounded-lg border px-2.5 text-sm transition-shadow duration-200 outline-none focus-visible:ring-3"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
