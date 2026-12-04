@@ -64,9 +64,27 @@ export const ActionRequest = z.strictObject({
   approve: z.boolean().default(false),
   note: z.string().max(500).optional(),
   channel: z.enum(["git", "direct"]).optional(),
+  /** An approver may edit the action's value before approving it; the edit is stored as a correction. */
+  edit: z
+    .strictObject({ desired_value: z.string().min(1).max(200), reason: z.string().min(1).max(500) })
+    .optional(),
 });
 export type ActionRequest = z.infer<typeof ActionRequest>;
 
 /** POST /incidents/:id/closure — a human closes after a recorded verification. */
 export const ClosureRequest = z.strictObject({ note: z.string().min(1).max(500) });
 export type ClosureRequest = z.infer<typeof ClosureRequest>;
+
+export const AutonomyLevel = z.enum(["L0", "L1", "L2", "L3"]);
+/** POST /incidents/:id/autonomy — a human sets this incident's autonomy (R15 checkpoint). */
+export const AutonomyRequest = z.strictObject({
+  level: AutonomyLevel,
+  rationale: z.string().min(1).max(500),
+});
+/** POST /agent/kill-switch — drops every incident to L0 within one agent step. */
+export const KillSwitchRequest = z.strictObject({
+  on: z.boolean(),
+  rationale: z.string().min(1).max(500),
+});
+/** POST /incidents/:id/agent/takeover — a human takes over a running agent. */
+export const TakeoverRequest = z.strictObject({ rationale: z.string().min(1).max(500) });

@@ -14,7 +14,10 @@ import {
   RevisionsQuery,
   type ErrorBody,
   ActionRequest,
+  AutonomyRequest,
   ClosureRequest,
+  KillSwitchRequest,
+  TakeoverRequest,
 } from "../contracts/index.js";
 import {
   InvalidTransitionError,
@@ -30,7 +33,9 @@ import {
   RevisionNotFoundError,
   type Review,
 } from "../app/decide.js";
+import { AgentStateError, HumanOnlyError, type AgentService } from "../app/agent/agent.js";
 import {
+  EditRequiresApprovalError,
   ForbiddenError,
   IdempotencyKeyReusedError,
   PlanActionNotFoundError,
@@ -50,6 +55,8 @@ export interface ApiDeps {
   readonly config: () => PlatformConfig;
   /** Readiness of the shared store; the API reports not-ready rather than serving stale state. */
   readonly ready: () => Promise<boolean>;
+  /** The bounded agent's human checkpoints (start, take over, autonomy, kill switch); steps run in the worker. */
+  readonly agent?: AgentService;
 }
 
 export class ApiError extends Error {
@@ -146,6 +153,12 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         }),
       );
     }
+    if (err instanceof HumanOnlyError)
+      return reply.status(403).send(body("forbidden", err.message, { required_role: "a named human" }));
+    if (err instanceof AgentStateError)
+      return reply.status(409).send(body("agent_unavailable", err.message, { state: err.state }));
+    if (err instanceof EditRequiresApprovalError)
+      return reply.status(400).send(body("invalid_request", err.message, { field: "approve" }));
     if (err instanceof VerificationRequiredError)
       return reply.status(409).send(
         body("verification_required", err.message, {
@@ -325,6 +338,7 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         approve: input.approve,
         ...(input.note !== undefined && { note: input.note }),
         ...(input.channel !== undefined && { channel: input.channel }),
+        ...(input.edit && { edit: { desiredValue: input.edit.desired_value, reason: input.edit.reason } }),
       },
       actor,
     );
@@ -334,6 +348,40 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.post<{ Params: { id: string } }>("/incidents/:id/closure", async (req) => {
     const input = parse(ClosureRequest, req.body ?? {}, "body");
     return deps.service.close(req.params.id, actorOf(req), input.note);
+  });
+
+  const agent = () => {
+    if (!deps.agent) throw new ApiError(503, "agent_unavailable", "the agent is not wired in this process");
+    return deps.agent;
+  };
+
+  /** Start the bounded agent on an incident; the worker runs it one step per outbox job. */
+  app.post<{ Params: { id: string } }>("/incidents/:id/agent", async (req, reply) => {
+    const incident = await agent().start(req.params.id, actorOf(req));
+    return reply.status(202).send({ run: incident.agent });
+  });
+
+  /** The agent's trajectory: every step with its reasoning, tool, args, result and guardrail decisions. */
+  app.get<{ Params: { id: string } }>("/incidents/:id/trajectory", async (req) =>
+    agent().trajectory(req.params.id),
+  );
+
+  app.post<{ Params: { id: string } }>("/incidents/:id/agent/takeover", async (req) => {
+    const input = parse(TakeoverRequest, req.body ?? {}, "body");
+    const incident = await agent().takeOver(req.params.id, actorOf(req), input.rationale);
+    return { run: incident.agent };
+  });
+
+  app.post<{ Params: { id: string } }>("/incidents/:id/autonomy", async (req) => {
+    const input = parse(AutonomyRequest, req.body ?? {}, "body");
+    return agent().setAutonomy(req.params.id, input.level, actorOf(req), input.rationale);
+  });
+
+  app.get("/agent/controls", async () => agent().controls());
+
+  app.post("/agent/kill-switch", async (req) => {
+    const input = parse(KillSwitchRequest, req.body ?? {}, "body");
+    return agent().setKillSwitch(input.on, actorOf(req), input.rationale);
   });
 
   return app;

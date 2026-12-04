@@ -8,8 +8,9 @@ import { SystemClock } from "../adapters/clock.js";
 import { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { RandomIds } from "../adapters/ids.js";
 import { createDb, migrate, ping } from "../adapters/postgres/db.js";
-import { PgAuditStore, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
+import { PgAuditStore, PgControls, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
 import { createReasoning } from "../adapters/reasoning/factory.js";
+import { AgentService } from "../app/agent/agent.js";
 import { DecideIncident } from "../app/decide.js";
 import { ExecuteIncident } from "../app/execute.js";
 import { IncidentService } from "../app/incident-service.js";
@@ -78,7 +79,22 @@ const execute = new ExecuteIncident({
   decide,
 });
 
+// Human checkpoints only: the API records them; the worker runs the agent's steps.
+const agent = new AgentService({
+  incidents,
+  observations,
+  audit,
+  clock: new SystemClock(),
+  config: () => config.current(),
+  ids: new RandomIds(),
+  reasoning,
+  controls: new PgControls(db),
+  decide,
+  execute,
+});
+
 const app = buildApi({
+  agent,
   service: new IncidentService(observe, incidents, audit, decide, execute),
   observe,
   incidents,
