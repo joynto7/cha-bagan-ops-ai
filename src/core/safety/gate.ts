@@ -50,8 +50,12 @@ export interface GateDecision {
 type Link = (r: GateRequest) => { refuse: RefusalCode | null; detail: string };
 
 const hold = (r: GateRequest, kind: string) => r.action.holds.find((h) => h.kind === kind);
+/** A named human holding the action's approver role (or engineering-manager) — never the agent. */
 const humanApproved = (r: GateRequest) =>
-  r.approval !== null && r.approval.actor.role !== "agent" && r.approval.actor.role !== "system";
+  r.approval !== null &&
+  r.approval.actor.role !== "agent" &&
+  r.approval.actor.role !== "system" &&
+  [r.action.approverRole ?? "on-call-sre", "engineering-manager"].includes(r.approval.actor.role);
 
 const LINKS: ReadonlyArray<readonly [string, Link]> = [
   [
@@ -120,7 +124,12 @@ const LINKS: ReadonlyArray<readonly [string, Link]> = [
     "approval",
     (r) =>
       r.action.requiresApproval && !humanApproved(r)
-        ? { refuse: "approval_required", detail: `held for ${r.action.approverRole} approval` }
+        ? {
+            refuse: "approval_required",
+            detail: r.approval
+              ? `${r.approval.actor.role} cannot approve ${r.action.level}; held for ${r.action.approverRole} approval`
+              : `held for ${r.action.approverRole} approval`,
+          }
         : {
             refuse: null,
             detail: r.approval ? `approved by ${r.approval.actor.role}` : "no approval needed",
