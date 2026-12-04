@@ -1,4 +1,5 @@
-import { Lock, Play, ShieldCheck } from "lucide-react";
+import { Lock, Pencil, Play, ShieldCheck } from "lucide-react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,12 +15,16 @@ type PlannedAction = StoredPlan["actions"][number];
 export function RecoveryPlanCard({
   plan,
   onRun,
+  onEdit,
   busy = false,
 }: {
   plan: StoredPlan;
   onRun?: (action: PlannedAction, approve: boolean) => void;
+  /** Approve an edited value; the edit is stored on the action as a correction. */
+  onEdit?: (action: PlannedAction, value: string, reason: string) => void;
   busy?: boolean;
 }) {
+  const [editing, setEditing] = useState<{ id: string; value: string; reason: string } | null>(null);
   return (
     <Card>
       <CardHeader>
@@ -98,6 +103,50 @@ export function RecoveryPlanCard({
                           >
                             <Play aria-hidden /> Run{a.requiresApproval ? " without approval" : ""}
                           </Button>
+                          {onEdit && a.desiredValue !== null && editing?.id !== a.id && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() =>
+                                setEditing({ id: a.id, value: a.desiredValue ?? "", reason: "" })
+                              }
+                            >
+                              <Pencil aria-hidden /> Edit value
+                            </Button>
+                          )}
+                          {onEdit && editing?.id === a.id && (
+                            <form
+                              className="flex flex-col gap-1"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                onEdit(a, editing.value, editing.reason);
+                                setEditing(null);
+                              }}
+                            >
+                              <label className="text-xs">
+                                {a.field ?? "value"} ({a.desiredValue} planned)
+                                <input
+                                  className="border-input mt-0.5 w-full rounded border px-1.5 py-1"
+                                  value={editing.value}
+                                  onChange={(e) => setEditing({ ...editing, value: e.target.value })}
+                                  required
+                                />
+                              </label>
+                              <label className="text-xs">
+                                Why
+                                <input
+                                  className="border-input mt-0.5 w-full rounded border px-1.5 py-1"
+                                  value={editing.reason}
+                                  onChange={(e) => setEditing({ ...editing, reason: e.target.value })}
+                                  required
+                                />
+                              </label>
+                              <Button size="sm" type="submit" disabled={busy}>
+                                <ShieldCheck aria-hidden /> Approve edited
+                              </Button>
+                            </form>
+                          )}
                         </div>
                       )}
                     </TableCell>

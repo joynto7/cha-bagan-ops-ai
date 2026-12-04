@@ -31,6 +31,12 @@ function ActionBlock({ a }: { a: ActionRecord }) {
           <code>{a.idempotencyKey.slice(0, 8)}</code>
         </span>
       </div>
+      {a.edit && (
+        <p className="text-xs">
+          Edited by <b>{a.edit.by.id}</b> ({a.edit.by.role}) before approval: {a.edit.field ?? "value"}{" "}
+          {a.edit.from ?? "-"} → <b>{a.edit.to}</b> — “{a.edit.reason}”
+        </p>
+      )}
       {a.approval && (
         <p className="text-xs">
           Approved by <b>{a.approval.actor.id}</b> ({a.approval.actor.role}): “{a.approval.note}”
