@@ -9,6 +9,7 @@
   },
   "scripts": {
     "fixtures": "tsx tools/make-fixtures.ts",
+    "api": "node --env-file-if-exists=.env --import tsx src/api/server.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
@@ -20,6 +21,7 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx tools/migrate.ts"
   },
   "dependencies": {
+    "fastify": "^5.12.8",
     "pg": "^8.23.1",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

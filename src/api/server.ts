@@ -1,0 +1,71 @@
+/**
+ * Process entry: wires Postgres stores, fixture catalog and the config watcher into the API.
+ * `npm run api` (reads .env). A config change recomputes every open incident from stored data.
+ */
+import { watchConfig } from "../adapters/config/yaml-config.js";
+import { SystemClock } from "../adapters/clock.js";
+import { FixtureCatalog } from "../adapters/fixture/catalog.js";
+import { RandomIds } from "../adapters/ids.js";
+import { createDb, migrate, ping } from "../adapters/postgres/db.js";
+import { PgAuditStore, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
+import { IncidentService } from "../app/incident-service.js";
+import { ObserveScenario } from "../app/observe.js";
+import { buildApi } from "./app.js";
+
+const env = (name: string, fallback?: string) => {
+  const value = process.env[name] ?? fallback;
+  if (value === undefined) throw new Error(`${name} is not set (copy .env.example to .env)`);
+  return value;
+};
+
+const db = createDb(env("DATABASE_URL"));
+await migrate(db);
+
+const observations = new PgObservations(db);
+const incidents = new PgIncidents(db);
+const audit = new PgAuditStore(db);
+const system = { id: "config-watcher", role: "system" as const };
+
+const observe = new ObserveScenario({
+  source: new FixtureCatalog(env("FIXTURES_DIR", "fixtures")),
+  observations,
+  incidents,
+  audit,
+  clock: new SystemClock(),
+  config: () => config.current(),
+  ids: new RandomIds(),
+});
+
+const config = watchConfig(
+  env("PLATFORM_CONFIG", "config/platform.yaml"),
+  async () => {
+    for (const incident of await incidents.list()) {
+      if (incident.status !== "RESOLVED") await observe.recompute(incident.id, system);
+    }
+    console.log("config reloaded; open incidents recomputed from stored observations");
+  },
+  (err) => console.error(`config rejected, keeping the last good one: ${err.message}`),
+);
+
+const app = buildApi({
+  service: new IncidentService(observe, incidents, audit),
+  observe,
+  incidents,
+  observations,
+  catalog: new FixtureCatalog(env("FIXTURES_DIR", "fixtures")),
+  config: () => config.current(),
+  ready: () => ping(db),
+});
+
+const port = Number(env("PORT", "3000"));
+await app.listen({ port, host: env("HOST", "127.0.0.1") });
+console.log(`API listening on http://127.0.0.1:${port}`);
+
+const shutdown = async () => {
+  config.close();
+  await app.close();
+  await db.end();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
