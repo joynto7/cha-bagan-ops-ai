@@ -7,7 +7,7 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,41 +46,138 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Status colours are reserved for state (SEV, health, holds) and always ship with an icon and a label.
+     Fills use the bright value; text on white uses the -ink value (≥ 4.5:1). */
+  --color-sev-1: var(--sev-1);
+  --color-sev-2: var(--sev-2);
+  --color-sev-3: var(--sev-3);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn-ink: var(--warn-ink);
+  --color-bad-ink: var(--bad-ink);
+  --color-measured: var(--measured);
+
+  --shadow-soft: 0 1px 2px oklch(0.25 0.03 160 / 0.04), 0 8px 24px -12px oklch(0.25 0.03 160 / 0.1);
+  --shadow-lift: 0 2px 4px oklch(0.25 0.03 160 / 0.05), 0 16px 40px -16px oklch(0.25 0.03 160 / 0.18);
 }
 
+@theme {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Gentle in-out for progress (ticks, connectors); a soft spring with a small overshoot for toggles. */
+  --ease-gentle: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --animate-rise: rise 360ms var(--ease-out-soft) backwards;
+  --animate-fade: fade 220ms var(--ease-out-soft) backwards;
+  --animate-grow-y: grow-y 420ms var(--ease-out-soft) backwards;
+  --animate-alarm: alarm 1.6s ease-out infinite;
+  --animate-beacon: beacon 2.4s ease-out infinite;
+  /* State changes: a tick draws itself, a node pops into place, a connector fills toward it. */
+  --animate-draw: draw 620ms var(--ease-gentle) backwards;
+  --animate-pop: pop 520ms var(--ease-out-soft) backwards;
+  --animate-fill-x: fill-x 700ms var(--ease-gentle) backwards;
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1.01;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+  }
+  @keyframes fill-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0.2);
+      opacity: 0;
+    }
+  }
+  @keyframes alarm {
+    0% {
+      box-shadow: 0 0 0 0 oklch(0.58 0.21 25 / 0.45);
+    }
+    100% {
+      box-shadow: 0 0 0 10px oklch(0.58 0.21 25 / 0);
+    }
+  }
+  @keyframes beacon {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    80%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+}
+
+/* Light only. Tea-garden palette: ink-green text on a faint leaf-mist surface, one deep tea accent. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.982 0.006 150);
+  --foreground: oklch(0.22 0.025 160);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.22 0.025 160);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
+  --popover-foreground: oklch(0.22 0.025 160);
+  --primary: oklch(0.47 0.115 158);
+  --primary-foreground: oklch(0.99 0.005 150);
+  --secondary: oklch(0.955 0.014 150);
+  --secondary-foreground: oklch(0.26 0.035 160);
+  --muted: oklch(0.96 0.01 150);
+  --muted-foreground: oklch(0.47 0.022 160);
+  --accent: oklch(0.945 0.03 152);
+  --accent-foreground: oklch(0.26 0.04 160);
+  --destructive: oklch(0.55 0.2 25);
+  --border: oklch(0.22 0.025 160 / 0.1);
+  --input: oklch(0.22 0.025 160 / 0.16);
+  --ring: oklch(0.55 0.12 158);
+  --chart-1: oklch(0.47 0.115 158);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --sidebar: oklch(1 0 0 / 0.7);
+  --sidebar-foreground: oklch(0.22 0.025 160);
+  --sidebar-primary: oklch(0.47 0.115 158);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.945 0.03 152);
+  --sidebar-accent-foreground: oklch(0.26 0.04 160);
+  --sidebar-border: oklch(0.22 0.025 160 / 0.1);
+  --sidebar-ring: oklch(0.55 0.12 158);
+
+  --sev-1: #cf3334;
+  --sev-2: #f18a59;
+  --sev-3: #fbb315;
+  --ok: #0aac23;
+  --ok-ink: #0a7a1c;
+  --warn-ink: #9a4518;
+  --bad-ink: #b02a2a;
+  --measured: #257de0;
 }
 
 .dark {
@@ -102,29 +199,147 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
     @apply bg-background text-foreground;
   }
-  html {
-    @apply font-sans;
+  /* A faint leaf-mist wash behind the content layer; fixed so scrolling never repaints it. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(56rem 28rem at 8% -6%, oklch(0.93 0.05 150 / 0.55), transparent 70%),
+      radial-gradient(40rem 24rem at 100% 0%, oklch(0.95 0.06 120 / 0.4), transparent 70%);
+  }
+  ::selection {
+    background: oklch(0.47 0.115 158 / 0.18);
+  }
+  code {
+    font-size: 0.92em;
+  }
+  /* Disclosures (gate trail, evidence) open with a short fade instead of a jump. */
+  details[open] > :not(summary) {
+    animation: var(--animate-rise);
+  }
+  summary {
+    cursor: pointer;
+    transition: color 150ms var(--ease-out-soft);
+  }
+  summary:hover {
+    color: var(--foreground);
+  }
+}
+
+@layer utilities {
+  /* Floating functional layer only (header) — content stays on solid surfaces. */
+  .glass {
+    background: oklch(0.99 0.004 150 / 0.72);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  }
+  /* Staggered entrance for a group of cards; `backwards` fill leaves no transform behind. */
+  .stagger > * {
+    animation: var(--animate-rise);
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 150ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 200ms;
+  }
+  .stagger > :nth-child(n + 6) {
+    animation-delay: 250ms;
+  }
+  /* pathLength=1 on the path: dash 1 + gap 2 hides it fully at offset 1.01, shows it at 0. */
+  .animate-draw {
+    stroke-dasharray: 1 2;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.22 0.025 160 / 0.18) transparent;
+  }
+}
+
+/* Keyboard focus: a solid 2px ring (4.57:1 on white). Unlayered so it wins over `outline-none`. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Cards below the fold fade up once as they scroll in (set by useReveal; never under reduced motion). */
+[data-reveal] {
+  transition:
+    opacity 480ms var(--ease-out-soft),
+    transform 480ms var(--ease-out-soft);
+}
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Failing verification buckets carry a stripe, so pass/fail never rests on red vs green alone. */
+.stripe-fail {
+  background-image: repeating-linear-gradient(-45deg, oklch(1 0 0 / 0.45) 0 2px, transparent 2px 5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Increased contrast: firmer borders, darker secondary text, solid header. */
+@media (prefers-contrast: more) {
+  :root {
+    --border: oklch(0.22 0.025 160 / 0.28);
+    --input: oklch(0.22 0.025 160 / 0.4);
+    --muted-foreground: oklch(0.36 0.025 160);
+    --ring: oklch(0.42 0.12 158);
+  }
+  .glass {
+    background: var(--card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--background);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
