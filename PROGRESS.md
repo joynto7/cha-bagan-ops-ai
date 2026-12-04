@@ -4,7 +4,7 @@ Legend: `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE · `[!]` BLOCKED. Times ar
 Every checkpoint ends with an update here **and** a `CPx-R` review block for the second Claude account
 (procedure in `REVIEW.md`). Checkpoints run one after another, each only after the user confirms it.
 
-**Status:** CP2 built (15:13–15:45) — PRs #30–#33 open, waiting for human review and merge.
+**Status:** CP2 merged to `main` (15:13–15:50) — #30–#34 merged, #36 wires the configured reasoning adapter; CP2-R (#29) open.
 **Next judge checkpoint:** Judge CP1 — 4 Dec **17:00** — demo: problem understanding, architecture + ADRs,
 scenarios A–E on screen, A end-to-end to a proposed plan.
 
@@ -148,7 +148,7 @@ Browser check: replay A → SEV-1, SLI 85.800%, both paths 4,260/30,000, four ti
 | H | VirtualService route host v1 → v3 (UH), `envoy_cluster_membership_healthy` | escalate: v1 also unhealthy → ESCALATED |
 | B, C, D, E | declined with missing evidence named (E names the CrashLoopBackOff pod) | NEEDS_REVIEW |
 
-**Merge order (stacked PRs):** #33 into `feat/app-lifecycle` → #31 into `feat/core-attribution` → #30 into `main` → #32 into `main` (independent). All rebase-merge. After that, close #24, #25, #27, #28 by hand (closing keywords only fire on `main`).
+**Merge record:** #31 landed on `feat/core-attribution` as a merge commit before #33, without the validation-order fix `ce0c185`; #33 was retargeted to `feat/core-attribution` and carried it. Then #30 → `main` (CI green, 123/123 locally on the combined tree), #32 and #34 → `main`. #24, #25, #27, #28 closed by their owners (#23 auto-closed). #36 (`reasoning.adapter` from config) verified live: A/F/G → AWAITING_APPROVAL, H → ESCALATED, B–E → NEEDS_REVIEW.
 
 **Verify:**
 ```
