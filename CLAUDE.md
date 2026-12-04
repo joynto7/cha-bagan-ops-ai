@@ -31,14 +31,14 @@ If a phase overruns its budget by >30 min, stop and propose a cut-scope option.
 - Shared files (`src/ports/`, `src/core/model/`, `config/`, `CLAUDE.md`) change only via M1's integration.
 - Commits: conventional (`feat(core): …`), atomic, end of every phase; M1 merges tracks into main ≥1×/CP.
 
-Member map (fill in when confirmed — see PROGRESS.md):
+Member map (confirmed 4 Dec):
 
 | Member | GitHub | Track | Worktree | Branch |
 |---|---|---|---|---|
 | M1 (owner, integrator) | `joynto7` (Joynto Ghosh, `160159039+joynto7@users.noreply.github.com`) | T1 Domain core | `cha-bagan-ops-ai/` + `wt-core/` | `track/core` |
-| M2 | _TBD_ | T2 App / persistence / safety | `wt-app/` | `track/app` |
-| M3 | _TBD_ | T3 Agent / AI / guardrails | `wt-agent/` | `track/agent` |
-| M4 | _TBD_ | T4 UI / API | `wt-ui/` | `track/ui` |
+| M2 | `GitBintt` (Sumaiyea Binte Faruque, `237631871+GitBintt@users.noreply.github.com`) | T2 App / persistence / safety | `wt-app/` | `track/app` |
+| M3 | `Azizul-Islam-Efath` (Azizul Islam, `196968518+Azizul-Islam-Efath@users.noreply.github.com`) | T3 Agent / AI / guardrails | `wt-agent/` | `track/agent` |
+| M4 | `ArafatSany7` (Arafat Sany, `155247628+ArafatSany7@users.noreply.github.com`) | T4 UI / API | `wt-ui/` | `track/ui` |
 
 ## 2a. GitHub workflow — MUST follow (judges score how professionally we use GitHub)
 1. **Every task is an issue** with a track label, a type label and its checkpoint milestone, opened by and

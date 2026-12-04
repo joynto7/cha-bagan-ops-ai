@@ -11,16 +11,16 @@ scenarios A–E on screen, A end-to-end to a proposed plan.
 | Member | GitHub | Name | Track | Worktree / branch |
 |---|---|---|---|---|
 | M1 (owner, integrator) | `joynto7` | Joynto Ghosh | T1 Domain core | `cha-bagan-ops-ai/` main + `wt-core/` `track/core` |
-| M2 | _TBD_ | _TBD_ | T2 App / persistence / safety | `wt-app/` `track/app` |
-| M3 | _TBD_ | _TBD_ | T3 Agent / AI / guardrails | `wt-agent/` `track/agent` |
-| M4 | _TBD_ | _TBD_ | T4 UI / API | `wt-ui/` `track/ui` |
+| M2 | `GitBintt` | Sumaiyea Binte Faruque | T2 App / persistence / safety | `wt-app/` `track/app` |
+| M3 | `Azizul-Islam-Efath` | Azizul Islam | T3 Agent / AI / guardrails | `wt-agent/` `track/agent` |
+| M4 | `ArafatSany7` | Arafat Sany | T4 UI / API | `wt-ui/` `track/ui` |
 
-Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Islam-Efath (mapping pending).
+All four accounts are signed in on this PC; each track pushes with its owner's token (CLAUDE.md §2a).
 
 ## Timeline
 | CP | Window (BST) | Status |
 |---|---|---|
-| CP0 Foundation | 12:05–12:20 | `[x]` done (pending: M2–M4 worktrees) |
+| CP0 Foundation | 12:05–12:20 | `[x]` done |
 | CP1 Observe + blast radius (R1, R3) | 12:50–14:50 | `[ ]` |
 | CP2 Attribute + decide + lifecycle (R2, R4) | 14:50–16:40 | `[ ]` |
 | **Judge CP1** | **17:00** | |
@@ -40,7 +40,7 @@ Signed-in GitHub accounts on this PC: ArafatSany7, joynto7, GitBintt, Azizul-Isl
 - [x] Labels (track:*, type:*, review, blocked) and milestones CP0–CP7 on GitHub; workflow rules in CLAUDE.md §2a
 - [x] Local repo `cha-bagan-ops-ai/` (own `git init`, branch `main`; parent home dir is a separate repo)
 - [x] `extensions.worktreeConfig` on; `main` + `../wt-core` (`track/core`, pushed) use M1's identity `Joynto Ghosh <160159039+joynto7@users.noreply.github.com>`
-- [ ] `wt-app`, `wt-agent`, `wt-ui` worktrees with M2–M4 identities — **waiting for member map**
+- [x] `wt-app` (M2), `wt-agent` (M3), `wt-ui` (M4) worktrees with owner identities; each track branch pushed from its owner's account
 - Push note: the active `gh` account on this PC is ArafatSany7; pushes as M1 use `GH_TOKEN=$(gh auth token --user joynto7)` per command (no global account switch).
 - [x] `CLAUDE.md`, `PROGRESS.md`, `REVIEW.md`, `.gitignore`, `.env.example`, README skeleton (§15 headings)
 - [x] `config/platform.yaml` + `config/platform.example.yaml` (SLO, 4-tier ladder, 3 exclusion rules, safety windows, autonomy, budgets, reasoning adapter)
@@ -158,5 +158,5 @@ Scenario A: 4,260 / 30,000 errors from requests and from `http_requests_errors_t
 - Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
 
 ## Blockers
-- M1 = joynto7 confirmed. Still needed: names + tracks for ArafatSany7, GitBintt, Azizul-Islam-Efath (worktrees, collaborator invites).
+- None for CP0. Member map confirmed (M1 joynto7, M2 GitBintt, M3 Azizul-Islam-Efath, M4 ArafatSany7).
 - Organisers' fixtures unavailable → simulated fixtures generated from the statement (documented).
