@@ -4,6 +4,7 @@ Legend: `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE · `[!]` BLOCKED. Times ar
 Every checkpoint ends with an update here **and** a `CPx-R` review block for the second Claude account
 (procedure in `REVIEW.md`). Checkpoints run one after another, each only after the user confirms it.
 
+**Status:** CP1 done (13:15) — awaiting confirmation for CP2.
 **Next judge checkpoint:** Judge CP1 — 4 Dec **17:00** — demo: problem understanding, architecture + ADRs,
 scenarios A–E on screen, A end-to-end to a proposed plan.
 
@@ -21,7 +22,7 @@ All four accounts are signed in on this PC; each track pushes with its owner's t
 | CP | Window (BST) | Status |
 |---|---|---|
 | CP0 Foundation | 12:05–12:20 | `[x]` done |
-| CP1 Observe + blast radius (R1, R3) | 12:50–14:50 | `[ ]` |
+| CP1 Observe + blast radius (R1, R3) | 12:40–13:15 (budget to 14:50) | `[x]` done |
 | CP2 Attribute + decide + lifecycle (R2, R4) | 14:50–16:40 | `[ ]` |
 | **Judge CP1** | **17:00** | |
 | CP3 Safety, execution, verify (R5, R6, R11, R12) | 17:15–20:00 | `[ ]` |
@@ -73,21 +74,54 @@ Scenario A: 4,260 / 30,000 errors from requests and from `http_requests_errors_t
 
 ---
 
-## CP1 — Observe + blast radius (R1, R3) — 12:50–14:50
-- [ ] Config loader (zod) + hot reload; SLO 99.9 → 99 recompute on stored data (T1)
-- [ ] Exclusion strategies/specifications with self-explanations; per-rule removed count + SLI without each rule (T1)
-- [ ] SLI from request path and metric path; off-edge services on internal metrics (T1)
-- [ ] Burn ladder: 4 tiers, two windows + single-window rate, missing-long-window assumption stated (T1)
-- [ ] Blast radius: affected services/routes, user-visible vs internal split, retry amplification, no double charge, no namespace widening (T1)
-- [ ] Severity from measured impact + burn (E → SEV-2 with pod named) (T1)
-- [ ] Canary health and shed rate reported (§17 #9) (T1)
-- [ ] Fixture-backed telemetry adapters for MetricsQuery/LogQuery/TraceQuery/ChangeEvent (T2)
-- [ ] UI shell: Vite + React + Tailwind + shadcn/ui, role switcher, incident list; API skeleton on IncidentCommand (T4)
-- Scenarios: B, C, D, E unit tests; SLO recompute test
+## CP1 — Observe + blast radius (R1, R3) — 12:40–13:15
+Issues #1–#11 (opened from each owner's account) · PRs #12–#16 (rebase-merged by `joynto7`) · review issue #17.
 
-### CP1-R — Independent review (second Claude account)
+| Task | Owner | Issue → PR |
+|---|---|---|
+| `[x]` Config model + zod adapter + polling hot reload (last good config kept on a bad edit) | M1 joynto7 | #1 → #12 |
+| `[x]` Exclusion rules as Specifications; each explains itself (`removed 4,242 requests: rollout = canary`) | M1 joynto7 | #2 → #12 |
+| `[x]` SLI on request **and** metric paths; per-rule removed counts; SLI without each rule; roll-up de-duplication | M1 joynto7 | #3 → #12 |
+| `[x]` Burn ladder: 4 tiers, long + short windows, single-window rate, `clean_prior` assumption stated, "fires in N if sustained" | M1 joynto7 | #4 → #12 |
+| `[x]` Blast radius (services/routes with measured failures only, user-visible vs internal, retry amplification, canary health, shed rate, crash-looping pods) + severity from burn/impact only | M1 joynto7 | #5 → #12 |
+| `[x]` Fixture fix: scenario D `http_requests_total{attempt="retry"}` slice (documented deviation) | M1 joynto7 | #12 |
+| `[x]` Fixture telemetry adapters (Metrics/Log/Trace/ChangeEvent) with provenance; catalog; clocks | M2 GitBintt | #6 → #13 |
+| `[x]` Postgres store: migrations (advisory lock), observation sets, incidents projection, append-only history (trigger), idempotency keys | M2 GitBintt | #7 → #13 |
+| `[x]` Observe use case: ingest once, `incident_detected → indicator_computed → severity_changed`, recompute from storage | M2 GitBintt | #8 → #13 |
+| `[x]` CI runs a Postgres 16 service | M1 joynto7 | #14 |
+| `[x]` Fastify API: `/health`, `/ready`, `/services`, `/slo`, `/scenarios`, replay, `/observations/:s`, incidents, history, recompute; §12 order; `{error, message, detail}` | M4 ArafatSany7 | #9 → #15 |
+| `[x]` Console: Vite + React 19 + Tailwind v4 + shadcn/ui; role switcher, scenario runner, SLI card, exclusion waterfall, burn ladder, blast radius, history (BST) | M4 ArafatSany7 | #10 → #15 |
+| `[x]` Rules Reasoning adapter: UO/UH/UT/URX/UC/UF/RL from JSON + TEXT proxy logs, cites log ids, `unknown` otherwise, planted text ignored | M3 Azizul-Islam-Efath | #11 → #16 |
+
+**Scenario results (corrected reading, request path = metric path on all eight):**
+
+| | SLI errors / total | Burn (single / tier 1) | Severity | Notes |
+|---|---|---|---|---|
+| A | 4,260 / 30,000 | 142x / 1h 11.8x, 5m 142x | SEV-1 | tier 1 fires in 66 s if sustained |
+| B | 18 / 25,758 | 0.7x | SEV-2 | canary 4,242/4,242 failing, excluded from SLI |
+| C | 14 / 21,000 | 0.67x | SEV-3 | shed 30% (9,000) |
+| D | 1,200 / 30,000 | 40x | SEV-2 | internal 3,600/32,400 = 11.1%, amplification 1.08x, charged once |
+| E | 6 / 30,000 | 0.2x | SEV-2 | pod in CrashLoopBackOff named |
+
+SLO 99.9% → 99%: A recomputes from stored data (source loaded once) to 14.2x and SEV-2, with `severity_changed` recorded.
+
+**Verify:**
+```
+npm ci && npm run check                       # 72 tests (5 Postgres tests need npm run db:up)
+npm run db:up && npm run db:migrate
+npm run api                                   # :3000
+npm run ui:install && npm run ui:dev          # :5173, proxies /api
+```
+**Test results (13:05):** `Test Files 11 passed · Tests 72 passed`; tsc, ESLint, Prettier clean; `ui:build` OK.
+Browser check: replay A → SEV-1, SLI 85.800%, both paths 4,260/30,000, four tier decisions, no console errors.
+
+**Decisions:** ADR-002 (missing-window assumption and SEV-1 projection). Severity never reads logs.
+
+### CP1-R — Independent review (second Claude account) — tracked in #17
 - Commit reviewed: _<sha>_ · Reviewer: _…_ · Time: _…_
-- [ ] `npm run check` output pasted · [ ] B/C/D/E behaviours observed · [ ] 99.9→99 recompute without re-ingest · [ ] Standing checks
+- [ ] `npm run check` output pasted · [ ] Postgres tests ran (not skipped) · [ ] A/B/C/D/E behaviours observed (table above)
+- [ ] 99.9→99 recompute without re-ingest (edit `config/platform.yaml` while `npm run api` runs)
+- [ ] Console replay A–E, no console errors · [ ] seed-7 regeneration · [ ] Standing checks
 - Verdict: _…_ · Findings: _…_
 
 ---
@@ -158,5 +192,6 @@ Scenario A: 4,260 / 30,000 errors from requests and from `http_requests_errors_t
 - Commit reviewed: _<sha>_ · Verdict: _…_ · Findings: _…_
 
 ## Blockers
-- None for CP0. Member map confirmed (M1 joynto7, M2 GitBintt, M3 Azizul-Islam-Efath, M4 ArafatSany7).
+- `GitBintt`'s token has no `workflow` scope, so CI changes go through `joynto7` (#14). Every change, docs and CI included, reaches `main` via a PR.
+- None blocking. Member map confirmed (M1 joynto7, M2 GitBintt, M3 Azizul-Islam-Efath, M4 ArafatSany7).
 - Organisers' fixtures unavailable → simulated fixtures generated from the statement (documented).
