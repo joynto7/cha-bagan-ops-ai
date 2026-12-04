@@ -50,7 +50,10 @@ available with `provider: claude`. Both share one guardrail layer (`src/adapters
 telemetry goes in as untrusted data, answers are constrained by a JSON schema and validated with zod against the
 input (cited IDs must exist, owners must be listed services) — never repaired. The local adapter asks once more
 for an answer that is not valid JSON. Any failure trips a circuit breaker and the deterministic rules adapter
-answers instead, saying so. Rules, not the model, decide SLO arithmetic, safety gating and approval.
+answers instead, saying so. Rules, not the model, decide SLO arithmetic, safety gating and approval. Thinking is off for the local model
+(`think: false`): on Qwen 3.5 4B it made each answer take 30–150 s. Observed limitation: without an explicit
+Envoy flag → failure-mode map in the prompt the 4B model labelled UO as `upstream_error`; with the map its
+replays match the rules adapter on 9 of 11 scenarios.
 
 ## Fixtures (rules of evidence: **simulated**)
 The organisers' `fixtures/` package was not available to the team, so `tools/make-fixtures.ts` generates the
