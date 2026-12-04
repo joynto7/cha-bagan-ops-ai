@@ -8,7 +8,16 @@ import { SystemClock } from "../adapters/clock.js";
 import { FixtureCatalog } from "../adapters/fixture/catalog.js";
 import { RandomIds } from "../adapters/ids.js";
 import { createDb, migrate, ping } from "../adapters/postgres/db.js";
-import { PgAuditStore, PgControls, PgIncidents, PgObservations } from "../adapters/postgres/stores.js";
+import {
+  PgAuditStore,
+  PgControls,
+  PgFeedback,
+  PgIncidents,
+  PgObservations,
+} from "../adapters/postgres/stores.js";
+import { AdvancedCatalog } from "../adapters/fixture/advanced-loader.js";
+import { FixtureEvidenceQuery } from "../adapters/query/case-query.js";
+import { AdvancedService } from "../app/advanced.js";
 import { createReasoning } from "../adapters/reasoning/factory.js";
 import { AgentService } from "../app/agent/agent.js";
 import { DecideIncident } from "../app/decide.js";
@@ -93,8 +102,18 @@ const agent = new AgentService({
   execute,
 });
 
+const advanced = new AdvancedService(
+  new AdvancedCatalog(env("FIXTURES_DIR", "fixtures")),
+  new FixtureEvidenceQuery(),
+  new PgFeedback(db),
+  () => config.current(),
+  new SystemClock(),
+  reasoning,
+);
+
 const app = buildApi({
   agent,
+  advanced,
   service: new IncidentService(observe, incidents, audit, decide, execute),
   observe,
   incidents,

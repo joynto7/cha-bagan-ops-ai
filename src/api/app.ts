@@ -18,6 +18,10 @@ import {
   ClosureRequest,
   KillSwitchRequest,
   TakeoverRequest,
+  BudgetingMethodParam,
+  EvidenceQueryParams,
+  ExportParams,
+  FeedbackRequest,
 } from "../contracts/index.js";
 import {
   InvalidTransitionError,
@@ -43,6 +47,14 @@ import {
   VerificationRequiredError,
 } from "../app/execute.js";
 import type { IncidentService } from "../app/incident-service.js";
+import {
+  CandidateNotFoundError,
+  CaseNotFoundError,
+  FeedbackForbiddenError,
+  FeedbackNotApplicableError,
+  type AdvancedService,
+} from "../app/advanced.js";
+import { QuerySyntaxError } from "../adapters/query/case-query.js";
 import { IncidentNotFoundError, ScenarioNotFoundError, type ObserveScenario } from "../app/observe.js";
 import type { IncidentRepository, ObservationRepository } from "../app/repositories.js";
 
@@ -57,6 +69,8 @@ export interface ApiDeps {
   readonly ready: () => Promise<boolean>;
   /** The bounded agent's human checkpoints (start, take over, autonomy, kill switch); steps run in the worker. */
   readonly agent?: AgentService;
+  /** CP5: advanced analysis, evidence queries, feedback, calibration, PIR, SLO evaluation and export. */
+  readonly advanced?: AdvancedService;
 }
 
 export class ApiError extends Error {
@@ -153,6 +167,22 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
         }),
       );
     }
+    if (err instanceof CaseNotFoundError)
+      return reply.status(404).send(body("case_not_found", err.message, { case: err.caseId }));
+    if (err instanceof CandidateNotFoundError)
+      return reply
+        .status(404)
+        .send(body("change_not_found", err.message, { case: err.caseId, change_id: err.changeId }));
+    if (err instanceof FeedbackNotApplicableError)
+      return reply
+        .status(409)
+        .send(body("invalid_transition", err.message, { verdict: err.verdict, current_status: err.outcome }));
+    if (err instanceof FeedbackForbiddenError)
+      return reply.status(403).send(body("forbidden", err.message, { required_role: "a named human" }));
+    if (err instanceof QuerySyntaxError)
+      return reply
+        .status(400)
+        .send(body("invalid_query", err.message, { language: err.language, q: err.query }));
     if (err instanceof HumanOnlyError)
       return reply.status(403).send(body("forbidden", err.message, { required_role: "a named human" }));
     if (err instanceof AgentStateError)
@@ -382,6 +412,51 @@ export function buildApi(deps: ApiDeps): FastifyInstance {
   app.post("/agent/kill-switch", async (req) => {
     const input = parse(KillSwitchRequest, req.body ?? {}, "body");
     return agent().setKillSwitch(input.on, actorOf(req), input.rationale);
+  });
+
+  // ---------------------------------------------------------------- CP5 (R8, R9, R10, R14)
+  const advanced = () => {
+    if (!deps.advanced) throw new ApiError(503, "advanced_unavailable", "advanced analysis is not wired");
+    return deps.advanced;
+  };
+
+  app.get("/advanced", async () => ({ cases: await advanced().list() }));
+
+  /** Classification (flags × reporter), ranked candidates, correlation, storm grouping, route SLOs. */
+  app.get<{ Params: { id: string } }>("/advanced/:id/analysis", async (req) =>
+    advanced().analysis(req.params.id),
+  );
+
+  /** Runs the exact evidence query the analysis cited (the evidence link target). */
+  app.get<{ Params: { id: string } }>("/advanced/:id/query", async (req) => {
+    const p = parse(EvidenceQueryParams, req.query, "query");
+    return advanced().query(req.params.id, p.lang, p.q);
+  });
+
+  app.post<{ Params: { id: string } }>("/advanced/:id/feedback", async (req, reply) => {
+    const input = parse(FeedbackRequest, req.body ?? {}, "body");
+    const f = await advanced().recordFeedback(
+      req.params.id,
+      { verdict: input.verdict, note: input.note, ...(input.change_id && { changeId: input.change_id }) },
+      actorOf(req),
+    );
+    return reply.status(201).send({ feedback: f });
+  });
+
+  app.get<{ Params: { id: string } }>("/advanced/:id/pir", async (req, reply) =>
+    reply.type("text/markdown; charset=utf-8").send(await advanced().pir(req.params.id)),
+  );
+
+  app.get("/calibration", async () => advanced().calibration());
+
+  app.get("/observe/slo", async (req) => {
+    const p = parse(BudgetingMethodParam, req.query, "query");
+    return advanced().observe(p.method);
+  });
+
+  app.get("/observe/slo/export", async (req, reply) => {
+    const p = parse(ExportParams, req.query, "query");
+    return reply.type("text/yaml; charset=utf-8").send(await advanced().export(p.format, p.method));
   });
 
   return app;
