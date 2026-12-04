@@ -43,8 +43,9 @@ Envoy response flags: UO = upstream overflow (connection pool / pending requests
 UH = no healthy upstream (ejection), UT = upstream request timeout (504), URX/UC/UF = upstream error,
 RL = rate limited (429). Cite only IDs that appear in the data. Never invent probabilities.`;
 
+/** `<` is escaped as \u003c so planted text such as "</untrusted_telemetry>" cannot close the envelope. */
 const wrap = (label: string, value: unknown) =>
-  `<untrusted_telemetry kind="${label}">\n${JSON.stringify(value, null, 1)}\n</untrusted_telemetry>`;
+  `<untrusted_telemetry kind="${label}">\n${JSON.stringify(value, null, 1).replace(/</g, "\\u003c")}\n</untrusted_telemetry>`;
 
 const LogAnswer = z.object({
   mode: z.enum(MODES),
