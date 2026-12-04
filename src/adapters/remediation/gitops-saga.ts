@@ -13,7 +13,10 @@ import type {
 } from "../../ports/remediation.js";
 import type { SimulatedCluster } from "./simulated-cluster.js";
 
-/** Fault injection for demos and tests: make one saga step fail for an environment. */
+/**
+ * Fault injection for demos and tests: make one saga step fail for an environment, or
+ * `self_heal`: the controller reverts the change right after syncing it.
+ */
 export type SagaFaults = Readonly<Record<string, string>>; // environment → step name
 
 const shortHash = (s: string) => {
@@ -99,7 +102,17 @@ export class GitOpsRemediation implements Remediation {
           status: applied.applied ? "done" : "failed",
           detail: applied.applied ? `controller synced: ${applied.detail}` : applied.detail,
         });
-        if (applied.applied)
+        if (applied.applied && inject === "self_heal") {
+          // Injected fault: the controller tracks a stale revision and reconciles our synced change
+          // back. The platform sees its own action reverted (14B alert 3) and the saga compensates.
+          await this.cluster.undo(command.idempotencyKey);
+          steps.push({
+            name: "self_heal",
+            status: "failed",
+            detail:
+              "the GitOps controller reconciled the object back to a stale revision after the sync (injected fault)",
+          });
+        } else if (applied.applied)
           undo.push({
             name: "sync_confirmed",
             run: async () => (await this.cluster.undo(command.idempotencyKey)).detail,
