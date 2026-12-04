@@ -245,6 +245,12 @@ npm run api & SIM_LLM_FAULTS=corrected/R npm run worker & npm run ui:dev   # rep
 
 ---
 
+### Model switch — Qwen 3.5 9B (local) — 22:35–22:50
+| Task | Owner | Issue → PR | Status |
+|---|---|---|---|
+| Local reasoning adapter (Qwen 3.5 9B via Ollama, OpenAI-compatible API, JSON-schema output, one re-ask on bad JSON); shared `LlmReasoning` guardrail base for Claude and local; `reasoning.llm.provider` in config | T3 Azizul-Islam-Efath | #79 | `[x]` built, `npm run check` green (200 passed) |
+- Not yet run against a live Ollama server (model not pulled on this machine); ADR-003 for the model change pending with M1.
+
 ## CP5 — Correlation, advanced attribution, SLO depth, learning (R8, R9, R10, R14) — 23:15–02:30
 - [ ] 72 h evaluator (resets, gaps + no-data alert, latency SLI, M-1007, low-traffic guard, Occurrences vs Timeslices, OpenSLO/Prom-rule export)
 - [ ] Query-based evidence, joins, gap reporting; four change sources, ranking, author/merger/bot separation

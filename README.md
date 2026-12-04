@@ -14,6 +14,7 @@ npm ci
 cp .env.example .env        # local values only; .env is git-ignored
 npm run db:up               # Postgres 16 on localhost:5432
 npm run check               # typecheck + lint + tests
+ollama pull qwen3.5:9b      # local reasoning model (~6 GB); without it the rules adapter answers
 ```
 
 ## Configuration
@@ -43,8 +44,13 @@ npm run fixtures -- --seed 7        # different IDs/SHAs, same arithmetic (anti-
 _(CP2+)_ database reset and scenario replay commands.
 
 ## AI approach
-_(CP2)_ Model (`claude-opus-5-5`), its inputs and outputs, where rules decide instead, fallback when the model
-is unavailable, and one observed limitation.
+Model: **Qwen 3.5 9B** (open weights, run locally with Ollama), reached through its OpenAI-compatible API
+(`reasoning.llm.provider: local`, `base_url`, `model` in `config/platform.yaml`). Claude (`claude-opus-5-5`) stays
+available with `provider: claude`. Both share one guardrail layer (`src/adapters/reasoning/llm-reasoning.ts`):
+telemetry goes in as untrusted data, answers are constrained by a JSON schema and validated with zod against the
+input (cited IDs must exist, owners must be listed services) — never repaired. The local adapter asks once more
+for an answer that is not valid JSON. Any failure trips a circuit breaker and the deterministic rules adapter
+answers instead, saying so. Rules, not the model, decide SLO arithmetic, safety gating and approval.
 
 ## Fixtures (rules of evidence: **simulated**)
 The organisers' `fixtures/` package was not available to the team, so `tools/make-fixtures.ts` generates the
@@ -57,7 +63,8 @@ One documented deviation: scenario D carries a sixth metric series, `http_reques
 rows already show.
 
 ## External dependencies
-Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning adapter). Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
+Runtime: `zod`, `yaml`, `fastify`, `pg`, `@anthropic-ai/sdk` (Claude reasoning adapter). Model: Qwen 3.5 9B
+(Alibaba Qwen team, Apache-2.0) served by Ollama (MIT), used unmodified over HTTP. Dev: `typescript`, `tsx`, `vitest`, `eslint`, `typescript-eslint`,
 `prettier`, `@types/node`, `@types/pg`. Console (`src/ui`): `react`, `react-dom`, `@tanstack/react-query`,
 `recharts`, `tailwindcss`, `@tailwindcss/vite`, `vite`, `@vitejs/plugin-react`, shadcn/ui components (copied into
 `src/ui/src/components/ui`) with `shadcn`, `radix-ui`, `lucide-react`, `class-variance-authority`,
