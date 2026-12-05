@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   ChartNoAxesColumn,
+  ChevronRight,
   ChevronsLeft,
   ChevronsRight,
   Gauge,
   GitMerge,
+  Hand,
   History,
   Leaf,
   Microscope,
@@ -21,7 +23,7 @@ import {
   UserRound,
   Workflow,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,9 +40,19 @@ import { IncidentWorkflow, type WorkflowPane } from "@/components/incident-workf
 import { SeverityBadge } from "@/components/severity-badge";
 import { SliCard } from "@/components/sli-card";
 import { AdvancedView } from "@/components/advanced-view";
-import { PlatformBanner, PlatformView } from "@/components/platform-view";
+import { PlatformView } from "@/components/platform-view";
 import { SloObserve } from "@/components/slo-observe";
-import { api, ApiFailure, ROLES, setRole, type Assessment, type DemoRole, type Reading } from "@/lib/api";
+import { headerAction } from "@/components/panel";
+import {
+  api,
+  ApiFailure,
+  ROLES,
+  setRole,
+  type Assessment,
+  type DemoRole,
+  type IncidentSummary,
+  type Reading,
+} from "@/lib/api";
 import { bst, count, pct } from "@/lib/format";
 import { usePersistentFlag, useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -62,19 +74,19 @@ const NAV: { id: Page; label: string; Icon: typeof Siren; blurb: string }[] = [
     id: "advanced",
     label: "Correlate & attribute",
     Icon: GitMerge,
-    blurb: "Correlate signals across sources and attribute the cause with evidence",
+    blurb: "Find the change behind a failure, with evidence",
   },
   {
     id: "slo",
     label: "SLOs · 72 h",
     Icon: Gauge,
-    blurb: "72 hours of 1-minute counters, re-evaluated on config change",
+    blurb: "72 h of 1-minute counters, re-evaluated on config change",
   },
   {
     id: "platform",
     label: "Platform",
     Icon: Server,
-    blurb: "Dependencies, degraded mode, alerts and the collection pipeline",
+    blurb: "Dependencies, alerts and the collection pipeline",
   },
 ];
 
@@ -105,7 +117,7 @@ function Metric({
   tone?: "bad" | "warn" | "ok";
 }) {
   return (
-    <div className="min-w-0 py-4 pr-4 pl-5 [&:nth-child(odd)]:pl-0 xl:[&:nth-child(3)]:pl-5">
+    <div className="min-w-0 py-4 pr-4 pl-5 first:pl-0 max-xl:[&:nth-child(3)]:pl-0">
       <div className="eyebrow">{label}</div>
       <div
         className={cn(
@@ -123,20 +135,44 @@ function Metric({
 }
 
 function SectionTabs({ value, onChange }: { value: Section; onChange: (s: Section) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const at = SECTIONS.findIndex((s) => s.id === value);
+    const to =
+      e.key === "ArrowRight"
+        ? at + 1
+        : e.key === "ArrowLeft"
+          ? at - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? SECTIONS.length - 1
+              : null;
+    if (to === null) return;
+    e.preventDefault();
+    const n = (to + SECTIONS.length) % SECTIONS.length;
+    onChange(SECTIONS[n]!.id);
+    refs.current[n]?.focus();
+  };
   return (
     <div
       role="tablist"
       aria-label="Incident sections"
       className="scroll-thin flex gap-1 overflow-x-auto border-b"
+      onKeyDown={onKeyDown}
     >
-      {SECTIONS.map((s) => {
+      {SECTIONS.map((s, n) => {
         const active = value === s.id;
         return (
           <button
             key={s.id}
+            ref={(el) => {
+              refs.current[n] = el;
+            }}
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
             onClick={() => onChange(s.id)}
             className={cn(
               "relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 px-3 text-[13px] font-medium transition-colors duration-150",
@@ -188,8 +224,9 @@ export default function App() {
   const [section, setSection] = useState<Section>("attribution");
   const { theme, toggle: toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = usePersistentFlag("cb-sidebar-collapsed", false);
+  // null = follow the selection (open while a resolved incident is in view); a click pins the choice.
+  const [resolvedPref, setResolvedPref] = useState<boolean | null>(null);
 
-  const ready = useQuery({ queryKey: ["ready"], queryFn: api.ready, refetchInterval: 5000, retry: false });
   const scenarios = useQuery({ queryKey: ["scenarios", reading], queryFn: () => api.scenarios(reading) });
   const incidents = useQuery({ queryKey: ["incidents"], queryFn: api.incidents, refetchInterval: 5000 });
   const controls = useQuery({ queryKey: ["controls"], queryFn: api.controls, refetchInterval: 5000 });
@@ -210,6 +247,14 @@ export default function App() {
       setSection("attribution");
       void qc.invalidateQueries({ queryKey: ["incidents"] });
       if (r.incident) void qc.invalidateQueries({ queryKey: ["history", r.incident.id] });
+    },
+  });
+  const recompute = useMutation({
+    mutationFn: (id: string) => api.recompute(id),
+    onSuccess: (i) => {
+      setView({ assessment: i.assessment, incidentId: i.id });
+      void qc.invalidateQueries({ queryKey: ["history", i.id] });
+      void qc.invalidateQueries({ queryKey: ["incidents"] });
     },
   });
   const openIncident = useMutation({
@@ -244,14 +289,26 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const error = (replay.error ?? openIncident.error ?? kill.error) as ApiFailure | null;
+  const error = (replay.error ?? openIncident.error ?? recompute.error ?? kill.error) as ApiFailure | null;
   const a = view?.assessment;
   const nav = NAV.find((n) => n.id === page)!;
   const incidentCount = incidents.data?.incidents.length ?? 0;
   const firing = a?.ladder.tiers.filter((t) => t.fires).length ?? 0;
   const sli = a?.sli.requests.value.sli ?? null;
   const tint = SEV_TINT[a?.severity.level ?? ""] ?? "var(--ok)";
-  const statusText = ready.isSuccess ? "API ready · store up" : "API not ready";
+  const scenarioTitle = scenarios.data?.scenarios.find((s) => s.id === a?.scenarioId)?.title;
+  const list = incidents.data?.incidents ?? [];
+  const queue = [
+    { key: "needs", label: "Needs you", items: list.filter((i) => NEEDS_HUMAN.has(i.status)) },
+    {
+      key: "active",
+      label: "In progress",
+      items: list.filter((i) => i.status !== "RESOLVED" && !NEEDS_HUMAN.has(i.status)),
+    },
+    { key: "resolved", label: "Resolved", items: list.filter((i) => i.status === "RESOLVED") },
+  ];
+  const resolvedOpen = resolvedPref ?? list.some((i) => i.status === "RESOLVED" && i.id === view?.incidentId);
+  const setShowResolved = (open: boolean) => setResolvedPref(open);
 
   const impact = a && (
     <div className="space-y-6">
@@ -363,24 +420,6 @@ export default function App() {
               </div>
             </div>
 
-            <span
-              role="status"
-              title={statusText}
-              className={cn(
-                "inline-flex h-8 items-center gap-2 px-1 text-xs font-medium",
-                ready.isSuccess ? "text-muted-foreground" : "text-bad-ink",
-              )}
-            >
-              <span className="relative flex size-2" aria-hidden>
-                {ready.isSuccess && <span className="bg-ok animate-beacon absolute inset-0 rounded-full" />}
-                <span
-                  className={cn("relative size-2 rounded-full", ready.isSuccess ? "bg-ok" : "bg-sev-1")}
-                />
-              </span>
-              <span className="hidden sm:inline">{statusText}</span>
-              <span className="sr-only sm:hidden">{statusText}</span>
-            </span>
-
             <Select
               value={role}
               onValueChange={(v) => {
@@ -473,7 +512,6 @@ export default function App() {
             </div>
           )}
         </header>
-        <PlatformBanner />
 
         {page !== "incidents" && (
           <main key={page} className="animate-fade mx-auto w-full max-w-[96rem] px-4 py-8 sm:px-8">
@@ -492,12 +530,9 @@ export default function App() {
           <aside className="scroll-thin space-y-8 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1 lg:pb-2">
             {/* Scenario launcher */}
             <section className="animate-rise space-y-3" aria-labelledby="scn-h">
-              <div className="flex items-baseline justify-between px-1">
-                <h2 id="scn-h" className="eyebrow">
-                  Scenarios
-                </h2>
-                <span className="text-muted-foreground text-[11px]">replay through Observe</span>
-              </div>
+              <h2 id="scn-h" className="eyebrow px-1">
+                Scenarios
+              </h2>
               <Tabs value={reading} onValueChange={(v) => setReading(v as Reading)}>
                 <TabsList className="relative w-full">
                   {/* One pill slides between the two readings on a soft spring. */}
@@ -557,7 +592,7 @@ export default function App() {
               </Button>
             </section>
 
-            {/* Incident queue */}
+            {/* Incident queue: what needs a person first, work in flight next, closed work folded away. */}
             <section className="animate-rise space-y-3 [animation-delay:60ms]" aria-labelledby="inc-h">
               <div className="flex items-baseline justify-between px-1">
                 <h2 id="inc-h" className="eyebrow flex items-center gap-1.5">
@@ -569,47 +604,53 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <div className="space-y-1">
-                {incidents.data?.incidents.length === 0 && (
-                  <p className="text-muted-foreground px-1 text-sm">No incidents yet. Replay a scenario.</p>
-                )}
-                {incidents.data?.incidents.map((i) => (
-                  <button
-                    key={i.id}
-                    type="button"
-                    onClick={() => openIncident.mutate(i.id)}
-                    aria-pressed={view?.incidentId === i.id}
-                    className={cn(
-                      "relative w-full cursor-pointer rounded-lg py-2.5 pr-2.5 pl-4 text-left text-xs transition-colors duration-150",
-                      view?.incidentId === i.id ? "bg-muted" : "hover:bg-muted/60",
+              {incidents.isLoading && <Skeleton className="h-24 w-full" />}
+              {incidents.data?.incidents.length === 0 && (
+                <p className="text-muted-foreground px-1 text-[13px]">No incidents yet. Replay a scenario.</p>
+              )}
+              {queue.map((g) => {
+                if (g.items.length === 0) return null;
+                const folded = g.key === "resolved" && !resolvedOpen;
+                return (
+                  <div key={g.key} className="space-y-1">
+                    {g.key === "resolved" ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowResolved(!resolvedOpen)}
+                        aria-expanded={!folded}
+                        className="text-muted-foreground hover:text-foreground flex w-full cursor-pointer items-center gap-1.5 px-1 pt-1 text-[11px] font-medium transition-colors"
+                      >
+                        <ChevronRight
+                          className={cn("size-3.5 transition-transform duration-200", !folded && "rotate-90")}
+                          aria-hidden
+                        />
+                        {g.label}
+                        <span className="font-mono tabular-nums">{g.items.length}</span>
+                      </button>
+                    ) : (
+                      <div
+                        className={cn(
+                          "flex items-center gap-1.5 px-1 pt-1 text-[11px] font-medium",
+                          g.key === "needs" ? "text-warn-ink" : "text-muted-foreground",
+                        )}
+                      >
+                        {g.key === "needs" && <Hand className="size-3.5" aria-hidden />}
+                        {g.label}
+                        <span className="font-mono tabular-nums">{g.items.length}</span>
+                      </div>
                     )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute top-3 bottom-3 left-1.5 w-[3px] rounded-full",
-                        i.status === "RESOLVED"
-                          ? "bg-neutral-mark/40"
-                          : (SEV_RAIL[i.severity ?? ""] ?? "bg-ok"),
-                      )}
-                    />
-                    <div className="flex items-center gap-2">
-                      <SeverityBadge level={i.severity} muted={i.status === "RESOLVED"} />
-                      <code className="text-muted-foreground truncate text-[11px]">{i.id}</code>
-                      <StatusPill status={i.status} />
-                    </div>
-                    <p
-                      className={cn(
-                        "mt-1 line-clamp-1",
-                        i.status === "RESOLVED" ? "text-muted-foreground/70" : "text-muted-foreground",
-                      )}
-                      title={i.summary}
-                    >
-                      {i.summary}
-                    </p>
-                  </button>
-                ))}
-              </div>
+                    {!folded &&
+                      g.items.map((i) => (
+                        <IncidentRow
+                          key={i.id}
+                          i={i}
+                          active={view?.incidentId === i.id}
+                          onOpen={() => openIncident.mutate(i.id)}
+                        />
+                      ))}
+                  </div>
+                );
+              })}
             </section>
           </aside>
 
@@ -631,36 +672,34 @@ export default function App() {
                   />
                   <div className="relative px-6 pt-6">
                     <div className="flex flex-wrap items-start gap-3">
-                      <div className="min-w-0 space-y-2">
-                        <h2 className="flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-[-0.02em]">
-                          Scenario {a.scenarioId}
-                          <SeverityBadge level={a.severity.level} size="lg" />
-                        </h2>
-                        <p className="text-muted-foreground text-xs">
-                          {a.sli.measuredAt}
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+                          <span className="eyebrow">Scenario {a.scenarioId}</span>
+                          <span aria-hidden>·</span>
+                          <span>{a.sli.measuredAt}</span>
                           {view?.incidentId && (
                             <>
-                              {" · "}
+                              <span aria-hidden>·</span>
                               <code>{view.incidentId}</code>
                             </>
                           )}
                         </p>
+                        <h2 className="flex flex-wrap items-center gap-3 text-[22px] leading-tight font-semibold tracking-[-0.02em]">
+                          {scenarioTitle ?? `Scenario ${a.scenarioId}`}
+                          <SeverityBadge level={a.severity.level} size="lg" />
+                        </h2>
                       </div>
                       {view?.incidentId && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-muted-foreground ml-auto h-8 rounded-lg"
-                          onClick={() =>
-                            api.recompute(view.incidentId!).then((i) => {
-                              setView({ assessment: i.assessment, incidentId: i.id });
-                              void qc.invalidateQueries({ queryKey: ["history", i.id] });
-                              void qc.invalidateQueries({ queryKey: ["incidents"] });
-                            })
-                          }
+                        <button
+                          type="button"
+                          className={cn(headerAction, "ml-auto")}
+                          disabled={recompute.isPending}
+                          onClick={() => recompute.mutate(view.incidentId!)}
+                          title="Re-evaluate the stored data with the current config"
                         >
-                          <RefreshCw aria-hidden /> Recompute with current config
-                        </Button>
+                          <RefreshCw className={cn(recompute.isPending && "animate-spin")} aria-hidden />
+                          {recompute.isPending ? "Recomputing…" : "Recompute"}
+                        </button>
                       )}
                     </div>
 
@@ -703,11 +742,8 @@ export default function App() {
                     </div>
                   </div>
                   <div className="relative border-t px-6 py-4">
-                    <div className="mb-2 flex flex-wrap items-baseline gap-x-2">
-                      <span className="eyebrow">Severity basis</span>
-                      <span className="text-muted-foreground text-[11px]">
-                        measured impact and burn, never log volume
-                      </span>
+                    <div className="eyebrow mb-2" title="Measured impact and burn, never log volume">
+                      Severity basis
                     </div>
                     <ul className="space-y-1 text-[13px]">
                       {a.severity.reasons.map((r) => (
@@ -747,6 +783,43 @@ export default function App() {
         </main>
       </div>
     </div>
+  );
+}
+
+/** The badge already shows the severity; drop it from the summary line. */
+const brief = (summary: string) => summary.replace(/^SEV-\d+\s+at\s+/i, "");
+
+function IncidentRow({ i, active, onOpen }: { i: IncidentSummary; active: boolean; onOpen: () => void }) {
+  const resolved = i.status === "RESOLVED";
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-pressed={active}
+      className={cn(
+        "relative w-full cursor-pointer rounded-lg py-2.5 pr-2.5 pl-4 text-left text-xs transition-colors duration-150",
+        active ? "bg-muted" : "hover:bg-muted/60",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute top-3 bottom-3 left-1.5 w-[3px] rounded-full",
+          resolved ? "bg-neutral-mark/40" : (SEV_RAIL[i.severity ?? ""] ?? "bg-ok"),
+        )}
+      />
+      <div className="flex items-center gap-2">
+        <SeverityBadge level={i.severity} muted={resolved} />
+        <code className="text-muted-foreground truncate text-[11px]">{i.id}</code>
+        <StatusPill status={i.status} />
+      </div>
+      <p
+        className={cn("mt-1 line-clamp-1", resolved ? "text-muted-foreground/70" : "text-muted-foreground")}
+        title={i.summary}
+      >
+        {brief(i.summary)}
+      </p>
+    </button>
   );
 }
 
