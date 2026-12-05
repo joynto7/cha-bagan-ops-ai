@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
 import { ArrowRight, Hand, ListChecks } from "lucide-react";
+import { Pill, type Tone } from "@/components/panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AgentPanel } from "@/components/agent-panel";
 import { AttributionCard } from "@/components/attribution-card";
@@ -12,13 +13,12 @@ import { LifecycleStepper } from "@/components/lifecycle-stepper";
 import { RecoveryPlanCard } from "@/components/recovery-plan";
 import { api, ApiFailure, type AttributionReview, type IncidentRecord } from "@/lib/api";
 
-/** Status pill colour follows meaning: amber waits on a human, red is escalated, green only when resolved. */
-const STATUS_NEUTRAL = "bg-secondary text-secondary-foreground ring-border";
-const STATUS_TONE: Partial<Record<IncidentRecord["status"], string>> = {
-  AWAITING_APPROVAL: "bg-sev-2/15 text-warn-ink ring-sev-2/40",
-  NEEDS_REVIEW: "bg-sev-2/15 text-warn-ink ring-sev-2/40",
-  ESCALATED: "bg-sev-1/10 text-bad-ink ring-sev-1/30",
-  RESOLVED: "bg-ok/12 text-ok-ink ring-ok/30",
+/** Status tone follows meaning: amber waits on a human, red is escalated, green only once resolved. */
+const STATUS_TONE: Partial<Record<IncidentRecord["status"], Tone>> = {
+  AWAITING_APPROVAL: "warn",
+  NEEDS_REVIEW: "warn",
+  ESCALATED: "bad",
+  RESOLVED: "ok",
 };
 
 const waiting = (i: IncidentRecord | undefined) =>
@@ -36,19 +36,19 @@ const HUMAN_STEP: Partial<
 > = {
   NEEDS_REVIEW: {
     title: "Attribution needs your review",
-    detail: "The agent was not confident enough to attribute on its own. Confirm or correct the cause.",
+    detail: "Not confident enough to attribute alone. Confirm or correct the cause.",
     cta: "Review cause",
     pane: "attribution",
   },
   AWAITING_APPROVAL: {
     title: "Recovery plan awaits your approval",
-    detail: "The safety gate held an action for a human. Nothing runs until it is approved.",
+    detail: "The safety gate is holding an action. Nothing runs until you approve it.",
     cta: "Open plan",
     pane: "response",
   },
   ESCALATED: {
     title: "Escalated to a human",
-    detail: "The agent stopped and handed over. Read the response trail before acting.",
+    detail: "The agent handed over. Read the response trail before acting.",
     cta: "Open response",
     pane: "response",
   },
@@ -144,50 +144,47 @@ export function IncidentWorkflow({
     i.status === "ATTRIBUTED" &&
     (i.decision?.decision === "confirmed" || i.decision?.decision === "corrected");
 
+  const ask = HUMAN_STEP[i.status];
+
   return (
     <>
-      <Card>
-        <CardHeader className="gap-4">
-          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            Incident <code className="bg-secondary rounded-md px-1.5 py-0.5 text-sm">{i.id}</code>
-            <span
-              key={i.status}
-              className={`animate-pop rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase ring-1 ring-inset ${STATUS_TONE[i.status] ?? STATUS_NEUTRAL}`}
-            >
-              {i.status.replace(/_/g, " ")}
+      <Card className="gap-0 overflow-hidden py-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-6 pt-5">
+          <span className="eyebrow">Lifecycle</span>
+          <span key={i.status} className="animate-pop">
+            <Pill tone={STATUS_TONE[i.status] ?? "info"} pulse={i.status === "EXECUTING"}>
+              {i.status.replace(/_/g, " ").toLowerCase()}
+            </Pill>
+          </span>
+          {canPlan && (
+            <Button size="sm" className="ml-auto" disabled={busy} onClick={() => plan.mutate()}>
+              <ListChecks aria-hidden /> Propose recovery plan
+            </Button>
+          )}
+        </div>
+        <div className="px-6 pt-4 pb-4">
+          <LifecycleStepper key={i.id} status={i.status} />
+        </div>
+        {/* Like incident.io's and PagerDuty's "next step" prompts: when the lifecycle is waiting on a person,
+            say so in the header with one action, instead of leaving it inside a tab. */}
+        {ask && pane !== ask.pane && (
+          <div className="border-sev-2/25 bg-sev-2/[0.06] animate-rise flex flex-wrap items-center gap-3 border-t px-6 py-3">
+            <span className="bg-sev-2/15 text-warn-ink grid size-7 shrink-0 place-items-center rounded-md">
+              <Hand className="size-4" aria-hidden />
             </span>
-            {canPlan && (
-              <Button size="sm" className="ml-auto" disabled={busy} onClick={() => plan.mutate()}>
-                <ListChecks aria-hidden /> Propose recovery plan
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="text-foreground font-medium">{ask.title}</div>
+              <div className="text-muted-foreground text-xs">{ask.detail}</div>
+            </div>
+            {onGoTo && (
+              <Button size="sm" variant="outline" className="bg-card" onClick={() => onGoTo(ask.pane)}>
+                {ask.cta} <ArrowRight aria-hidden />
               </Button>
             )}
-          </CardTitle>
-          <LifecycleStepper key={i.id} status={i.status} />
-          {/* Like incident.io's and PagerDuty's "next step" prompts: when the lifecycle is waiting on a person,
-              say so in the header with one action, instead of leaving it inside a tab. */}
-          {(() => {
-            const ask = HUMAN_STEP[i.status];
-            if (!ask || pane === ask.pane) return null;
-            return (
-              <div className="border-sev-2/35 bg-sev-2/[0.07] animate-rise flex flex-wrap items-center gap-3 rounded-lg border px-3.5 py-2.5">
-                <span className="bg-sev-2/15 text-warn-ink grid size-7 shrink-0 place-items-center rounded-md">
-                  <Hand className="size-4" aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1 text-sm">
-                  <div className="text-foreground font-medium">{ask.title}</div>
-                  <div className="text-muted-foreground text-xs">{ask.detail}</div>
-                </div>
-                {onGoTo && (
-                  <Button size="sm" variant="outline" onClick={() => onGoTo(ask.pane)}>
-                    {ask.cta} <ArrowRight aria-hidden />
-                  </Button>
-                )}
-              </div>
-            );
-          })()}
-        </CardHeader>
+          </div>
+        )}
         {error && (
-          <CardContent>
+          <div className="border-t px-6 py-4">
             <Alert variant="destructive">
               <AlertTitle>{error.body.error}</AlertTitle>
               <AlertDescription>
@@ -197,7 +194,7 @@ export function IncidentWorkflow({
                     {(error.body.detail["gate"] as { link: string; verdict: string; detail: string }[]).map(
                       (s) => (
                         <li key={s.link}>
-                          <b>{s.link.replace(/_/g, " ")}</b>: {s.verdict} — {s.detail}
+                          <b>{s.link.replace(/_/g, " ")}</b>: {s.verdict} · {s.detail}
                         </li>
                       ),
                     )}
@@ -205,7 +202,7 @@ export function IncidentWorkflow({
                 )}
               </AlertDescription>
             </Alert>
-          </CardContent>
+          </div>
         )}
       </Card>
       {tabs}

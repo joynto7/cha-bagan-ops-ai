@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, ChevronLeft, ChevronRight, Hand, Play } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, Hand, Play, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { Pill, Section, type Tone } from "@/components/panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api, ApiFailure, type AgentStep, type AutonomyLevel, type GuardrailDecision } from "@/lib/api";
 import { bst } from "@/lib/format";
@@ -23,6 +23,15 @@ const verdictStyle: Record<AgentStep["verdict"], string> = {
   held: "bg-sev-2/18 text-warn-ink ring-sev-2/35",
   stopped: "bg-muted text-foreground ring-foreground/10",
 };
+const RUN_TONE: Record<string, Tone> = {
+  running: "info",
+  waiting_human: "warn",
+  escalated: "bad",
+  completed: "ok",
+  stopped: "idle",
+};
+const GUARDRAILS = ["input", "tool", "output", "policy", "budget"];
+
 const guardStyle: Record<GuardrailDecision["verdict"], string> = {
   pass: "text-muted-foreground",
   flag: "text-warn-ink font-medium",
@@ -127,84 +136,79 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
   const running = run?.state === "running" || run?.state === "waiting_human";
 
   return (
-    <Card>
-      <CardHeader className="gap-3">
-        <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <span className="bg-primary/10 text-primary grid size-7 place-items-center rounded-lg">
-            <Bot className="size-4" aria-hidden />
-          </span>
+    <Section
+      icon={Bot}
+      eyebrow="Bounded agent · R15"
+      title={
+        <>
           Agent
           {run && (
-            <Badge
-              variant={run.state === "escalated" ? "destructive" : "outline"}
-              className={cn(run.state === "running" && "border-primary/40 text-primary")}
-            >
-              {run.state === "running" && (
-                <span className="relative flex size-1.5" aria-hidden>
-                  <span className="bg-primary animate-beacon absolute inset-0 rounded-full" />
-                  <span className="bg-primary relative size-1.5 rounded-full" />
-                </span>
-              )}
+            <Pill tone={RUN_TONE[run.state] ?? "idle"} pulse={run.state === "running"}>
               {run.state.replace(/_/g, " ")}
-            </Badge>
+            </Pill>
           )}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Select
-              value={data?.autonomy?.level ?? data?.level.level ?? "L1"}
-              onValueChange={(v) => level.mutate(v as AutonomyLevel)}
-            >
-              <SelectTrigger className="bg-card w-56" aria-label="Autonomy level for this incident">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LEVELS.map((l) => (
-                  <SelectItem key={l.value} value={l.value}>
-                    {l.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              size="sm"
-              disabled={start.isPending || run?.state === "running"}
-              onClick={() => start.mutate()}
-            >
-              <Play aria-hidden /> Run agent
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!running || takeOver.isPending}
-              onClick={() => takeOver.mutate()}
-            >
-              <Hand aria-hidden /> Take over
-            </Button>
-          </div>
-        </CardTitle>
-        <CardDescription className="space-y-1.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="bg-foreground text-background rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums">
-              {data?.level.level}
+        </>
+      }
+      description={
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="bg-foreground text-background rounded-md px-1.5 py-px text-[11px] font-semibold tabular-nums">
+            {data?.level.level}
+          </span>
+          <span>{data?.level.reason}</span>
+          {data?.autonomy && (
+            <span>
+              · {data.autonomy.actor.id} ({data.autonomy.actor.role}), {bst(data.autonomy.at)}: “
+              {data.autonomy.rationale}”
             </span>
-            <span>{data?.level.reason}</span>
-            {data?.autonomy && (
-              <span className="text-muted-foreground">
-                · {data.autonomy.actor.id} ({data.autonomy.actor.role}), {bst(data.autonomy.at)}: “
-                {data.autonomy.rationale}”
-              </span>
-            )}
-          </span>
-          <span className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-muted-foreground">Typed tools · guardrails</span>
-            {["input", "tool", "output", "policy", "budget"].map((g) => (
-              <span key={g} className="bg-surface rounded border px-1.5 py-px text-[10.5px]">
-                {g}
-              </span>
-            ))}
-          </span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+          )}
+        </span>
+      }
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={data?.autonomy?.level ?? data?.level.level ?? "L1"}
+            onValueChange={(v) => level.mutate(v as AutonomyLevel)}
+          >
+            <SelectTrigger className="bg-card h-8 w-56" aria-label="Autonomy level for this incident">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LEVELS.map((l) => (
+                <SelectItem key={l.value} value={l.value}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            size="sm"
+            disabled={start.isPending || run?.state === "running"}
+            onClick={() => start.mutate()}
+          >
+            <Play aria-hidden /> Run agent
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!running || takeOver.isPending}
+            onClick={() => takeOver.mutate()}
+          >
+            <Hand aria-hidden /> Take over
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-3 p-6">
+        <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11px]">
+          <ShieldCheck className="text-primary size-3.5" aria-hidden />
+          Typed tools, checked by
+          {GUARDRAILS.map((g) => (
+            <span key={g} className="bg-muted/60 text-foreground rounded px-1.5 py-px font-medium">
+              {g}
+            </span>
+          ))}
+          guardrails
+        </p>
         {error && (
           <Alert variant="destructive">
             <AlertTitle>{error.body.error}</AlertTitle>
@@ -222,8 +226,8 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
           </Alert>
         )}
         {steps.length === 0 ? (
-          <p className="text-muted-foreground bg-surface/60 rounded-lg border border-dashed px-4 py-6 text-center text-sm">
-            No run yet — pick a level and run the agent.
+          <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-8 text-center text-[13px]">
+            No run yet. Pick a level and run the agent.
           </p>
         ) : (
           <>
@@ -270,7 +274,7 @@ export function AgentPanel({ incidentId, onChange }: { incidentId: string; onCha
             {steps[at] && <StepView key={steps[at].n} s={steps[at]} />}
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

@@ -2,17 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   CircleCheck,
-  CircleHelp,
   CircleX,
   FileText,
   GitCommitHorizontal,
+  Microscope,
   ScrollText,
   Waypoints,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Pill, Section } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Attribution, type IncidentRecord } from "@/lib/api";
 import { bst, humanTimes } from "@/lib/format";
 
@@ -52,29 +51,9 @@ const KIND_ICON: Record<string, typeof FileText> = {
 };
 
 function Outcome({ a }: { a: Attribution }) {
-  if (a.outcome === "attributed")
-    return (
-      <Badge variant="outline" className="bg-ok/10 border-ok/40 text-ok-ink h-6 gap-1 px-2.5 font-semibold">
-        <CircleCheck className="size-3" aria-hidden /> Caused by
-      </Badge>
-    );
-  if (a.outcome === "needs_review")
-    return (
-      <Badge
-        variant="outline"
-        className="bg-sev-3/15 border-sev-3/60 text-warn-ink h-6 gap-1 px-2.5 font-semibold"
-      >
-        <CircleHelp className="size-3" aria-hidden /> Correlated · needs review
-      </Badge>
-    );
-  return (
-    <Badge
-      variant="outline"
-      className="bg-sev-1/10 border-sev-1/40 text-bad-ink h-6 gap-1 px-2.5 font-semibold"
-    >
-      <CircleX className="size-3" aria-hidden /> Declined
-    </Badge>
-  );
+  if (a.outcome === "attributed") return <Pill tone="ok">caused by</Pill>;
+  if (a.outcome === "needs_review") return <Pill tone="warn">correlated · needs review</Pill>;
+  return <Pill tone="bad">declined</Pill>;
 }
 
 export function AttributionCard({
@@ -95,18 +74,23 @@ export function AttributionCard({
   const awaiting = incident.status === "ATTRIBUTED" && !incident.decision;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
+    <Section
+      icon={Microscope}
+      eyebrow="Attribution"
+      title={
+        <>
           Root cause <Outcome a={a} />
-          <span className="ml-auto flex flex-wrap items-center gap-1.5">
-            <Chip label="mode">{a.failureMode}</Chip>
-            {a.flags.length > 0 && <Chip label="flags">{a.flags.join(", ")}</Chip>}
-          </span>
-        </CardTitle>
-        <CardDescription>{a.mechanism ?? "No mechanism matched the observed proxy flags."}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6 text-sm">
+        </>
+      }
+      description={a.mechanism ?? "No mechanism matched the observed proxy flags."}
+      actions={
+        <span className="flex flex-wrap items-center gap-1.5">
+          <Chip label="mode">{a.failureMode}</Chip>
+          {a.flags.length > 0 && <Chip label="flags">{a.flags.join(", ")}</Chip>}
+        </span>
+      }
+    >
+      <div className="space-y-6 p-6 text-sm">
         {c && (
           <div className="bg-surface/60 overflow-hidden rounded-xl border">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
@@ -256,9 +240,7 @@ export function AttributionCard({
             </p>
           ) : awaiting ? (
             <>
-              <p className="text-muted-foreground mr-auto text-xs">
-                Pipeline finding — unconfirmed until a human confirms it.
-              </p>
+              <p className="text-muted-foreground mr-auto text-xs">Unconfirmed until a human confirms it.</p>
               <Button
                 size="sm"
                 variant="outline"
@@ -275,14 +257,14 @@ export function AttributionCard({
             <p className="text-muted-foreground text-xs">Waiting for a reviewer to supply the cause.</p>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
 function Chip({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="bg-surface inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-[11px] font-normal">
+    <span className="bg-muted/50 inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-normal">
       <span className="text-muted-foreground">{label}</span>
       <code className="text-foreground">{children}</code>
     </span>
