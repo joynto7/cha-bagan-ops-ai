@@ -1,18 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
+  FileSearch,
   FileText,
   GitBranch,
+  GitFork,
+  ListTree,
   Network,
+  Route,
   Scale,
   ShieldQuestion,
+  Target,
   TriangleAlert,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState, Pill, Section, thClass, type Tone } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,15 +24,14 @@ import { api, ApiFailure, pirHref, queryHref, type AnalysisView, type FeedbackVe
 import { bstRange, humanTimes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const OUTCOME: Record<string, { label: string; className: string }> = {
-  attributed: { label: "Attributed", className: "bg-ok/12 text-ok-ink ring-ok/30" },
-  dependency: { label: "Upstream dependency", className: "bg-measured/12 text-measured ring-measured/30" },
-  needs_review: { label: "Correlated · needs review", className: "bg-sev-2/15 text-warn-ink ring-sev-2/35" },
-  insufficient_evidence: {
-    label: "Insufficient evidence",
-    className: "bg-sev-1/10 text-bad-ink ring-sev-1/30",
-  },
-  no_failures: { label: "No failures to attribute", className: "bg-muted text-muted-foreground ring-border" },
+type CandidateView = AnalysisView["attribution"]["candidates"][number];
+
+const OUTCOME: Record<string, { label: string; tone: Tone }> = {
+  attributed: { label: "Attributed", tone: "ok" },
+  dependency: { label: "Upstream dependency", tone: "warn" },
+  needs_review: { label: "Needs review", tone: "warn" },
+  insufficient_evidence: { label: "Insufficient evidence", tone: "bad" },
+  no_failures: { label: "No failures", tone: "idle" },
 };
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 && x > 0 ? 1 : 0)}%`;
 const bst = (iso: string) =>
@@ -49,9 +52,11 @@ const time = (iso: string) =>
   });
 /** `system:serviceaccount:argocd:argocd-application-controller` → its last segment; full name on hover. */
 const shortActor = (name: string) => name.split(":").pop() ?? name;
+/** The list heading already says "Variants". */
+const caseLabel = (title: string) => title.replace(/^Variant:\s*/i, "");
 
 const LANG_TONE: Record<string, string> = {
-  LogQL: "text-sev-2 bg-sev-2/10 ring-sev-2/25",
+  LogQL: "text-warn-ink bg-sev-2/10 ring-sev-2/25",
   PromQL: "text-measured bg-measured/10 ring-measured/25",
   TraceQL: "text-primary bg-primary/10 ring-primary/25",
 };
@@ -64,27 +69,34 @@ export function AdvancedView() {
   const variants = cases.data?.cases.filter((c) => c.variantOf) ?? [];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[19rem_1fr]">
-      <aside className="scroll-thin space-y-8 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between px-1">
-            <h2 className="eyebrow">Advanced scenarios</h2>
+    <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
+      <aside className="scroll-thin space-y-7 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+        <section className="space-y-2">
+          <div className="flex items-baseline justify-between px-2">
+            <h2 className="eyebrow">Scenarios</h2>
             <span className="text-muted-foreground text-[11px]">simulated</span>
           </div>
           {cases.isLoading && <Skeleton className="h-40 w-full" />}
           <CaseList items={base} selected={selected} onSelect={setSelected} />
-          {variants.length > 0 && <h3 className="eyebrow px-1 pt-3">Variants</h3>}
-          <CaseList items={variants} selected={selected} onSelect={setSelected} />
         </section>
+        {variants.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="eyebrow px-2">Variants</h2>
+            <CaseList items={variants} selected={selected} onSelect={setSelected} variant />
+          </section>
+        )}
         <CalibrationCard />
       </aside>
       <section className="min-w-0 space-y-6">
-        {analysis.isLoading && <Skeleton className="h-64 w-full" />}
+        {analysis.isLoading && <Skeleton className="h-72 w-full rounded-xl" />}
         {analysis.error && (
-          <Alert variant="destructive">
-            <AlertTitle>{(analysis.error as ApiFailure).body?.error ?? "error"}</AlertTitle>
-            <AlertDescription>{analysis.error.message}</AlertDescription>
-          </Alert>
+          <Card className="card-edge py-0">
+            <EmptyState
+              icon={TriangleAlert}
+              title={(analysis.error as ApiFailure).body?.error ?? "Analysis failed"}
+              detail={analysis.error.message}
+            />
+          </Card>
         )}
         {analysis.data && (
           <div key={analysis.data.caseId} className="stagger space-y-6">
@@ -100,50 +112,60 @@ function CaseList({
   items,
   selected,
   onSelect,
+  variant,
 }: {
   items: { id: string; title: string; variantOf: string | null }[];
   selected: string;
   onSelect: (id: string) => void;
+  variant?: boolean;
 }) {
   return (
     <div className="space-y-px">
-      {items.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onSelect(c.id)}
-          aria-pressed={selected === c.id}
-          title={c.title}
-          className={cn(
-            "flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-[7px] text-left text-[13px] transition-colors duration-150",
-            selected === c.id
-              ? "bg-muted text-foreground font-medium"
-              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-          )}
-        >
-          <span
+      {items.map((c) => {
+        const on = selected === c.id;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onSelect(c.id)}
+            aria-pressed={on}
+            title={`${c.id} · ${c.title}`}
             className={cn(
-              "grid h-5 min-w-5 shrink-0 place-items-center rounded px-1 font-mono text-[10px] font-semibold transition-colors",
-              selected === c.id
-                ? "bg-primary text-primary-foreground"
-                : "bg-secondary text-secondary-foreground ring-1 ring-border",
+              "flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] leading-snug transition-colors duration-150",
+              on
+                ? "bg-primary/10 text-foreground font-medium"
+                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
-            {c.id.replace(/^V-/, "")}
-          </span>
-          <span className="line-clamp-1">{c.title}</span>
-        </button>
-      ))}
+            {variant ? (
+              <GitFork
+                className={cn("mt-px size-4 shrink-0", on ? "text-primary" : "text-muted-foreground/70")}
+                aria-hidden
+              />
+            ) : (
+              <span
+                className={cn(
+                  "grid size-5 shrink-0 place-items-center rounded-md font-mono text-[10px] font-semibold transition-colors",
+                  on ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/70",
+                )}
+              >
+                {c.id}
+              </span>
+            )}
+            <span className="line-clamp-2 min-w-0">{caseLabel(c.title)}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function Pill({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
+function Chip({ children, className, title }: { children: ReactNode; className?: string; title?: string }) {
   return (
     <span
       title={title}
       className={cn(
-        "bg-surface inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11px] whitespace-nowrap",
+        "bg-muted/60 inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] whitespace-nowrap",
         className,
       )}
     >
@@ -152,336 +174,319 @@ function Pill({ children, className, title }: { children: ReactNode; className?:
   );
 }
 
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="eyebrow">{label}</div>
+      <div className="mt-1 truncate text-[13px] font-medium">{children}</div>
+    </div>
+  );
+}
+
+/** The rank-1 change, pulled out of the prose into the facts an operator scans first. */
+function RootCause({ c }: { c: CandidateView }) {
+  const owner = c.actors.responsible?.name ?? c.actors.author?.name ?? null;
+  return (
+    <div className="border-primary/25 bg-primary/[0.04] relative overflow-hidden rounded-xl border">
+      <div className="bg-primary absolute inset-y-0 left-0 w-[3px]" aria-hidden />
+      <div className="flex flex-wrap items-start justify-between gap-4 px-5 pt-4 pb-3">
+        <div className="min-w-0">
+          <div className="text-primary flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+            <Target className="size-3.5" aria-hidden /> Root cause
+          </div>
+          <div className="mt-1 text-[17px] font-semibold tracking-[-0.01em] [overflow-wrap:anywhere]">
+            {c.change.objectKind}/{c.change.objectName}
+          </div>
+          <code className="text-muted-foreground mt-0.5 block text-xs [overflow-wrap:anywhere]">
+            {c.change.field ?? "(unreadable)"}{" "}
+            <span className="text-foreground font-semibold">
+              {c.change.from ?? "?"} → {c.change.to ?? "?"}
+            </span>
+          </code>
+        </div>
+        {c.share > 0 && (
+          <div className="w-32 shrink-0 text-right">
+            <div className="text-[22px] leading-none font-semibold tabular-nums">{pct(c.share)}</div>
+            <div className="text-muted-foreground mt-1 text-[11px]">of failures explained</div>
+            <div className="bg-muted mt-2 h-1.5 overflow-hidden rounded-full">
+              <div
+                className="bg-primary animate-fill-x h-full origin-left rounded-full"
+                style={{ width: `${Math.max(2, c.share * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-4 border-t px-5 py-3 sm:grid-cols-4">
+        <Fact label="Failure class">
+          <span className="font-mono">{c.explains[0]?.classId ?? "—"}</span>
+        </Fact>
+        <Fact label="Source">
+          <span className="font-mono">{c.change.source}</span>
+        </Fact>
+        <Fact label="Lead">{c.leadMinutes !== null ? `${c.leadMinutes} min before onset` : "—"}</Fact>
+        <Fact label="Accountable">{owner ?? "—"}</Fact>
+      </div>
+    </div>
+  );
+}
+
 function Analysis({ a }: { a: AnalysisView }) {
   const at = a.attribution;
-  const o = OUTCOME[at.outcome] ?? { label: at.outcome, className: "bg-muted ring-border" };
+  const o = OUTCOME[at.outcome] ?? { label: at.outcome, tone: "idle" as Tone };
   const ranked = at.candidates.filter((c) => c.rank !== null);
   const ruled = at.candidates.filter((c) => c.rank === null);
-  // The statement ends with the discriminator; show it once, in its own block.
-  const lead =
-    at.discriminator && at.statement.includes(`Discriminator: ${at.discriminator}`)
-      ? at.statement.replace(`Discriminator: ${at.discriminator}`, "").trim()
-      : at.statement;
+  const top = at.outcome === "attributed" ? ranked.find((c) => c.rank === 1) : undefined;
+  // The statement ends with the discriminator (shown in its own block); its opening clause names the
+  // cause, which the root-cause panel already shows; "Ranked N candidates" repeats the candidates card.
+  let why = at.statement;
+  if (at.discriminator) why = why.replace(`Discriminator: ${at.discriminator}`, "");
+  why = why.replace(/\s*Ranked \d+ candidates? by mechanism\./, "");
+  if (top) why = why.replace(/^.*?;\s*responsible:\s*\S+?\.\s+/, "");
+  why = why.trim();
+  const groups = a.classification.groups;
+  const maxCount = Math.max(1, ...groups.map((g) => g.count));
+
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2.5">
-            <span className="text-lg">Case {a.caseId}</span>
-            <span
-              className={cn(
-                "rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
-                o.className,
+      <Card className="card-edge relative gap-0 overflow-hidden py-0">
+        <div className="hairline-t absolute inset-x-0 top-0 h-px" aria-hidden />
+        <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-6 pb-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="eyebrow">Case {a.caseId}</span>
+              <Pill tone={o.tone}>{o.label}</Pill>
+              {a.variantOf && (
+                <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
+                  <GitFork className="size-3" aria-hidden /> of {a.variantOf}
+                </span>
               )}
-            >
-              {o.label}
-            </span>
-            {a.variantOf && <Badge variant="outline">variant of {a.variantOf}</Badge>}
-            <Button asChild size="sm" variant="outline" className="ml-auto rounded-lg">
-              <a href={pirHref(a.caseId)} target="_blank" rel="noreferrer">
-                <FileText aria-hidden /> Post-incident review
-              </a>
-            </Button>
-          </CardTitle>
-          <CardDescription>
-            {a.title} · {bstRange(a.window.start, a.window.end)}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <p className="leading-relaxed [overflow-wrap:anywhere]">{humanTimes(lead)}</p>
-          {at.discriminator && (
-            <div className="bg-surface/70 rounded-xl border p-4">
-              <div className="eyebrow mb-1.5">Discriminator</div>
-              <p className="leading-relaxed [overflow-wrap:anywhere]">{humanTimes(at.discriminator)}</p>
+            </div>
+            <h2 className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em]">{caseLabel(a.title)}</h2>
+            <p className="text-muted-foreground mt-1 text-xs tabular-nums">
+              {bstRange(a.window.start, a.window.end)}
+              {a.classification.total > 0 && (
+                <>
+                  {" · "}
+                  {a.classification.total.toLocaleString()} failing
+                  {a.classification.onset && ` · onset ${time(a.classification.onset)}`}
+                </>
+              )}
+            </p>
+          </div>
+          <a
+            href={pirHref(a.caseId)}
+            target="_blank"
+            rel="noreferrer"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors"
+          >
+            <FileText className="size-3.5" aria-hidden /> Post-incident review
+          </a>
+        </div>
+
+        <div className="space-y-4 border-t px-6 py-5">
+          {top && <RootCause c={top} />}
+          {(why || at.discriminator) && (
+            <div className={cn("grid gap-3", why && at.discriminator && "md:grid-cols-2")}>
+              {why && (
+                <div className="rounded-xl border p-4">
+                  <div className="eyebrow mb-1.5">Why</div>
+                  <p className="text-[13px] leading-relaxed [overflow-wrap:anywhere]">{humanTimes(why)}</p>
+                </div>
+              )}
+              {at.discriminator && (
+                <div className="bg-muted/30 rounded-xl border p-4">
+                  <div className="eyebrow mb-1.5">Discriminator</div>
+                  <p className="text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+                    {humanTimes(at.discriminator)}
+                  </p>
+                </div>
+              )}
             </div>
           )}
-          {at.exonerated.map((e) => (
-            <p key={e} className="text-muted-foreground flex gap-2 text-[13px]">
-              <span className="text-ok-ink">✓</span> {humanTimes(e)}
-            </p>
-          ))}
+          {at.exonerated.length > 0 && (
+            <ul className="space-y-1">
+              {at.exonerated.map((e) => (
+                <li key={e} className="text-muted-foreground flex gap-2 text-[13px]">
+                  <span className="text-ok-ink">✓</span> {humanTimes(e)}
+                </li>
+              ))}
+            </ul>
+          )}
           {at.missing.length > 0 && (
-            <div>
-              <div className="eyebrow mb-1.5">Missing / gaps</div>
-              <ul className="text-muted-foreground list-disc space-y-0.5 pl-5 text-[13px]">
+            <div className="border-sev-2/25 bg-sev-2/[0.05] rounded-xl border p-4">
+              <div className="text-warn-ink mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider uppercase">
+                <TriangleAlert className="size-3.5" aria-hidden /> Missing evidence
+              </div>
+              <ul className="space-y-0.5 text-[13px]">
                 {at.missing.map((m) => (
                   <li key={m}>{humanTimes(m)}</li>
                 ))}
               </ul>
             </div>
           )}
-        </CardContent>
+        </div>
       </Card>
 
-      {a.classification.groups.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Failures by flag × reporter</CardTitle>
-            <CardDescription>
-              5xx / 429 · {a.classification.total.toLocaleString()} failing responses · onset{" "}
-              {a.classification.onset ? bst(a.classification.onset) : "—"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Call</TableHead>
-                  <TableHead>Status · flags</TableHead>
-                  <TableHead>Reported by</TableHead>
-                  <TableHead className="text-right">Count</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {a.classification.groups.map((g) => (
-                  <TableRow key={g.rowIds.join()}>
-                    <TableCell className="py-3 align-top">
-                      <span className="font-medium">{g.classId}</span>
-                      {g.inferred && (
-                        <Badge variant="secondary" className="ml-2">
-                          inferred
-                        </Badge>
-                      )}
-                      <p className="text-muted-foreground max-w-xs text-xs whitespace-normal">
-                        {g.detail ?? g.meaning}
-                      </p>
-                    </TableCell>
-                    <TableCell className="py-3 align-top text-xs">
-                      {g.source} → {g.destination}
-                      <br />
-                      <span className="text-muted-foreground">
-                        {g.route} · {g.protocol}
+      {groups.length > 0 && (
+        <Section
+          icon={ListTree}
+          eyebrow="Classification"
+          title="Failures by flag × reporter"
+          description={`5xx / 429 · ${a.classification.total.toLocaleString()} responses`}
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={thClass}>Class</TableHead>
+                <TableHead className={thClass}>Call</TableHead>
+                <TableHead className={thClass}>Status</TableHead>
+                <TableHead className={thClass}>Reporter</TableHead>
+                <TableHead className={cn(thClass, "w-40 text-right")}>Count</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {groups.map((g) => (
+                <TableRow key={g.rowIds.join()}>
+                  <TableCell className="py-3 pl-6" title={g.detail ?? g.meaning}>
+                    <span className="font-mono text-[13px] font-medium">{g.classId}</span>
+                    {g.inferred && (
+                      <span className="bg-sev-2/10 text-warn-ink ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold">
+                        inferred
                       </span>
-                    </TableCell>
-                    <TableCell className="py-3 align-top tabular-nums">
-                      {g.status}
+                    )}
+                  </TableCell>
+                  <TableCell className="py-3 text-xs">
+                    <div>
+                      {g.source} <span className="text-muted-foreground">→</span> {g.destination}
+                    </div>
+                    <div className="text-muted-foreground font-mono text-[11px]">
+                      {g.route} · {g.protocol}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3">
+                    <div className="flex items-center gap-1.5 tabular-nums">
+                      <span className="font-medium">{g.status}</span>
+                      {g.flags && g.flags !== "-" && (
+                        <code className="bg-muted rounded px-1.5 py-0.5 text-[11px] font-semibold">
+                          {g.flags}
+                        </code>
+                      )}
                       {g.grpcStatus !== null && (
-                        <span className="text-muted-foreground"> (grpc {g.grpcStatus})</span>
-                      )}{" "}
-                      · <code>{g.flags}</code>
-                    </TableCell>
-                    <TableCell className="py-3 align-top">{g.reporters.join(" + ")}</TableCell>
-                    <TableCell className="py-3 text-right align-top font-semibold tabular-nums">
-                      {g.count.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                        <span className="text-muted-foreground text-[11px]">grpc {g.grpcStatus}</span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3">
+                    <div className="flex flex-wrap gap-1">
+                      {g.reporters.map((r) => (
+                        <Chip key={r}>{r}</Chip>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell className="py-3 pr-6 text-right">
+                    <div className="font-semibold tabular-nums">{g.count.toLocaleString()}</div>
+                    <div className="bg-muted mt-1.5 ml-auto h-1 w-24 overflow-hidden rounded-full">
+                      <div
+                        className="bg-primary/70 h-full rounded-full"
+                        style={{ width: `${Math.max(3, (g.count / maxCount) * 100)}%` }}
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Section>
       )}
 
       {at.candidates.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              <GitBranch className="text-muted-foreground size-4" aria-hidden /> Change candidates
-              <span className="text-muted-foreground text-xs font-normal">
-                ranked by mechanism, not recency
-              </span>
-            </CardTitle>
-            <CardDescription className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-xs">Searched</span>
+        <Section
+          icon={GitBranch}
+          eyebrow="Change candidates"
+          title="Ranked by mechanism"
+          actions={
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
               {at.sourcesSearched.map((s) => (
-                <Pill key={s.source} className={s.events === 0 ? "text-muted-foreground" : undefined}>
+                <Chip key={s.source} className={s.events === 0 ? "text-muted-foreground" : undefined}>
                   {s.source} <b className="text-foreground tabular-nums">{s.events}</b>
-                </Pill>
+                </Chip>
               ))}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[...ranked, ...ruled].map((c) => {
-              const actors = [
-                c.actors.author && { k: "author", v: `${c.actors.author.name} (${c.actors.author.kind})` },
-                c.actors.coAuthors.length > 0 && {
-                  k: "co-authors",
-                  v: c.actors.coAuthors.map((x) => x.name).join(", "),
-                },
-                c.actors.merger && { k: "merged", v: c.actors.merger.name },
-                c.actors.appliedBy && {
-                  k: "applied",
-                  v: `${shortActor(c.actors.appliedBy.name)} (${c.actors.appliedBy.kind})`,
-                  full: c.actors.appliedBy.name,
-                },
-                c.actors.responsible && { k: "accountable", v: c.actors.responsible.name },
-                c.emergency && { k: "emergency", v: `change record ${c.emergency.changeRecord}` },
-              ].filter(Boolean) as { k: string; v: string; full?: string }[];
-              return (
-                <div
-                  key={c.change.id}
-                  className={cn(
-                    "space-y-3 rounded-xl border p-4 text-sm",
-                    c.rank === 1 &&
-                      "border-primary/45 bg-primary/[0.04] shadow-[inset_3px_0_0_var(--primary)]",
-                  )}
-                >
-                  <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-                    <span
-                      className={cn(
-                        "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
-                        c.verdict === "fits"
-                          ? "bg-primary text-primary-foreground"
-                          : c.verdict === "unverifiable"
-                            ? "bg-sev-1/12 text-bad-ink"
-                            : "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {c.rank ? `#${c.rank}` : c.verdict.replace("_", " ")}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold">
-                        {c.change.objectKind}/{c.change.objectName}
-                      </div>
-                      <code className="text-muted-foreground mt-0.5 block text-xs [overflow-wrap:anywhere]">
-                        {c.change.field ?? "(unreadable)"}{" "}
-                        <span className="text-foreground">
-                          {c.change.from ?? "?"} → {c.change.to ?? "?"}
-                        </span>
-                      </code>
-                    </div>
-                    {c.share > 0 && (
-                      <div className="w-28 shrink-0 text-right">
-                        <div className="text-xs">
-                          explains <b className="tabular-nums">{pct(c.share)}</b>
-                        </div>
-                        <div className="bg-muted mt-1 h-1 overflow-hidden rounded-full">
-                          <div
-                            className="bg-primary animate-fill-x h-full origin-left rounded-full"
-                            style={{ width: `${Math.max(2, c.share * 100)}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
-                    {c.events.map((e, i) => (
-                      <span key={`${e.source}-${i}`} className="inline-flex items-center gap-1.5">
-                        {i > 0 && <span aria-hidden>→</span>}
-                        <Pill title={bst(e.at)}>
-                          {e.source} <span className="text-foreground tabular-nums">{time(e.at)}</span>
-                        </Pill>
-                      </span>
-                    ))}
-                    {c.leadMinutes !== null && <span>· {c.leadMinutes} min before onset</span>}
-                    {c.family && (
-                      <span>
-                        · <code>{c.family}</code>
-                      </span>
-                    )}
-                  </div>
-                  <ul className="space-y-1 text-[13px]">
-                    {c.reasons.map((r) => (
-                      <li key={r} className="flex gap-2">
-                        <span
-                          className="bg-foreground/35 mt-[7px] size-1 shrink-0 rounded-full"
-                          aria-hidden
-                        />
-                        <span className="[overflow-wrap:anywhere]">{humanTimes(r)}</span>
-                      </li>
-                    ))}
-                    {c.learned.map((l) => (
-                      <li key={l.preferenceId} className="flex gap-2 font-medium">
-                        <span className="bg-primary mt-[7px] size-1 shrink-0 rounded-full" aria-hidden />
-                        <span>{l.note}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {actors.length > 0 && (
-                    <dl className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-2.5 text-xs">
-                      {actors.map((x) => (
-                        <div key={x.k} className="flex gap-1.5" title={x.full}>
-                          <dt className="text-muted-foreground">{x.k}</dt>
-                          <dd>{x.v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                  {c.actors.ambiguity && (
-                    <p className="text-warn-ink flex items-center gap-1.5 text-xs">
-                      <TriangleAlert className="size-3.5" aria-hidden /> {c.actors.ambiguity}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+            </div>
+          }
+        >
+          <div className="space-y-3 p-6">
+            {[...ranked, ...ruled].map((c) => (
+              <CandidateCard key={c.change.id} c={c} />
+            ))}
+          </div>
+        </Section>
       )}
 
       {at.dependency && (
-        <Alert>
-          <AlertTitle>Upstream dependency named</AlertTitle>
-          <AlertDescription>{humanTimes(at.dependency.detail)}</AlertDescription>
-        </Alert>
+        <Section icon={Network} eyebrow="Dependency" title="Upstream dependency named">
+          <p className="px-6 py-4 text-[13px]">{humanTimes(at.dependency.detail)}</p>
+        </Section>
       )}
       {a.storm && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Network className="text-muted-foreground size-4" aria-hidden /> Alert storm → one incident
-            </CardTitle>
-            <CardDescription>{a.storm.reading}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 text-xs">
+        <Section
+          icon={Network}
+          eyebrow="Alert storm"
+          title="One incident behind the storm"
+          description={a.storm.reading}
+        >
+          <div className="space-y-3 px-6 py-4 text-xs">
             <div className="flex flex-wrap gap-1.5">
-              <Pill>
+              <Chip>
                 cause <b className="text-foreground">{a.storm.cause ?? "none"}</b>
-              </Pill>
-              <Pill>
-                explains{" "}
+              </Chip>
+              <Chip>
                 <b className="text-foreground tabular-nums">
                   {a.storm.explained}/{a.storm.alertCount}
                 </b>{" "}
-                alerts
-              </Pill>
-              <Pill>
+                alerts explained
+              </Chip>
+              <Chip>
                 within <b className="text-foreground tabular-nums">{a.storm.spanSeconds}s</b>
-              </Pill>
+              </Chip>
             </div>
-            <ul className="text-muted-foreground columns-2 space-y-0.5">
+            <ul className="text-muted-foreground columns-2 space-y-0.5 font-mono text-[11px]">
               {a.storm.paths.map((p) => (
                 <li key={p.service}>{p.path.join(" → ")}</li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+          </div>
+        </Section>
       )}
       {a.routes && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Per-route SLOs</CardTitle>
-            <CardDescription>{a.routes.reading}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Route</TableHead>
-                  <TableHead>SLI</TableHead>
-                  <TableHead className="text-right">Good</TableHead>
-                  <TableHead>Tier 1</TableHead>
+        <Section icon={Route} eyebrow="Per-route SLOs" title="Routes" description={a.routes.reading}>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={thClass}>Route</TableHead>
+                <TableHead className={thClass}>SLI</TableHead>
+                <TableHead className={cn(thClass, "text-right")}>Good</TableHead>
+                <TableHead className={thClass}>Tier 1</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {a.routes.evaluations.map((e) => (
+                <TableRow key={e.id}>
+                  <TableCell className="pl-6 font-mono text-[13px]">
+                    {e.subject.replace("route=", "")}
+                  </TableCell>
+                  <TableCell>{e.kind}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {e.goodRatio === null ? "—" : pct(e.goodRatio)}
+                  </TableCell>
+                  <TableCell className="pr-6" title={e.tiers[0]?.explanation}>
+                    <Pill tone={e.firing ? "bad" : "ok"}>{e.tiers[0]?.verdict.replace("_", " ")}</Pill>
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {a.routes.evaluations.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell>{e.subject.replace("route=", "")}</TableCell>
-                    <TableCell>{e.kind}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {e.goodRatio === null ? "—" : pct(e.goodRatio)}
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <Badge variant={e.firing ? "destructive" : "outline"}>{e.tiers[0]?.verdict}</Badge>{" "}
-                      <span className="text-muted-foreground text-xs">{e.tiers[0]?.explanation}</span>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+              ))}
+            </TableBody>
+          </Table>
+        </Section>
       )}
 
       <Correlation a={a} />
@@ -490,24 +495,135 @@ function Analysis({ a }: { a: AnalysisView }) {
   );
 }
 
+function CandidateCard({ c }: { c: CandidateView }) {
+  const actors = [
+    c.actors.author && { k: "author", v: `${c.actors.author.name} (${c.actors.author.kind})` },
+    c.actors.coAuthors.length > 0 && { k: "co-authors", v: c.actors.coAuthors.map((x) => x.name).join(", ") },
+    c.actors.merger && { k: "merged", v: c.actors.merger.name },
+    c.actors.appliedBy && {
+      k: "applied",
+      v: `${shortActor(c.actors.appliedBy.name)} (${c.actors.appliedBy.kind})`,
+      full: c.actors.appliedBy.name,
+    },
+    c.actors.responsible && { k: "accountable", v: c.actors.responsible.name },
+    c.emergency && { k: "emergency", v: `change record ${c.emergency.changeRecord}` },
+  ].filter(Boolean) as { k: string; v: string; full?: string }[];
+  const first = c.rank === 1;
+  return (
+    <div
+      className={cn(
+        "space-y-3 rounded-xl border p-4 text-sm",
+        first && "border-primary/35 bg-primary/[0.03]",
+        c.rank === null && "bg-muted/20",
+      )}
+    >
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <span
+          className={cn(
+            "rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold",
+            c.verdict === "fits"
+              ? first
+                ? "bg-primary text-primary-foreground"
+                : "bg-primary/15 text-primary"
+              : c.verdict === "unverifiable"
+                ? "bg-sev-1/12 text-bad-ink"
+                : "bg-muted text-muted-foreground",
+          )}
+        >
+          {c.rank ? `#${c.rank}` : c.verdict.replace("_", " ")}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className={cn("font-semibold", c.rank === null && "text-muted-foreground")}>
+            {c.change.objectKind}/{c.change.objectName}
+          </div>
+          <code className="text-muted-foreground mt-0.5 block text-xs [overflow-wrap:anywhere]">
+            {c.change.field ?? "(unreadable)"}{" "}
+            <span className="text-foreground">
+              {c.change.from ?? "?"} → {c.change.to ?? "?"}
+            </span>
+          </code>
+        </div>
+        {c.share > 0 && (
+          <div className="w-24 shrink-0 text-right">
+            <div className="text-xs font-semibold tabular-nums">{pct(c.share)}</div>
+            <div className="bg-muted mt-1 h-1 overflow-hidden rounded-full">
+              <div
+                className="bg-primary animate-fill-x h-full origin-left rounded-full"
+                style={{ width: `${Math.max(2, c.share * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+        {c.events.map((e, i) => (
+          <span key={`${e.source}-${i}`} className="inline-flex items-center gap-1.5">
+            {i > 0 && <span aria-hidden>→</span>}
+            <Chip title={bst(e.at)}>
+              {e.source} <span className="text-foreground tabular-nums">{time(e.at)}</span>
+            </Chip>
+          </span>
+        ))}
+        {c.leadMinutes !== null && <span>· {c.leadMinutes} min before onset</span>}
+        {c.family && (
+          <span>
+            · <code>{c.family}</code>
+          </span>
+        )}
+      </div>
+      <ul className="space-y-1 text-[13px]">
+        {c.reasons.map((r) => (
+          <li key={r} className="flex gap-2">
+            <span className="bg-foreground/30 mt-[7px] size-1 shrink-0 rounded-full" aria-hidden />
+            <span className="[overflow-wrap:anywhere]">{humanTimes(r)}</span>
+          </li>
+        ))}
+        {c.learned.map((l) => (
+          <li key={l.preferenceId} className="flex gap-2 font-medium">
+            <span className="bg-primary mt-[7px] size-1 shrink-0 rounded-full" aria-hidden />
+            <span>{l.note}</span>
+          </li>
+        ))}
+      </ul>
+      {actors.length > 0 && (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-2.5 text-xs">
+          {actors.map((x) => (
+            <div key={x.k} className="flex gap-1.5" title={x.full}>
+              <dt className="text-muted-foreground">{x.k}</dt>
+              <dd className="font-medium">{x.v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {c.actors.ambiguity && (
+        <p className="text-warn-ink flex items-center gap-1.5 text-xs">
+          <TriangleAlert className="size-3.5" aria-hidden /> {c.actors.ambiguity}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Correlation({ a }: { a: AnalysisView }) {
   const c = a.correlation;
   const q = new Map(c.queries.map((x) => [x.id, x]));
+  const [all, setAll] = useState(false);
+  const rows = c.evidence.filter((e) => e.queryId);
+  const LIMIT = 6;
+  const shown = all ? rows : rows.slice(0, LIMIT);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Evidence queries</CardTitle>
-        <CardDescription>
-          {c.budget.executed}/{c.budget.max} run
-          {c.budget.skipped > 0 && ` · ${c.budget.skipped} skipped`} · each opens the exact query
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5 text-sm">
+    <Section
+      icon={FileSearch}
+      eyebrow="Evidence"
+      title="Evidence queries"
+      description={`${c.budget.executed}/${c.budget.max} run${c.budget.skipped > 0 ? ` · ${c.budget.skipped} skipped` : ""}`}
+    >
+      <div className="space-y-4 p-6 text-sm">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {c.joins.map((j) => {
             const full = j.attempted > 0 && j.joined === j.attempted;
             return (
-              <div key={j.key} className="bg-surface/70 rounded-xl border px-3.5 py-3">
+              <div key={j.key} className="rounded-xl border px-3.5 py-3">
                 <div className="eyebrow normal-case">{j.key.replace("_", "-")} join</div>
                 <div className="mt-1 flex items-baseline gap-1 text-lg font-semibold tabular-nums">
                   {j.joined}
@@ -526,7 +642,7 @@ function Correlation({ a }: { a: AnalysisView }) {
         {c.orphans.map((o) => (
           <p
             key={`${o.caller}-${o.callee}`}
-            className="border-measured/25 bg-measured/[0.06] rounded-xl border px-4 py-3 text-[13px]"
+            className="border-measured/25 bg-measured/[0.05] rounded-xl border px-4 py-3 text-[13px]"
           >
             {o.reading}
           </p>
@@ -541,45 +657,60 @@ function Correlation({ a }: { a: AnalysisView }) {
           </ul>
         )}
         <ul className="divide-y rounded-xl border">
-          {c.evidence
-            .filter((e) => e.queryId)
-            .map((e) => {
-              const query = q.get(e.queryId!)!;
-              return (
-                <li key={e.id} className="flex items-start gap-3 px-3 py-2.5 text-xs">
-                  <span
-                    className={cn(
-                      "mt-px w-16 shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[10.5px] font-semibold ring-1 ring-inset",
-                      LANG_TONE[query.language] ?? "bg-muted ring-border",
-                    )}
-                  >
-                    {query.language}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="[overflow-wrap:anywhere]">{e.summary}</span>
-                    <code className="text-muted-foreground mt-0.5 block truncate" title={query.text}>
-                      {query.text}
-                    </code>
-                  </span>
-                  {query.executed ? (
-                    <a
-                      className="text-muted-foreground hover:text-primary hover:bg-primary/10 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors"
-                      href={queryHref(a.caseId, query.language, query.text)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`open ${query.language} query`}
-                    >
-                      open <ArrowUpRight className="size-3.5" aria-hidden />
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground shrink-0">not run (budget)</span>
+          {shown.map((e) => {
+            const query = q.get(e.queryId!)!;
+            return (
+              <li
+                key={e.id}
+                className="hover:bg-muted/30 flex items-start gap-3 px-3.5 py-2.5 text-xs transition-colors"
+              >
+                <span
+                  className={cn(
+                    "mt-px w-16 shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[10.5px] font-semibold ring-1 ring-inset",
+                    LANG_TONE[query.language] ?? "bg-muted ring-border",
                   )}
-                </li>
-              );
-            })}
+                >
+                  {query.language}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="[overflow-wrap:anywhere]">{e.summary}</span>
+                  <code
+                    className="text-muted-foreground mt-0.5 block truncate text-[11px]"
+                    title={query.text}
+                  >
+                    {query.text}
+                  </code>
+                </span>
+                {query.executed ? (
+                  <a
+                    className="text-muted-foreground hover:text-primary hover:bg-primary/10 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors"
+                    href={queryHref(a.caseId, query.language, query.text)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`open ${query.language} query`}
+                  >
+                    open <ArrowUpRight className="size-3.5" aria-hidden />
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground shrink-0">skipped</span>
+                )}
+              </li>
+            );
+          })}
+          {rows.length > LIMIT && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setAll((v) => !v)}
+                className="text-muted-foreground hover:text-foreground hover:bg-muted/40 w-full px-3.5 py-2 text-center text-xs font-medium transition-colors"
+              >
+                {all ? "Show fewer" : `Show all ${rows.length} queries`}
+              </button>
+            </li>
+          )}
         </ul>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -600,18 +731,13 @@ function FeedbackCard({ a }: { a: AnalysisView }) {
   const abstained =
     a.attribution.outcome === "needs_review" || a.attribution.outcome === "insufficient_evidence";
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldQuestion className="text-muted-foreground size-4" aria-hidden /> Operator feedback
-          <span className="text-muted-foreground text-xs font-normal">R14</span>
-        </CardTitle>
-        <CardDescription>
-          Stored as a fact. A correction breaks ties in later cases of the same failure class — never this
-          case, never over mechanism · {a.preferencesAvailable} available from other cases
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
+    <Section
+      icon={ShieldQuestion}
+      eyebrow="Operator feedback · R14"
+      title="Was this right?"
+      description={`Corrections break ties in later cases of the same class, never over mechanism · ${a.preferencesAvailable} learned`}
+    >
+      <div className="space-y-3 p-6 text-sm">
         <input
           className="border-input bg-card focus-visible:border-ring focus-visible:ring-ring/40 h-9 w-full rounded-lg border px-3 text-sm transition-shadow outline-none focus-visible:ring-3"
           placeholder="Note (why)"
@@ -665,7 +791,7 @@ function FeedbackCard({ a }: { a: AnalysisView }) {
                 disabled={send.isPending || !changeId}
                 onClick={() => send.mutate("corrected")}
               >
-                Correct: this was the cause
+                This was the cause
               </Button>
             </>
           )}
@@ -681,8 +807,8 @@ function FeedbackCard({ a }: { a: AnalysisView }) {
             ))}
           </ul>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -696,39 +822,35 @@ function CalibrationCard() {
       ] as const)
     : [];
   return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between px-1">
-        <h2 className="eyebrow flex items-center gap-1.5">
+    <section className="space-y-2">
+      <div className="flex items-baseline justify-between px-2">
+        <h2
+          className="eyebrow flex items-center gap-1.5"
+          title="From operator verdicts and re-run queries — no answer key"
+        >
           <Scale className="size-3" aria-hidden /> Calibration
         </h2>
         {cal.data && <span className="text-muted-foreground text-[11px]">{cal.data.judged} judged</span>}
       </div>
-      <div className="bg-card card-edge rounded-xl border p-4">
-        {cal.isLoading && <Skeleton className="h-16 w-full" />}
-        {cal.data && (
-          <dl className="space-y-2.5 text-[13px]">
-            {rows.map(([label, r]) => (
-              <div key={label} className="flex items-baseline justify-between gap-3">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="text-right tabular-nums">
-                  {!r || r.value === null ? (
-                    <span className="text-muted-foreground text-xs">not judged yet</span>
-                  ) : (
-                    <>
-                      <b>{pct(r.value)}</b>{" "}
-                      <span className="text-muted-foreground text-xs">
-                        {r.numerator}/{r.denominator}
-                      </span>
-                    </>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        <p className="text-muted-foreground mt-3 border-t pt-3 text-[11px]">
-          From operator verdicts and re-run queries — no answer key
-        </p>
+      <div className="bg-card card-edge divide-y rounded-xl border">
+        {cal.isLoading && <Skeleton className="m-4 h-16" />}
+        {rows.map(([label, r]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-[13px]">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="text-right tabular-nums">
+              {!r || r.value === null ? (
+                <span className="text-muted-foreground/70">—</span>
+              ) : (
+                <>
+                  <b>{pct(r.value)}</b>{" "}
+                  <span className="text-muted-foreground text-[11px]">
+                    {r.numerator}/{r.denominator}
+                  </span>
+                </>
+              )}
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   );
