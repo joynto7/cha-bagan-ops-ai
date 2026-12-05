@@ -1,0 +1,231 @@
+{
+  "id": "AF-07",
+  "title": "LEDGER_BASE_URL missing in the new environment (configuration)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "configuration",
+      "actual": "configuration",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "HANDED_OFF",
+      "actual": "HANDED_OFF",
+      "ok": true
+    },
+    {
+      "name": "gate code",
+      "expected": "not_a_code_defect",
+      "actual": "not_a_code_defect",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-4362848F",
+    "key": "27fe5508edd663cb@a477864b57556b19df4a6d7147915b2f3c6b5cf8",
+    "status": "HANDED_OFF",
+    "createdAt": "2026-12-05T01:42:26.113Z",
+    "updatedAt": "2026-12-05T01:42:26.123Z",
+    "service": "payments-mini",
+    "revision": "a477864b57556b19df4a6d7147915b2f3c6b5cf8",
+    "signature": {
+      "fingerprint": "27fe5508edd663cb",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "Invalid URL",
+      "frames": [
+        {
+          "file": "node:internal/url",
+          "line": 828,
+          "column": 25,
+          "fn": "new URL",
+          "inApp": false,
+          "raw": "at new URL (node:internal/url:828:25)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/lib/config.mjs",
+          "line": 3,
+          "column": 10,
+          "fn": "ledgerUrl",
+          "inApp": true,
+          "raw": "at ledgerUrl (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/lib/config.mjs:3:10)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/lib/ledger.mjs",
+          "line": 18,
+          "column": 15,
+          "fn": "paymentsFor",
+          "inApp": true,
+          "raw": "at paymentsFor (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/lib/ledger.mjs:18:15)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/routes/refund.mjs",
+          "line": 6,
+          "column": 20,
+          "fn": "refund",
+          "inApp": true,
+          "raw": "at refund (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/routes/refund.mjs:6:20)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-07-98Cx5j/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 6,
+      "firstSeen": "2026-12-05T01:42:26.108Z",
+      "lastSeen": "2026-12-05T01:42:26.109Z",
+      "releases": [
+        "a477864b57556b19df4a6d7147915b2f3c6b5cf8"
+      ],
+      "routes": [
+        "refund"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-d5a7bcb24cf329a4",
+        "ERR-e6537d723f7e84b1",
+        "ERR-d69c97987c946845"
+      ]
+    },
+    "triage": {
+      "defectClass": "configuration",
+      "reason": "matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it",
+      "autofixEligible": false,
+      "handoff": "service-owner",
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": null,
+    "suspect": null,
+    "baseline": null,
+    "candidates": [],
+    "chosenCandidateId": null,
+    "decision": {
+      "outcome": "refuse",
+      "code": "not_a_code_defect",
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "configuration: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it → handed to service-owner",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "refuse",
+          "detail": "configuration: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it → handed to service-owner"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": null,
+    "monitor": null,
+    "usage": {
+      "sandboxRuns": 0,
+      "candidates": 0,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:26.113Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "6 TypeError event(s) grouped (2026-12-05T01:42:26.108Z → 2026-12-05T01:42:26.109Z); release a477864b57556b19df4a6d7147915b2f3c6b5cf8"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:26.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "configuration: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:26.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "refuse (not_a_code_defect): configuration: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it → handed to service-owner",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "refuse",
+            "detail": "configuration: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it → handed to service-owner"
+          }
+        ]
+      },
+      {
+        "type": "handed_off",
+        "at": "2026-12-05T01:42:26.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "configuration → service-owner: matches configuration pattern /Invalid URL|ERR_INVALID_URL/ — a code patch would not fix it"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 6,
+      "ok": 0,
+      "client": 0,
+      "server": 6
+    },
+    "after": null
+  },
+  "seconds": 0.142,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

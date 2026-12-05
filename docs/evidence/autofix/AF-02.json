@@ -1,0 +1,596 @@
+{
+  "id": "AF-02",
+  "title": "FX lookup made async, one call site not awaited",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "missing_await",
+      "actual": "missing_await",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-B7BED41C",
+    "key": "d36cfff8736e5b97@777d21c9c9f0082e1997fc35137ba2165d696ccc",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T01:42:21.341Z",
+    "updatedAt": "2026-12-05T01:52:23.318Z",
+    "service": "payments-mini",
+    "revision": "777d21c9c9f0082e1997fc35137ba2165d696ccc",
+    "signature": {
+      "fingerprint": "d36cfff8736e5b97",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "Error",
+      "normalizedMessage": "invalid amount: NaN",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs",
+          "line": 8,
+          "column": 11,
+          "fn": "assertAmount",
+          "inApp": true,
+          "raw": "at assertAmount (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs:8:11)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/routes/quote.mjs",
+          "line": 18,
+          "column": 3,
+          "fn": "quote",
+          "inApp": true,
+          "raw": "at quote (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/routes/quote.mjs:18:3)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 10,
+      "firstSeen": "2026-12-05T01:42:21.335Z",
+      "lastSeen": "2026-12-05T01:42:21.335Z",
+      "releases": [
+        "777d21c9c9f0082e1997fc35137ba2165d696ccc"
+      ],
+      "routes": [
+        "quote"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-bd93e0fae2dd51c9",
+        "ERR-0fff580726d9c4f3",
+        "ERR-579936a38bdca88a"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "Error thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs:8)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/lib/money.mjs",
+        "line": 8,
+        "column": 11,
+        "fn": "assertAmount",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/lib/money.mjs",
+          "line": 8,
+          "column": 11,
+          "fn": "assertAmount",
+          "depth": 0
+        },
+        {
+          "path": "src/routes/quote.mjs",
+          "line": 18,
+          "column": 3,
+          "fn": "quote",
+          "depth": 1
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 3
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 5
+        }
+      ],
+      "confidence": 0.8,
+      "reason": "thrown at src/lib/money.mjs:8; the suspect deploy changed no file on the stack (the cause may be a callee it changed, a latent defect or new input)",
+      "suspectTouchesPrimary": false
+    },
+    "suspect": {
+      "revision": "777d21c9c9f0082e1997fc35137ba2165d696ccc",
+      "parentRevision": "57648ce2289257b941c59717da733db89a913cac",
+      "author": "Nusrat Jahan <nusrat@kolapata.example>",
+      "committedAt": "2026-12-05T00:57:21.000Z",
+      "message": "refactor(fx): async rate lookup ahead of the rate cache",
+      "paths": [
+        "src/lib/fx.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 33,
+          "output": "replay: quote -> 500\nError: invalid amount: NaN\n    at assertAmount (file:///private<sandbox>/src/lib/money.mjs:8:11)\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:18:3)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: quote -> 500\nError: invalid amount: NaN\n    at assertAmount (file:///private<sandbox>/src/lib/money.mjs:8:11)\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:18:3)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 35,
+          "output": "replay: quote -> 500\nError: invalid amount: NaN\n    at assertAmount (file:///private<sandbox>/src/lib/money.mjs:8:11)\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:18:3)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 174,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.468083ms)\n✔ queues a payout and formats the receipt (0.641459ms)\n✔ quotes a standard-tier merchant in its own currency (0.688417ms)\n✔ rejects a non-positive amount as a client error (0.234708ms)\n✔ unknown merchant is a 404 (0.117792ms)\n✔ a merchant without payments has nothing to refund (409) (0.535125ms)\n✔ an empty settlement totals zero (1.128625ms)\n✔ accepts a structured provider event (0.609084ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 61.622625\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-980026115F",
+          "strategy": "missing_await",
+          "source": "rule",
+          "title": "Await the async call in quote",
+          "rationale": "src/routes/quote.mjs line(s) 16 call an async function without await inside an async function, so the code goes on with a pending Promise (the error at line 18 is the symptom). Awaiting restores the intended value.",
+          "confidence": 0.8,
+          "edits": [
+            {
+              "path": "src/routes/quote.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/quote.mjs\n+++ b/src/routes/quote.mjs\n@@ -13,7 +13,7 @@\n   }\n   const currency = input.currency ?? \"BDT\";\n   const target = input.targetCurrency ?? currency;\n-  const rate = target === currency ? 1 : getRate(currency, target);\n+  const rate = target === currency ? 1 : await getRate(currency, target);\n   const converted = round2(amount * rate);\n   assertAmount(converted);\n   const feeBps = FEE_BPS.standard;\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-980026115F",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 173,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.420708ms)\n✔ queues a payout and formats the receipt (0.645166ms)\n✔ quotes a standard-tier merchant in its own currency (0.769959ms)\n✔ rejects a non-positive amount as a client error (0.25125ms)\n✔ unknown merchant is a 404 (0.091667ms)\n✔ a merchant without payments has nothing to refund (409) (0.533167ms)\n✔ an empty settlement totals zero (0.668625ms)\n✔ accepts a structured provider event (0.633125ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.579666\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: quote -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: quote -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: quote -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      }
+    ],
+    "chosenCandidateId": "PC-980026115F",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "Error thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs:8)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/lib/money.mjs:8; the suspect deploy changed no file on the stack (the cause may be a callee it changed, a latent defect or new input) (confidence 0.8)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "missing_await (rule, confidence 0.8): Await the async call in quote"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-b7bed41c-missing-await",
+      "url": null,
+      "branch": "autofix/af-b7bed41c-missing-await",
+      "headRevision": "62b6fc8b34db3bffbb7b1a68a7c7682ec1a6261d",
+      "mergedRevision": "27b418b2e2bcdd124c1a314af004cef6ea77f8c4",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T01:42:22.269Z",
+      "fixRevision": "27b418b2e2bcdd124c1a314af004cef6ea77f8c4",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T01:52:23.318Z"
+    },
+    "usage": {
+      "sandboxRuns": 8,
+      "candidates": 1,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:21.341Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "10 Error event(s) grouped (2026-12-05T01:42:21.335Z → 2026-12-05T01:42:21.335Z); release 777d21c9c9f0082e1997fc35137ba2165d696ccc"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:21.352Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: Error thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs:8)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T01:42:21.400Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/lib/money.mjs:8; the suspect deploy changed no file on the stack (the cause may be a callee it changed, a latent defect or new input)",
+        "data": {
+          "primary": {
+            "path": "src/lib/money.mjs",
+            "line": 8,
+            "column": 11,
+            "fn": "assertAmount",
+            "depth": 0
+          },
+          "confidence": 0.8
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T01:42:21.506Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "1 candidate(s): missing_await",
+        "data": [
+          {
+            "id": "PC-980026115F",
+            "strategy": "missing_await",
+            "confidence": 0.8
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T01:42:21.506Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "missing_await: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:21.516Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:21.812Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T01:42:22.109Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "missing_await: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-980026115F",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:22.109Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "Error thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-02-auZIMn/deploy-1/app/src/lib/money.mjs:8)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/lib/money.mjs:8; the suspect deploy changed no file on the stack (the cause may be a callee it changed, a latent defect or new input) (confidence 0.8)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "missing_await (rule, confidence 0.8): Await the async call in quote"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T01:42:22.190Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-b7bed41c-missing-await on autofix/af-b7bed41c-missing-await"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T01:42:22.190Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T01:42:22.269Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → 27b418b2e2bc"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T01:42:22.269Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after 27b418b2e2bc is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T01:52:23.318Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 35,
+      "ok": 25,
+      "client": 0,
+      "server": 10
+    },
+    "after": {
+      "total": 35,
+      "ok": 35,
+      "client": 0,
+      "server": 0
+    }
+  },
+  "seconds": 1.143,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

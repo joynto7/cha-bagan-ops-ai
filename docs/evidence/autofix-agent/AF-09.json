@@ -1,0 +1,661 @@
+{
+  "id": "AF-09",
+  "title": "Settlement contract change breaks old clients (forward fix fails, revert wins)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "revert_suspect_change",
+      "actual": "revert_suspect_change",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-0DED60AC",
+    "key": "a684c25e33384505@90dc9ebd3c34f8508220ded4f6a37414f9379937",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T02:15:24.712Z",
+    "updatedAt": "2026-12-05T02:25:26.816Z",
+    "service": "payments-mini",
+    "revision": "90dc9ebd3c34f8508220ded4f6a37414f9379937",
+    "signature": {
+      "fingerprint": "a684c25e33384505",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "Cannot read properties of undefined (reading 'items')",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs",
+          "line": 4,
+          "column": 29,
+          "fn": "settle",
+          "inApp": true,
+          "raw": "at settle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs:4:29)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 6,
+      "firstSeen": "2026-12-05T02:15:24.708Z",
+      "lastSeen": "2026-12-05T02:15:24.708Z",
+      "releases": [
+        "90dc9ebd3c34f8508220ded4f6a37414f9379937"
+      ],
+      "routes": [
+        "settle"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-c95b8d55ac0930c7",
+        "ERR-bac7575a82965f2e",
+        "ERR-99dadd3337c4417e"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs:4)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/routes/settle.mjs",
+        "line": 4,
+        "column": 29,
+        "fn": "settle",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/routes/settle.mjs",
+          "line": 4,
+          "column": 29,
+          "fn": "settle",
+          "depth": 0
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 1
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 4
+        }
+      ],
+      "confidence": 0.95,
+      "reason": "thrown at src/routes/settle.mjs:4; the suspect deploy 90dc9ebd changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "90dc9ebd3c34f8508220ded4f6a37414f9379937",
+      "parentRevision": "e6e7e7d12eccd4d1ba556da3690dcfcb663248a1",
+      "author": "Tanvir Hasan <tanvir@kolapata.example>",
+      "committedAt": "2026-12-05T01:25:24.000Z",
+      "message": "feat(settle): v2 batch envelope",
+      "paths": [
+        "src/routes/settle.mjs",
+        "tests/settle.test.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'items')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:4:29)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'items')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:4:29)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'items')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:4:29)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 176,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.4775ms)\n✔ queues a payout and formats the receipt (0.784917ms)\n✔ quotes a standard-tier merchant in its own currency (0.882209ms)\n✔ rejects a non-positive amount as a client error (0.251875ms)\n✔ unknown merchant is a 404 (0.315209ms)\n✔ a merchant without payments has nothing to refund (409) (0.525041ms)\n✔ an empty v2 batch totals zero (0.643709ms)\n✔ accepts a structured provider event (0.610625ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 61.347458\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-08BB16A801",
+          "strategy": "optional_chaining_guard",
+          "source": "rule",
+          "title": "Guard the read of .items when input.batch is absent",
+          "rationale": "src/routes/settle.mjs:4 reads .items from input.batch, which is undefined/null for some inputs. Optional chaining makes the expression undefined instead of throwing; downstream code must already handle a missing value — the test suite decides whether it does.",
+          "confidence": 0.65,
+          "edits": [
+            {
+              "path": "src/routes/settle.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/settle.mjs\n+++ b/src/routes/settle.mjs\n@@ -1,7 +1,7 @@\n import { assertAmount, round2 } from \"../lib/money.mjs\";\n \n export async function settle(input) {\n-  const items = input.batch.items;\n+  const items = input.batch?.items;\n   const total = round2(items.map((item) => Number(item.amount)).reduce((a, b) => a + b, 0));\n   assertAmount(total);\n   return { merchantId: input.merchantId, count: items.length, total };\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-08BB16A801",
+          "applied": true,
+          "build": null,
+          "tests": null,
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 1,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'map')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:5:30)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 1,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'map')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:5:30)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 1,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: settle -> 500\nTypeError: Cannot read properties of undefined (reading 'map')\n    at settle (file:///private<sandbox>/src/routes/settle.mjs:5:30)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+            }
+          ],
+          "fixed": false,
+          "noRegression": false,
+          "passed": false,
+          "detail": "reproduction still fails for 3/3 sample(s)"
+        }
+      },
+      {
+        "candidate": {
+          "id": "PC-43F2E140A9",
+          "strategy": "revert_suspect_change",
+          "source": "revert",
+          "title": "Revert src/routes/settle.mjs to e6e7e7d1",
+          "rationale": "The failing release 90dc9ebd (by Tanvir Hasan <tanvir@kolapata.example>) changed 1 file(s) on the failing call path. Restoring them removes the defect together with whatever else that change did to those files — a forward fix is preferred when one verifies.",
+          "confidence": 0.5,
+          "edits": [
+            {
+              "path": "src/routes/settle.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/settle.mjs\n+++ b/src/routes/settle.mjs\n@@ -1,7 +1,7 @@\n import { assertAmount, round2 } from \"../lib/money.mjs\";\n \n export async function settle(input) {\n-  const items = input.batch.items;\n+  const items = input.items ?? [];\n   const total = round2(items.map((item) => Number(item.amount)).reduce((a, b) => a + b, 0));\n   assertAmount(total);\n   return { merchantId: input.merchantId, count: items.length, total };\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-43F2E140A9",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 177,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.441875ms)\n✔ queues a payout and formats the receipt (1.107292ms)\n✔ quotes a standard-tier merchant in its own currency (0.705166ms)\n✔ rejects a non-positive amount as a client error (0.234958ms)\n✔ unknown merchant is a 404 (0.260459ms)\n✔ a merchant without payments has nothing to refund (409) (0.52225ms)\n✔ an empty v2 batch totals zero (0.626916ms)\n✔ accepts a structured provider event (0.617833ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 62.405333\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: settle -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: settle -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: settle -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      }
+    ],
+    "chosenCandidateId": "PC-43F2E140A9",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs:4)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/routes/settle.mjs:4; the suspect deploy 90dc9ebd changed this file (confidence 0.95)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "revert_suspect_change (revert, confidence 0.5): Revert src/routes/settle.mjs to e6e7e7d1"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-0ded60ac-revert-suspect-change",
+      "url": null,
+      "branch": "autofix/af-0ded60ac-revert-suspect-change",
+      "headRevision": "8c4f720a522649715c19a4842fd2e45164e32736",
+      "mergedRevision": "e2eea2c5e770365a75d4576527892c29a7deca96",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T02:15:25.769Z",
+      "fixRevision": "e2eea2c5e770365a75d4576527892c29a7deca96",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T02:25:26.816Z"
+    },
+    "usage": {
+      "sandboxRuns": 11,
+      "candidates": 2,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:24.712Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "6 TypeError event(s) grouped (2026-12-05T02:15:24.708Z → 2026-12-05T02:15:24.708Z); release 90dc9ebd3c34f8508220ded4f6a37414f9379937"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:24.723Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs:4)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T02:15:24.791Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/routes/settle.mjs:4; the suspect deploy 90dc9ebd changed this file",
+        "data": {
+          "primary": {
+            "path": "src/routes/settle.mjs",
+            "line": 4,
+            "column": 29,
+            "fn": "settle",
+            "depth": 0
+          },
+          "confidence": 0.95
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:24.869Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "2 candidate(s): optional_chaining_guard, revert_suspect_change",
+        "data": [
+          {
+            "id": "PC-08BB16A801",
+            "strategy": "optional_chaining_guard",
+            "confidence": 0.65
+          },
+          {
+            "id": "PC-43F2E140A9",
+            "strategy": "revert_suspect_change",
+            "confidence": 0.5
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T02:15:24.869Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "optional_chaining_guard: allowed; revert_suspect_change: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:24.879Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:25.178Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T02:15:25.303Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "optional_chaining_guard: reproduction still fails for 3/3 sample(s)",
+        "data": {
+          "candidateId": "PC-08BB16A801",
+          "passed": false
+        }
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T02:15:25.605Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "revert_suspect_change: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-43F2E140A9",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:25.605Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-09-roJ3tq/deploy-1/app/src/routes/settle.mjs:4)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/routes/settle.mjs:4; the suspect deploy 90dc9ebd changed this file (confidence 0.95)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "revert_suspect_change (revert, confidence 0.5): Revert src/routes/settle.mjs to e6e7e7d1"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T02:15:25.688Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-0ded60ac-revert-suspect-change on autofix/af-0ded60ac-revert-suspect-change"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T02:15:25.688Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T02:15:25.769Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → e2eea2c5e770"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T02:15:25.769Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after e2eea2c5e770 is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T02:25:26.816Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 10,
+      "ok": 4,
+      "client": 0,
+      "server": 6
+    },
+    "after": {
+      "total": 10,
+      "ok": 10,
+      "client": 0,
+      "server": 0
+    }
+  },
+  "seconds": 1.274,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

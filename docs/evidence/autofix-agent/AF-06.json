@@ -1,0 +1,215 @@
+{
+  "id": "AF-06",
+  "title": "Ledger database unreachable (dependency failure, not a code defect)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "dependency_failure",
+      "actual": "dependency_failure",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "HANDED_OFF",
+      "actual": "HANDED_OFF",
+      "ok": true
+    },
+    {
+      "name": "gate code",
+      "expected": "not_a_code_defect",
+      "actual": "not_a_code_defect",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-2EE154DF",
+    "key": "8ccb6e0559f7428e@d701f37678cf69bc02f36adc99db471a489b222e",
+    "status": "HANDED_OFF",
+    "createdAt": "2026-12-05T02:15:23.112Z",
+    "updatedAt": "2026-12-05T02:15:23.123Z",
+    "service": "payments-mini",
+    "revision": "d701f37678cf69bc02f36adc99db471a489b222e",
+    "signature": {
+      "fingerprint": "8ccb6e0559f7428e",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "Error",
+      "normalizedMessage": "connect ECONNREFUSED <ip> (ledger.prod.internal:<n>)",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/lib/ledger.mjs",
+          "line": 20,
+          "column": 25,
+          "fn": "paymentsFor",
+          "inApp": true,
+          "raw": "at paymentsFor (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/lib/ledger.mjs:20:25)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/routes/refund.mjs",
+          "line": 6,
+          "column": 20,
+          "fn": "refund",
+          "inApp": true,
+          "raw": "at refund (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/routes/refund.mjs:6:20)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-06-779eIV/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 8,
+      "firstSeen": "2026-12-05T02:15:23.107Z",
+      "lastSeen": "2026-12-05T02:15:23.108Z",
+      "releases": [
+        "d701f37678cf69bc02f36adc99db471a489b222e"
+      ],
+      "routes": [
+        "refund"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-405fb08e499fca9d",
+        "ERR-3b4554a521d0bda8",
+        "ERR-bb78ad96564ddebe"
+      ]
+    },
+    "triage": {
+      "defectClass": "dependency_failure",
+      "reason": "matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it",
+      "autofixEligible": false,
+      "handoff": "incident-pipeline",
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": null,
+    "suspect": null,
+    "baseline": null,
+    "candidates": [],
+    "chosenCandidateId": null,
+    "decision": {
+      "outcome": "refuse",
+      "code": "not_a_code_defect",
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "dependency_failure: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it → handed to incident-pipeline",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "refuse",
+          "detail": "dependency_failure: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it → handed to incident-pipeline"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": null,
+    "monitor": null,
+    "usage": {
+      "sandboxRuns": 0,
+      "candidates": 0,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:23.112Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "8 Error event(s) grouped (2026-12-05T02:15:23.107Z → 2026-12-05T02:15:23.108Z); release d701f37678cf69bc02f36adc99db471a489b222e"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:23.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "dependency_failure: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:23.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "refuse (not_a_code_defect): dependency_failure: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it → handed to incident-pipeline",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "refuse",
+            "detail": "dependency_failure: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it → handed to incident-pipeline"
+          }
+        ]
+      },
+      {
+        "type": "handed_off",
+        "at": "2026-12-05T02:15:23.123Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "dependency_failure → incident-pipeline: matches dependency_failure pattern /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up/ — a code patch would not fix it"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 8,
+      "ok": 0,
+      "client": 0,
+      "server": 8
+    },
+    "after": null
+  },
+  "seconds": 0.147,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

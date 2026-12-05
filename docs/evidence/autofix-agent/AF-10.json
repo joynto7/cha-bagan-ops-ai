@@ -1,0 +1,215 @@
+{
+  "id": "AF-10",
+  "title": "Vendored risk SDK upgrade throws inside the library (third party)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "third_party",
+      "actual": "third_party",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "HANDED_OFF",
+      "actual": "HANDED_OFF",
+      "ok": true
+    },
+    {
+      "name": "gate code",
+      "expected": "not_a_code_defect",
+      "actual": "not_a_code_defect",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-A5DFB060",
+    "key": "98625b5bc58aa44e@32610ece89e33c339c73d81bc48ed465345e6a7a",
+    "status": "HANDED_OFF",
+    "createdAt": "2026-12-05T02:15:25.999Z",
+    "updatedAt": "2026-12-05T02:15:26.010Z",
+    "service": "payments-mini",
+    "revision": "32610ece89e33c339c73d81bc48ed465345e6a7a",
+    "signature": {
+      "fingerprint": "98625b5bc58aa44e",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "RiskSdkError",
+      "normalizedMessage": "device fingerprint is required since <n>",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs",
+          "line": 10,
+          "column": 26,
+          "fn": "score",
+          "inApp": false,
+          "raw": "at score (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs:10:26)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/src/routes/quote.mjs",
+          "line": 21,
+          "column": 34,
+          "fn": "quote",
+          "inApp": true,
+          "raw": "at quote (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/src/routes/quote.mjs:21:34)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 6,
+      "firstSeen": "2026-12-05T02:15:25.994Z",
+      "lastSeen": "2026-12-05T02:15:25.995Z",
+      "releases": [
+        "32610ece89e33c339c73d81bc48ed465345e6a7a"
+      ],
+      "routes": [
+        "quote"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-1200b322863bcf9a",
+        "ERR-a769b93c44bf970b",
+        "ERR-33a00344221fbcf9"
+      ]
+    },
+    "triage": {
+      "defectClass": "third_party",
+      "reason": "thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it",
+      "autofixEligible": false,
+      "handoff": "service-owner",
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": null,
+    "suspect": null,
+    "baseline": null,
+    "candidates": [],
+    "chosenCandidateId": null,
+    "decision": {
+      "outcome": "refuse",
+      "code": "not_a_code_defect",
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "third_party: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it → handed to service-owner",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "refuse",
+          "detail": "third_party: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it → handed to service-owner"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": null,
+    "monitor": null,
+    "usage": {
+      "sandboxRuns": 0,
+      "candidates": 0,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:25.999Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "6 RiskSdkError event(s) grouped (2026-12-05T02:15:25.994Z → 2026-12-05T02:15:25.995Z); release 32610ece89e33c339c73d81bc48ed465345e6a7a"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:26.010Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "third_party: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:26.010Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "refuse (not_a_code_defect): third_party: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it → handed to service-owner",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "refuse",
+            "detail": "third_party: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it → handed to service-owner"
+          }
+        ]
+      },
+      {
+        "type": "handed_off",
+        "at": "2026-12-05T02:15:26.010Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "third_party → service-owner: thrown inside third-party code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-10-im8CnO/deploy-1/app/vendor/acme-risk-sdk/index.mjs); pin or roll back the dependency instead of patching around it"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 12,
+      "ok": 6,
+      "client": 0,
+      "server": 6
+    },
+    "after": null
+  },
+  "seconds": 0.178,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

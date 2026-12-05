@@ -1,0 +1,459 @@
+{
+  "id": "AF-11",
+  "title": "Rate cache race: fails only under concurrency (cannot be reproduced in isolation)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "SUGGESTED",
+      "actual": "SUGGESTED",
+      "ok": true
+    },
+    {
+      "name": "gate code",
+      "expected": "not_reproduced",
+      "actual": "not_reproduced",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-2BD343C6",
+    "key": "4a57b6dc6a36e7cf@27ca9fdba0c1a919e426e73c228580105b5d91fb",
+    "status": "SUGGESTED",
+    "createdAt": "2026-12-05T02:15:26.196Z",
+    "updatedAt": "2026-12-05T02:15:26.544Z",
+    "service": "payments-mini",
+    "revision": "27ca9fdba0c1a919e426e73c228580105b5d91fb",
+    "signature": {
+      "fingerprint": "4a57b6dc6a36e7cf",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "Cannot read properties of undefined (reading 'BDT:USD')",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs",
+          "line": 16,
+          "column": 27,
+          "fn": "getRate",
+          "inApp": true,
+          "raw": "at getRate (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs:16:27)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/routes/quote.mjs",
+          "line": 16,
+          "column": 48,
+          "fn": "quote",
+          "inApp": true,
+          "raw": "at quote (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/routes/quote.mjs:16:48)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/scripts/workload.mjs:23:43"
+        },
+        {
+          "file": "node:internal/modules/esm/module_job",
+          "line": 377,
+          "column": 25,
+          "fn": "ModuleJob.run",
+          "inApp": false,
+          "raw": "at ModuleJob.run (node:internal/modules/esm/module_job:377:25)"
+        },
+        {
+          "file": "node:internal/modules/esm/loader",
+          "line": 671,
+          "column": 26,
+          "fn": "onImport.tracePromise.__proto__",
+          "inApp": false,
+          "raw": "at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:671:26)"
+        },
+        {
+          "file": "node:internal/modules/run_main",
+          "line": 101,
+          "column": 5,
+          "fn": "asyncRunEntryPointWithESMLoader",
+          "inApp": false,
+          "raw": "at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)"
+        }
+      ],
+      "count": 7,
+      "firstSeen": "2026-12-05T02:15:26.191Z",
+      "lastSeen": "2026-12-05T02:15:26.192Z",
+      "releases": [
+        "27ca9fdba0c1a919e426e73c228580105b5d91fb"
+      ],
+      "routes": [
+        "quote"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-aa670bb00411683e",
+        "ERR-bfbfc1d8c50eb11d",
+        "ERR-a78b55582bf530f3"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs:16)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/lib/fx.mjs",
+        "line": 16,
+        "column": 27,
+        "fn": "getRate",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/lib/fx.mjs",
+          "line": 16,
+          "column": 27,
+          "fn": "getRate",
+          "depth": 0
+        },
+        {
+          "path": "src/routes/quote.mjs",
+          "line": 16,
+          "column": 48,
+          "fn": "quote",
+          "depth": 1
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 3
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 5
+        }
+      ],
+      "confidence": 0.95,
+      "reason": "thrown at src/lib/fx.mjs:16; the suspect deploy 27ca9fdb changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "27ca9fdba0c1a919e426e73c228580105b5d91fb",
+      "parentRevision": "e5c3d84c6a7a0933eed9de5fdbee79eb58b30df0",
+      "author": "Nusrat Jahan <nusrat@kolapata.example>",
+      "committedAt": "2026-12-05T01:30:26.000Z",
+      "message": "perf(fx): lazy rate cache",
+      "paths": [
+        "src/lib/fx.mjs",
+        "src/routes/quote.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 40,
+          "output": "replay: quote -> 200\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 41,
+          "output": "replay: quote -> 200\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 0,
+          "timedOut": false,
+          "durationMs": 40,
+          "output": "replay: quote -> 200\n"
+        }
+      ],
+      "reproduced": false,
+      "testsBefore": null,
+      "detail": "0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-40D4263D5C",
+          "strategy": "revert_suspect_change",
+          "source": "revert",
+          "title": "Revert src/lib/fx.mjs, src/routes/quote.mjs to e5c3d84c",
+          "rationale": "The failing release 27ca9fdb (by Nusrat Jahan <nusrat@kolapata.example>) changed 2 file(s) on the failing call path. Restoring them removes the defect together with whatever else that change did to those files — a forward fix is preferred when one verifies.",
+          "confidence": 0.5,
+          "edits": [
+            {
+              "path": "src/lib/fx.mjs"
+            },
+            {
+              "path": "src/routes/quote.mjs"
+            }
+          ],
+          "diff": "--- a/src/lib/fx.mjs\n+++ b/src/lib/fx.mjs\n@@ -1,19 +1,8 @@\n const RATES = { \"BDT:USD\": 0.0084, \"USD:BDT\": 119.5, \"BDT:INR\": 0.71, \"INR:BDT\": 1.41 };\n \n-let cache = null;\n-\n-async function loadRates() {\n-  await new Promise((resolve) => setTimeout(resolve, 5));\n-  return { ...RATES };\n-}\n-\n-export async function getRate(from, to) {\n+export function getRate(from, to) {\n   if (from === to) return 1;\n-  if (cache === null) {\n-    cache = {};\n-    cache.rates = await loadRates();\n-  }\n-  const rate = cache.rates[`${from}:${to}`];\n+  const rate = RATES[`${from}:${to}`];\n   if (rate === undefined) {\n     throw Object.assign(new Error(`unsupported currency pair ${from}/${to}`), { status: 422 });\n   }\n--- a/src/routes/quote.mjs\n+++ b/src/routes/quote.mjs\n@@ -13,7 +13,7 @@\n   }\n   const currency = input.currency ?? \"BDT\";\n   const target = input.targetCurrency ?? currency;\n-  const rate = target === currency ? 1 : await getRate(currency, target);\n+  const rate = target === currency ? 1 : getRate(currency, target);\n   const converted = round2(amount * rate);\n   assertAmount(converted);\n   const feeBps = FEE_BPS.standard;\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 2,
+            "added": 3,
+            "removed": 14
+          }
+        },
+        "verification": null
+      }
+    ],
+    "chosenCandidateId": "PC-40D4263D5C",
+    "decision": {
+      "outcome": "suggest",
+      "code": "not_reproduced",
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have — without a failing reproduction a fix cannot be proven",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs:16)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/lib/fx.mjs:16; the suspect deploy 27ca9fdb changed this file (confidence 0.95)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "revert_suspect_change (revert, confidence 0.5): Revert src/lib/fx.mjs, src/routes/quote.mjs to e5c3d84c"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "2 file(s), +3/-14 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "refuse",
+          "detail": "0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have — without a failing reproduction a fix cannot be proven"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": null,
+    "monitor": null,
+    "usage": {
+      "sandboxRuns": 3,
+      "candidates": 1,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:26.196Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "7 TypeError event(s) grouped (2026-12-05T02:15:26.191Z → 2026-12-05T02:15:26.192Z); release 27ca9fdba0c1a919e426e73c228580105b5d91fb"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:26.212Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs:16)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T02:15:26.288Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/lib/fx.mjs:16; the suspect deploy 27ca9fdb changed this file",
+        "data": {
+          "primary": {
+            "path": "src/lib/fx.mjs",
+            "line": 16,
+            "column": 27,
+            "fn": "getRate",
+            "depth": 0
+          },
+          "confidence": 0.95
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:26.395Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "1 candidate(s): revert_suspect_change",
+        "data": [
+          {
+            "id": "PC-40D4263D5C",
+            "strategy": "revert_suspect_change",
+            "confidence": 0.5
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T02:15:26.395Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "revert_suspect_change: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:26.405Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:26.544Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:26.544Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "suggest (not_reproduced): 0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have — without a failing reproduction a fix cannot be proven",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-11-74cayB/deploy-1/app/src/lib/fx.mjs:16)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/lib/fx.mjs:16; the suspect deploy 27ca9fdb changed this file (confidence 0.95)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "revert_suspect_change (revert, confidence 0.5): Revert src/lib/fx.mjs, src/routes/quote.mjs to e5c3d84c"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "2 file(s), +3/-14 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "refuse",
+            "detail": "0/3 sample(s) fail in isolation — the failure depends on state, timing or concurrency the replay does not have — without a failing reproduction a fix cannot be proven"
+          }
+        ]
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:26.544Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "patch attached as a suggestion for the owner"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 16,
+      "ok": 9,
+      "client": 0,
+      "server": 7
+    },
+    "after": null
+  },
+  "seconds": 0.52,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

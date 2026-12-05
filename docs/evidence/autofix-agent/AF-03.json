@@ -1,0 +1,603 @@
+{
+  "id": "AF-03",
+  "title": "Refund total loop reads one past the end (auto-merged at L3)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "off_by_one_index",
+      "actual": "off_by_one_index",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-27E5B1BD",
+    "key": "a1630a68c9e76b4b@0e5ef0c667858006c3c674b64937da92b34ba209",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T02:15:19.600Z",
+    "updatedAt": "2026-12-05T02:25:21.581Z",
+    "service": "payments-mini",
+    "revision": "0e5ef0c667858006c3c674b64937da92b34ba209",
+    "signature": {
+      "fingerprint": "a1630a68c9e76b4b",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "Cannot read properties of undefined (reading 'amount')",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs",
+          "line": 12,
+          "column": 26,
+          "fn": "refund",
+          "inApp": true,
+          "raw": "at refund (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs:12:26)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 12,
+      "firstSeen": "2026-12-05T02:15:19.595Z",
+      "lastSeen": "2026-12-05T02:15:19.596Z",
+      "releases": [
+        "0e5ef0c667858006c3c674b64937da92b34ba209"
+      ],
+      "routes": [
+        "refund"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-a988a24ed0afdc85",
+        "ERR-58a5daa53da1a003",
+        "ERR-f4d83488b6ed35e0"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs:12)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/routes/refund.mjs",
+        "line": 12,
+        "column": 26,
+        "fn": "refund",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/routes/refund.mjs",
+          "line": 12,
+          "column": 26,
+          "fn": "refund",
+          "depth": 0
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 1
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 4
+        }
+      ],
+      "confidence": 0.95,
+      "reason": "thrown at src/routes/refund.mjs:12; the suspect deploy 0e5ef0c6 changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "0e5ef0c667858006c3c674b64937da92b34ba209",
+      "parentRevision": "e2bc024fcd8fe8889419e1ebff9785a9ea6b38a5",
+      "author": "Tanvir Hasan <tanvir@kolapata.example>",
+      "committedAt": "2026-12-05T01:35:19.000Z",
+      "message": "chore(refund): simplify totals loop",
+      "paths": [
+        "src/routes/refund.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: refund -> 500\nTypeError: Cannot read properties of undefined (reading 'amount')\n    at refund (file:///private<sandbox>/src/routes/refund.mjs:12:26)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 35,
+          "output": "replay: refund -> 500\nTypeError: Cannot read properties of undefined (reading 'amount')\n    at refund (file:///private<sandbox>/src/routes/refund.mjs:12:26)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: refund -> 500\nTypeError: Cannot read properties of undefined (reading 'amount')\n    at refund (file:///private<sandbox>/src/routes/refund.mjs:12:26)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 176,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.431625ms)\n✔ queues a payout and formats the receipt (0.729625ms)\n✔ quotes a standard-tier merchant in its own currency (0.728292ms)\n✔ rejects a non-positive amount as a client error (0.251417ms)\n✔ unknown merchant is a 404 (0.291292ms)\n✔ a merchant without payments has nothing to refund (409) (0.535125ms)\n✔ an empty settlement totals zero (0.890125ms)\n✔ accepts a structured provider event (0.611666ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 62.418291\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-C4B96235BE",
+          "strategy": "off_by_one_index",
+          "source": "rule",
+          "title": "Stop the loop before the end of the array",
+          "rationale": "src/routes/refund.mjs:11 loops while index <= length, so the last iteration reads an undefined element (thrown at line 12). Use < length.",
+          "confidence": 0.8,
+          "edits": [
+            {
+              "path": "src/routes/refund.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/refund.mjs\n+++ b/src/routes/refund.mjs\n@@ -8,7 +8,7 @@\n     throw Object.assign(new Error(\"no payment to refund\"), { status: 409 });\n   }\n   let total = 0;\n-  for (let i = 0; i <= payments.length; i++) {\n+  for (let i = 0; i < payments.length; i++) {\n     total += payments[i].amount;\n   }\n   total = round2(total);\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-C4B96235BE",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 176,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.42775ms)\n✔ queues a payout and formats the receipt (0.644541ms)\n✔ quotes a standard-tier merchant in its own currency (0.696208ms)\n✔ rejects a non-positive amount as a client error (0.272416ms)\n✔ unknown merchant is a 404 (0.251166ms)\n✔ a merchant without payments has nothing to refund (409) (0.658083ms)\n✔ an empty settlement totals zero (1.00575ms)\n✔ accepts a structured provider event (0.605125ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.344584\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: refund -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: refund -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: refund -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      },
+      {
+        "candidate": {
+          "id": "PC-028B4B6861",
+          "strategy": "optional_chaining_guard",
+          "source": "rule",
+          "title": "Guard the read of .amount when i] is absent",
+          "rationale": "src/routes/refund.mjs:12 reads .amount from i], which is undefined/null for some inputs. Optional chaining makes the expression undefined instead of throwing; downstream code must already handle a missing value — the test suite decides whether it does.",
+          "confidence": 0.65,
+          "edits": [
+            {
+              "path": "src/routes/refund.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/refund.mjs\n+++ b/src/routes/refund.mjs\n@@ -9,7 +9,7 @@\n   }\n   let total = 0;\n   for (let i = 0; i <= payments.length; i++) {\n-    total += payments[i].amount;\n+    total += payments[i]?.amount;\n   }\n   total = round2(total);\n   assertAmount(total);\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": null
+      }
+    ],
+    "chosenCandidateId": "PC-C4B96235BE",
+    "decision": {
+      "outcome": "merge",
+      "code": null,
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L3: off_by_one_index is allow-listed and proven; merged without waiting",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs:12)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/routes/refund.mjs:12; the suspect deploy 0e5ef0c6 changed this file (confidence 0.95)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "off_by_one_index (rule, confidence 0.8): Stop the loop before the end of the array"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L3: off_by_one_index is allow-listed and proven; merged without waiting"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-27e5b1bd-off-by-one-index",
+      "url": null,
+      "branch": "autofix/af-27e5b1bd-off-by-one-index",
+      "headRevision": "5d178a081541476807378d5a55523b70bc789e8c",
+      "mergedRevision": "6ed3a892394262d4b4aca1d99e2f26e918d3ce3f",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T02:15:20.532Z",
+      "fixRevision": "6ed3a892394262d4b4aca1d99e2f26e918d3ce3f",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T02:25:21.580Z"
+    },
+    "usage": {
+      "sandboxRuns": 8,
+      "candidates": 2,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:19.600Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "12 TypeError event(s) grouped (2026-12-05T02:15:19.595Z → 2026-12-05T02:15:19.596Z); release 0e5ef0c667858006c3c674b64937da92b34ba209"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:19.612Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs:12)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T02:15:19.663Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/routes/refund.mjs:12; the suspect deploy 0e5ef0c6 changed this file",
+        "data": {
+          "primary": {
+            "path": "src/routes/refund.mjs",
+            "line": 12,
+            "column": 26,
+            "fn": "refund",
+            "depth": 0
+          },
+          "confidence": 0.95
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:19.761Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "2 candidate(s): off_by_one_index, optional_chaining_guard",
+        "data": [
+          {
+            "id": "PC-C4B96235BE",
+            "strategy": "off_by_one_index",
+            "confidence": 0.8
+          },
+          {
+            "id": "PC-028B4B6861",
+            "strategy": "optional_chaining_guard",
+            "confidence": 0.65
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T02:15:19.761Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "off_by_one_index: allowed; optional_chaining_guard: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:19.771Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:20.070Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T02:15:20.372Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "off_by_one_index: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-C4B96235BE",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:15:20.372Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "merge: L3: off_by_one_index is allow-listed and proven; merged without waiting",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-03-YeErwI/deploy-1/app/src/routes/refund.mjs:12)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/routes/refund.mjs:12; the suspect deploy 0e5ef0c6 changed this file (confidence 0.95)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "off_by_one_index (rule, confidence 0.8): Stop the loop before the end of the array"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L3: off_by_one_index is allow-listed and proven; merged without waiting"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T02:15:20.453Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-27e5b1bd-off-by-one-index on autofix/af-27e5b1bd-off-by-one-index"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T02:15:20.532Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "L3 auto-merge: allow-listed strategy, verified in the sandbox → 6ed3a8923942"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T02:15:20.532Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "watching the signature for the monitor window after 6ed3a8923942 is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T02:25:21.581Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 16,
+      "ok": 0,
+      "client": 4,
+      "server": 12
+    },
+    "after": {
+      "total": 16,
+      "ok": 12,
+      "client": 4,
+      "server": 0
+    }
+  },
+  "seconds": 1.148,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

@@ -1,0 +1,800 @@
+{
+  "id": "AF-12",
+  "title": "Latent defect, new client sends string amounts (no rule fits: escalate)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "agent_patch",
+      "actual": "agent_patch",
+      "ok": true
+    },
+    {
+      "name": "agent outcome",
+      "expected": "fixed",
+      "actual": "fixed",
+      "ok": true
+    },
+    {
+      "name": "regression test proven",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-BE0572C3",
+    "key": "c512e7c308287ba8@e5c3d84c6a7a0933eed9de5fdbee79eb58b30df0",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T02:15:26.700Z",
+    "updatedAt": "2026-12-05T02:29:23.252Z",
+    "service": "payments-mini",
+    "revision": "e5c3d84c6a7a0933eed9de5fdbee79eb58b30df0",
+    "signature": {
+      "fingerprint": "c512e7c308287ba8",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "value.toFixed is not a function",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs",
+          "line": 14,
+          "column": 16,
+          "fn": "formatAmount",
+          "inApp": true,
+          "raw": "at formatAmount (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs:14:16)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/routes/payout.mjs",
+          "line": 8,
+          "column": 35,
+          "fn": "payout",
+          "inApp": true,
+          "raw": "at payout (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/routes/payout.mjs:8:35)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 5,
+      "firstSeen": "2026-12-05T02:15:26.696Z",
+      "lastSeen": "2026-12-05T02:15:26.696Z",
+      "releases": [
+        "e5c3d84c6a7a0933eed9de5fdbee79eb58b30df0"
+      ],
+      "routes": [
+        "payout"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-78baf27bdc5b72ca",
+        "ERR-fe24ea27b761e6b8",
+        "ERR-9156b0c47566bef2"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs:14)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/lib/money.mjs",
+        "line": 14,
+        "column": 16,
+        "fn": "formatAmount",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/lib/money.mjs",
+          "line": 14,
+          "column": 16,
+          "fn": "formatAmount",
+          "depth": 0
+        },
+        {
+          "path": "src/routes/payout.mjs",
+          "line": 8,
+          "column": 35,
+          "fn": "payout",
+          "depth": 1
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 3
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 5
+        }
+      ],
+      "confidence": 0.8,
+      "reason": "thrown at src/lib/money.mjs:14",
+      "suspectTouchesPrimary": false
+    },
+    "suspect": null,
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: payout -> 500\nTypeError: value.toFixed is not a function\n    at formatAmount (file:///private<sandbox>/src/lib/money.mjs:14:16)\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:8:35)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: payout -> 500\nTypeError: value.toFixed is not a function\n    at formatAmount (file:///private<sandbox>/src/lib/money.mjs:14:16)\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:8:35)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 35,
+          "output": "replay: payout -> 500\nTypeError: value.toFixed is not a function\n    at formatAmount (file:///private<sandbox>/src/lib/money.mjs:14:16)\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:8:35)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 182,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.448292ms)\n✔ queues a payout and formats the receipt (1.134916ms)\n✔ quotes a standard-tier merchant in its own currency (0.708625ms)\n✔ rejects a non-positive amount as a client error (0.235ms)\n✔ unknown merchant is a 404 (0.261542ms)\n✔ a merchant without payments has nothing to refund (409) (0.543417ms)\n✔ an empty settlement totals zero (0.640041ms)\n✔ accepts a structured provider event (0.825209ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 65.149125\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-023CDBBA40",
+          "strategy": "agent_patch",
+          "source": "llm",
+          "title": "Fix formatAmount type mismatch in payout route",
+          "rationale": "Root cause: payout.mjs passes input.amount as a string directly to formatAmount, which expects a number. Other routes (quote, settle) correctly convert the amount to a number before formatting.\n\nConvert input.amount to a number using Number() before passing it to formatAmount, matching the pattern used in quote.mjs and settle.mjs.",
+          "confidence": 0.6,
+          "edits": [
+            {
+              "path": "src/routes/payout.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/payout.mjs\n+++ b/src/routes/payout.mjs\n@@ -5,6 +5,6 @@\n   const merchant = findMerchant(input.merchantId);\n   const amount = round2(Number(input.amount));\n   assertAmount(amount);\n-  const receipt = input.receipt ? formatAmount(input.amount) : null;\n+  const receipt = input.receipt ? formatAmount(Number(input.amount)) : null;\n   return { merchantId: merchant.id, amount, status: \"queued\", receipt };\n }\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-023CDBBA40",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 186,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.460125ms)\n✔ queues a payout and formats the receipt (0.713333ms)\n✔ quotes a standard-tier merchant in its own currency (0.738959ms)\n✔ rejects a non-positive amount as a client error (0.2465ms)\n✔ unknown merchant is a 404 (0.369709ms)\n✔ a merchant without payments has nothing to refund (409) (0.533708ms)\n✔ an empty settlement totals zero (0.688291ms)\n✔ accepts a structured provider event (0.630125ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 66.449583\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 46,
+              "output": "replay: payout -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 36,
+              "output": "replay: payout -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 36,
+              "output": "replay: payout -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      }
+    ],
+    "chosenCandidateId": "PC-023CDBBA40",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs:14)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/lib/money.mjs:14 (confidence 0.8)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "agent_patch (llm, confidence 0.6): Fix formatAmount type mismatch in payout route"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-be0572c3-agent-patch",
+      "url": null,
+      "branch": "autofix/af-be0572c3-agent-patch",
+      "headRevision": "589664e4131acc4245881cc9888e7a83e700791c",
+      "mergedRevision": "b0944e6c1dcf068316c9f4870f63bbfdb9a9b251",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T02:19:22.201Z",
+      "fixRevision": "b0944e6c1dcf068316c9f4870f63bbfdb9a9b251",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T02:29:23.252Z"
+    },
+    "usage": {
+      "sandboxRuns": 10,
+      "candidates": 1,
+      "modelTokens": 20812
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T02:15:26.700Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "5 TypeError event(s) grouped (2026-12-05T02:15:26.696Z → 2026-12-05T02:15:26.696Z); release e5c3d84c6a7a0933eed9de5fdbee79eb58b30df0"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T02:15:26.711Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs:14)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T02:15:26.731Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/lib/money.mjs:14",
+        "data": {
+          "primary": {
+            "path": "src/lib/money.mjs",
+            "line": 14,
+            "column": 16,
+            "fn": "formatAmount",
+            "depth": 0
+          },
+          "confidence": 0.8
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:26.819Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 candidate(s): none",
+        "data": []
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T02:15:26.819Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "no candidates"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:26.829Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T02:15:27.135Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:27.135Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "remediation agent local:qwen3.5:4b started"
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:15:44.665Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "investigate/invalid_answer ✗: propose_fix needs title and root_cause — answer began: \"{\\\"thought\\\": \\\"The error 'value.toFixed is not a function' occurs in money.mjs when formatAmount receives a string instead of a number. The root cause is in payou\"",
+        "data": {
+          "n": 1,
+          "thought": ""
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T02:15:55.363Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "agent attempt 1: Fix formatAmount type mismatch in payout route",
+        "data": {
+          "id": "PC-023CDBBA40"
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:15:55.363Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "fix/propose_fix: attempt 1: Fix formatAmount type mismatch in payout route",
+        "data": {
+          "n": 2,
+          "thought": "The error 'value.toFixed is not a function' occurs because formatAmount expects a number but receives a string from input.amount. The root cause is that payout.mjs passes the raw string value directly to formatAmount instead of converting it with Number() like other routes do."
+        }
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T02:15:55.714Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "agent_patch: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-023CDBBA40",
+          "passed": true
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:15:55.714Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "verify/sandbox: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "n": 3,
+          "thought": ""
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:18:49.624Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "review/reviewer: approve: The fix correctly addresses the type mismatch causing the TypeError by coercing the string amount to a number before formatting, and the sandbox proof confirms stability.",
+        "data": {
+          "n": 4,
+          "thought": ""
+        }
+      },
+      {
+        "type": "agent_reviewed",
+        "at": "2026-12-05T02:18:49.624Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "approve: The fix correctly addresses the type mismatch causing the TypeError by coercing the string amount to a number before formatting, and the sandbox proof confirms stability.",
+        "data": {
+          "verdict": "approve",
+          "summary": "The fix correctly addresses the type mismatch causing the TypeError by coercing the string amount to a number before formatting, and the sandbox proof confirms stability.",
+          "concerns": []
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:19:13.672Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "regression_test/write_test ✗: tests/payout.test.mjs already exists; write a NEW test file",
+        "data": {
+          "n": 5,
+          "thought": ""
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:19:22.035Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "regression_test/sandbox: tests/payout-string-amount.test.mjs fails without the fix and passes with it",
+        "data": {
+          "n": 6,
+          "thought": ""
+        }
+      },
+      {
+        "type": "regression_test_checked",
+        "at": "2026-12-05T02:19:22.035Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "tests/payout-string-amount.test.mjs fails without the fix and passes with it",
+        "data": {
+          "path": "tests/payout-string-amount.test.mjs",
+          "failsBefore": true,
+          "passesAfter": true
+        }
+      },
+      {
+        "type": "agent_step",
+        "at": "2026-12-05T02:19:22.035Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "agent finished: fixed after 1 attempt(s), 6 step(s); regression test proven"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T02:19:22.035Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-PZih5z/deploy-1/app/src/lib/money.mjs:14)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/lib/money.mjs:14 (confidence 0.8)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "agent_patch (llm, confidence 0.6): Fix formatAmount type mismatch in payout route"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T02:19:22.119Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-be0572c3-agent-patch on autofix/af-be0572c3-agent-patch"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T02:19:22.120Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T02:19:22.201Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → b0944e6c1dcf"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T02:19:22.201Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after b0944e6c1dcf is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T02:29:23.252Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ],
+    "agent": {
+      "model": "local:qwen3.5:4b",
+      "reviewerModel": "local:qwen3.5:4b",
+      "outcome": "fixed",
+      "rootCause": "payout.mjs passes input.amount as a string directly to formatAmount, which expects a number. Other routes (quote, settle) correctly convert the amount to a number before formatting.",
+      "attempts": 1,
+      "steps": [
+        {
+          "phase": "investigate",
+          "tool": "invalid_answer",
+          "thought": "",
+          "note": "propose_fix needs title and root_cause — answer began: \"{\\\"thought\\\": \\\"The error 'value.toFixed is not a function' occurs in money.mjs when formatAmount receives a string instead of a number. The root cause is in payou\"",
+          "ok": false,
+          "n": 1
+        },
+        {
+          "phase": "fix",
+          "tool": "propose_fix",
+          "thought": "The error 'value.toFixed is not a function' occurs because formatAmount expects a number but receives a string from input.amount. The root cause is that payout.mjs passes the raw string value directly to formatAmount instead of converting it with Number() like other routes do.",
+          "note": "attempt 1: Fix formatAmount type mismatch in payout route",
+          "ok": true,
+          "n": 2
+        },
+        {
+          "phase": "verify",
+          "tool": "sandbox",
+          "thought": "",
+          "note": "reproduction passes for 3/3 sample(s); test suite green",
+          "ok": true,
+          "n": 3
+        },
+        {
+          "phase": "review",
+          "tool": "reviewer",
+          "thought": "",
+          "note": "approve: The fix correctly addresses the type mismatch causing the TypeError by coercing the string amount to a number before formatting, and the sandbox proof confirms stability.",
+          "ok": true,
+          "n": 4
+        },
+        {
+          "phase": "regression_test",
+          "tool": "write_test",
+          "thought": "",
+          "note": "tests/payout.test.mjs already exists; write a NEW test file",
+          "ok": false,
+          "n": 5
+        },
+        {
+          "phase": "regression_test",
+          "tool": "sandbox",
+          "thought": "",
+          "note": "tests/payout-string-amount.test.mjs fails without the fix and passes with it",
+          "ok": true,
+          "n": 6
+        }
+      ],
+      "review": {
+        "verdict": "approve",
+        "summary": "The fix correctly addresses the type mismatch causing the TypeError by coercing the string amount to a number before formatting, and the sandbox proof confirms stability.",
+        "concerns": []
+      },
+      "regressionTest": {
+        "path": "tests/payout-string-amount.test.mjs",
+        "content": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { payout } from \"../src/routes/payout.mjs\";\n\ntest(\"payout handles string amount correctly\", async () => {\n  const result = await payout({ merchantId: \"M-1001\", amount: \"12.50\", receipt: true });\n  assert.equal(result.status, \"queued\");\n  assert.equal(result.merchantId, \"M-1001\");\n  assert.equal(result.amount, 12.5);\n});\n",
+        "failsBefore": true,
+        "passesAfter": true,
+        "proven": true,
+        "detail": "tests/payout-string-amount.test.mjs fails without the fix and passes with it"
+      },
+      "tokens": 20812
+    }
+  },
+  "traffic": {
+    "before": {
+      "total": 13,
+      "ok": 8,
+      "client": 0,
+      "server": 5
+    },
+    "after": {
+      "total": 13,
+      "ok": 13,
+      "client": 0,
+      "server": 0
+    }
+  },
+  "seconds": 235.693,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

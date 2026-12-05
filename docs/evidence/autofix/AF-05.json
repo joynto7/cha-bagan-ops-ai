@@ -1,0 +1,613 @@
+{
+  "id": "AF-05",
+  "title": "Instant payouts reference an undeclared variable",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "typo_identifier",
+      "actual": "typo_identifier",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-92C9AC5D",
+    "key": "1d00b32957786184@65204306e6d4442674507175ac6e274ff267ea89",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T01:42:24.808Z",
+    "updatedAt": "2026-12-05T01:52:26.807Z",
+    "service": "payments-mini",
+    "revision": "65204306e6d4442674507175ac6e274ff267ea89",
+    "signature": {
+      "fingerprint": "1d00b32957786184",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "ReferenceError",
+      "normalizedMessage": "merchantId is not defined",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs",
+          "line": 10,
+          "column": 43,
+          "fn": "payout",
+          "inApp": true,
+          "raw": "at payout (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs:10:43)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 5,
+      "firstSeen": "2026-12-05T01:42:24.804Z",
+      "lastSeen": "2026-12-05T01:42:24.804Z",
+      "releases": [
+        "65204306e6d4442674507175ac6e274ff267ea89"
+      ],
+      "routes": [
+        "payout"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-f09de30fc05a87ba",
+        "ERR-25b7af259c4ce22b",
+        "ERR-acb3c4b568e1b052"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "ReferenceError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs:10)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/routes/payout.mjs",
+        "line": 10,
+        "column": 43,
+        "fn": "payout",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/routes/payout.mjs",
+          "line": 10,
+          "column": 43,
+          "fn": "payout",
+          "depth": 0
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 1
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 4
+        }
+      ],
+      "confidence": 0.95,
+      "reason": "thrown at src/routes/payout.mjs:10; the suspect deploy 65204306 changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "65204306e6d4442674507175ac6e274ff267ea89",
+      "parentRevision": "70df0d0af45beded05bd81897bfd119bc8babd1f",
+      "author": "Nusrat Jahan <nusrat@kolapata.example>",
+      "committedAt": "2026-12-05T01:07:24.000Z",
+      "message": "feat(payout): reference for instant payouts",
+      "paths": [
+        "src/routes/payout.mjs",
+        "tests/payout.test.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: payout -> 500\nReferenceError: merchantId is not defined\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:10:43)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: payout -> 500\nReferenceError: merchantId is not defined\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:10:43)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: payout -> 500\nReferenceError: merchantId is not defined\n    at payout (file:///private<sandbox>/src/routes/payout.mjs:10:43)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 195,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.91425ms)\n✔ queues a payout and formats the receipt (0.63525ms)\n✔ quotes a standard-tier merchant in its own currency (1.474959ms)\n✔ rejects a non-positive amount as a client error (0.568791ms)\n✔ unknown merchant is a 404 (0.107958ms)\n✔ a merchant without payments has nothing to refund (409) (0.528791ms)\n✔ an empty settlement totals zero (0.6525ms)\n✔ accepts a structured provider event (1.039875ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 75.647875\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-88E1523D1F",
+          "strategy": "typo_identifier",
+          "source": "rule",
+          "title": "Use the declared identifier merchantID instead of merchantId",
+          "rationale": "src/routes/payout.mjs:10 references merchantId, which is never declared; merchantID is declared in the same file with different letter case.",
+          "confidence": 0.85,
+          "edits": [
+            {
+              "path": "src/routes/payout.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/payout.mjs\n+++ b/src/routes/payout.mjs\n@@ -7,6 +7,6 @@\n   assertAmount(amount);\n   const receipt = input.receipt ? formatAmount(input.amount) : null;\n   const merchantID = merchant.id;\n-  const reference = input.instant ? `PO-${merchantId}-${amount}` : null;\n+  const reference = input.instant ? `PO-${merchantID}-${amount}` : null;\n   return { merchantId: merchantID, amount, status: \"queued\", receipt, reference };\n }\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-88E1523D1F",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 173,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.417375ms)\n✔ queues a payout and formats the receipt (0.640208ms)\n✔ quotes a standard-tier merchant in its own currency (0.69275ms)\n✔ rejects a non-positive amount as a client error (0.237542ms)\n✔ unknown merchant is a 404 (0.269667ms)\n✔ a merchant without payments has nothing to refund (409) (0.524959ms)\n✔ an empty settlement totals zero (0.643083ms)\n✔ accepts a structured provider event (0.696375ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.592459\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: payout -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: payout -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: payout -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      },
+      {
+        "candidate": {
+          "id": "PC-A1EAE6FDF6",
+          "strategy": "revert_suspect_change",
+          "source": "revert",
+          "title": "Revert src/routes/payout.mjs to 70df0d0a",
+          "rationale": "The failing release 65204306 (by Nusrat Jahan <nusrat@kolapata.example>) changed 1 file(s) on the failing call path. Restoring them removes the defect together with whatever else that change did to those files — a forward fix is preferred when one verifies.",
+          "confidence": 0.5,
+          "edits": [
+            {
+              "path": "src/routes/payout.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/payout.mjs\n+++ b/src/routes/payout.mjs\n@@ -6,7 +6,5 @@\n   const amount = round2(Number(input.amount));\n   assertAmount(amount);\n   const receipt = input.receipt ? formatAmount(input.amount) : null;\n-  const merchantID = merchant.id;\n-  const reference = input.instant ? `PO-${merchantId}-${amount}` : null;\n-  return { merchantId: merchantID, amount, status: \"queued\", receipt, reference };\n+  return { merchantId: merchant.id, amount, status: \"queued\", receipt };\n }\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 3
+          }
+        },
+        "verification": null
+      }
+    ],
+    "chosenCandidateId": "PC-88E1523D1F",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "ReferenceError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs:10)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/routes/payout.mjs:10; the suspect deploy 65204306 changed this file (confidence 0.95)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "typo_identifier (rule, confidence 0.85): Use the declared identifier merchantID instead of merchantId"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-92c9ac5d-typo-identifier",
+      "url": null,
+      "branch": "autofix/af-92c9ac5d-typo-identifier",
+      "headRevision": "15a04aabc7a7182039ab3ae1db4d44c1225c3be9",
+      "mergedRevision": "47709176b2341d4d7d1767179c0074bc4757f28e",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T01:42:25.759Z",
+      "fixRevision": "47709176b2341d4d7d1767179c0074bc4757f28e",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T01:52:26.807Z"
+    },
+    "usage": {
+      "sandboxRuns": 8,
+      "candidates": 2,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:24.808Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "5 ReferenceError event(s) grouped (2026-12-05T01:42:24.804Z → 2026-12-05T01:42:24.804Z); release 65204306e6d4442674507175ac6e274ff267ea89"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:24.819Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: ReferenceError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs:10)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T01:42:24.885Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/routes/payout.mjs:10; the suspect deploy 65204306 changed this file",
+        "data": {
+          "primary": {
+            "path": "src/routes/payout.mjs",
+            "line": 10,
+            "column": 43,
+            "fn": "payout",
+            "depth": 0
+          },
+          "confidence": 0.95
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T01:42:24.972Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "2 candidate(s): typo_identifier, revert_suspect_change",
+        "data": [
+          {
+            "id": "PC-88E1523D1F",
+            "strategy": "typo_identifier",
+            "confidence": 0.85
+          },
+          {
+            "id": "PC-A1EAE6FDF6",
+            "strategy": "revert_suspect_change",
+            "confidence": 0.5
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T01:42:24.972Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "typo_identifier: allowed; revert_suspect_change: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:24.982Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:25.299Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T01:42:25.598Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "typo_identifier: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-88E1523D1F",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:25.598Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "ReferenceError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-05-EzGuku/deploy-1/app/src/routes/payout.mjs:10)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/routes/payout.mjs:10; the suspect deploy 65204306 changed this file (confidence 0.95)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "typo_identifier (rule, confidence 0.85): Use the declared identifier merchantID instead of merchantId"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T01:42:25.679Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-92c9ac5d-typo-identifier on autofix/af-92c9ac5d-typo-identifier"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T01:42:25.679Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T01:42:25.759Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → 47709176b234"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T01:42:25.759Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after 47709176b234 is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T01:52:26.807Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 20,
+      "ok": 15,
+      "client": 0,
+      "server": 5
+    },
+    "after": {
+      "total": 20,
+      "ok": 20,
+      "client": 0,
+      "server": 0
+    }
+  },
+  "seconds": 1.165,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

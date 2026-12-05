@@ -1,0 +1,612 @@
+{
+  "id": "AF-01",
+  "title": "Tiered fees crash for legacy merchants without a profile",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "optional_chaining_guard",
+      "actual": "optional_chaining_guard",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-C2BAA219",
+    "key": "5a516deebaa033c9@8815f9c15a5ae8d630ca024c7969527f3382eecc",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T01:42:20.176Z",
+    "updatedAt": "2026-12-05T01:52:22.158Z",
+    "service": "payments-mini",
+    "revision": "8815f9c15a5ae8d630ca024c7969527f3382eecc",
+    "signature": {
+      "fingerprint": "5a516deebaa033c9",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "Cannot read properties of undefined (reading 'tier')",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs",
+          "line": 19,
+          "column": 33,
+          "fn": "quote",
+          "inApp": true,
+          "raw": "at quote (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs:19:33)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 8,
+      "firstSeen": "2026-12-05T01:42:20.158Z",
+      "lastSeen": "2026-12-05T01:42:20.158Z",
+      "releases": [
+        "8815f9c15a5ae8d630ca024c7969527f3382eecc"
+      ],
+      "routes": [
+        "quote"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-1d029b59bde6af86",
+        "ERR-b583ec580ba13684",
+        "ERR-2336d94a22b1a93f"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs:19)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/routes/quote.mjs",
+        "line": 19,
+        "column": 33,
+        "fn": "quote",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/routes/quote.mjs",
+          "line": 19,
+          "column": 33,
+          "fn": "quote",
+          "depth": 0
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 1
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 4
+        }
+      ],
+      "confidence": 0.95,
+      "reason": "thrown at src/routes/quote.mjs:19; the suspect deploy 8815f9c1 changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "8815f9c15a5ae8d630ca024c7969527f3382eecc",
+      "parentRevision": "19bcd392adf619046d2a00792b4468dbfaf78297",
+      "author": "Rafi Ahmed <rafi@kolapata.example>",
+      "committedAt": "2026-12-05T00:52:20.000Z",
+      "message": "feat(quote): tier-based fees",
+      "paths": [
+        "src/routes/quote.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: quote -> 500\nTypeError: Cannot read properties of undefined (reading 'tier')\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:19:33)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: quote -> 500\nTypeError: Cannot read properties of undefined (reading 'tier')\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:19:33)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: quote -> 500\nTypeError: Cannot read properties of undefined (reading 'tier')\n    at quote (file:///private<sandbox>/src/routes/quote.mjs:19:33)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 171,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.434375ms)\n✔ queues a payout and formats the receipt (0.741083ms)\n✔ quotes a standard-tier merchant in its own currency (0.904083ms)\n✔ rejects a non-positive amount as a client error (0.239125ms)\n✔ unknown merchant is a 404 (0.088ms)\n✔ a merchant without payments has nothing to refund (409) (0.56475ms)\n✔ an empty settlement totals zero (0.881125ms)\n✔ accepts a structured provider event (0.637083ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 58.952083\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-629E0C6D10",
+          "strategy": "optional_chaining_guard",
+          "source": "rule",
+          "title": "Guard the read of .tier when merchant.profile is absent",
+          "rationale": "src/routes/quote.mjs:19 reads .tier from merchant.profile, which is undefined/null for some inputs. Optional chaining makes the expression undefined instead of throwing; downstream code must already handle a missing value — the test suite decides whether it does.",
+          "confidence": 0.65,
+          "edits": [
+            {
+              "path": "src/routes/quote.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/quote.mjs\n+++ b/src/routes/quote.mjs\n@@ -16,7 +16,7 @@\n   const rate = target === currency ? 1 : getRate(currency, target);\n   const converted = round2(amount * rate);\n   assertAmount(converted);\n-  const tier = merchant.profile.tier;\n+  const tier = merchant.profile?.tier;\n   const feeBps = FEE_BPS[tier] ?? FEE_BPS.standard;\n   const fee = round2((converted * feeBps) / 10000);\n   const risk = input.riskCheck ? score({ amount: converted, device: input.device }) : null;\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-629E0C6D10",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 171,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.429166ms)\n✔ queues a payout and formats the receipt (0.650708ms)\n✔ quotes a standard-tier merchant in its own currency (1.368083ms)\n✔ rejects a non-positive amount as a client error (0.578041ms)\n✔ unknown merchant is a 404 (0.210458ms)\n✔ a merchant without payments has nothing to refund (409) (0.536ms)\n✔ an empty settlement totals zero (1.416875ms)\n✔ accepts a structured provider event (0.6155ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 57.698084\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: quote -> 200\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: quote -> 200\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: quote -> 200\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      },
+      {
+        "candidate": {
+          "id": "PC-8E5A200F59",
+          "strategy": "revert_suspect_change",
+          "source": "revert",
+          "title": "Revert src/routes/quote.mjs to 19bcd392",
+          "rationale": "The failing release 8815f9c1 (by Rafi Ahmed <rafi@kolapata.example>) changed 1 file(s) on the failing call path. Restoring them removes the defect together with whatever else that change did to those files — a forward fix is preferred when one verifies.",
+          "confidence": 0.5,
+          "edits": [
+            {
+              "path": "src/routes/quote.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/quote.mjs\n+++ b/src/routes/quote.mjs\n@@ -16,8 +16,7 @@\n   const rate = target === currency ? 1 : getRate(currency, target);\n   const converted = round2(amount * rate);\n   assertAmount(converted);\n-  const tier = merchant.profile.tier;\n-  const feeBps = FEE_BPS[tier] ?? FEE_BPS.standard;\n+  const feeBps = FEE_BPS.standard;\n   const fee = round2((converted * feeBps) / 10000);\n   const risk = input.riskCheck ? score({ amount: converted, device: input.device }) : null;\n   return {\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 2
+          }
+        },
+        "verification": null
+      }
+    ],
+    "chosenCandidateId": "PC-629E0C6D10",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs:19)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/routes/quote.mjs:19; the suspect deploy 8815f9c1 changed this file (confidence 0.95)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "optional_chaining_guard (rule, confidence 0.65): Guard the read of .tier when merchant.profile is absent"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +1/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-c2baa219-optional-chaining-guard",
+      "url": null,
+      "branch": "autofix/af-c2baa219-optional-chaining-guard",
+      "headRevision": "ab65907801abfa486b3cda69f57a3cb934b5f679",
+      "mergedRevision": "33c79cf15fb313b9d2616e8855194a59982b9c62",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T01:42:21.110Z",
+      "fixRevision": "33c79cf15fb313b9d2616e8855194a59982b9c62",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T01:52:22.158Z"
+    },
+    "usage": {
+      "sandboxRuns": 8,
+      "candidates": 2,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:20.176Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "8 TypeError event(s) grouped (2026-12-05T01:42:20.158Z → 2026-12-05T01:42:20.158Z); release 8815f9c15a5ae8d630ca024c7969527f3382eecc"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:20.190Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs:19)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T01:42:20.239Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/routes/quote.mjs:19; the suspect deploy 8815f9c1 changed this file",
+        "data": {
+          "primary": {
+            "path": "src/routes/quote.mjs",
+            "line": 19,
+            "column": 33,
+            "fn": "quote",
+            "depth": 0
+          },
+          "confidence": 0.95
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T01:42:20.347Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "2 candidate(s): optional_chaining_guard, revert_suspect_change",
+        "data": [
+          {
+            "id": "PC-629E0C6D10",
+            "strategy": "optional_chaining_guard",
+            "confidence": 0.65
+          },
+          {
+            "id": "PC-8E5A200F59",
+            "strategy": "revert_suspect_change",
+            "confidence": 0.5
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T01:42:20.348Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "optional_chaining_guard: allowed; revert_suspect_change: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:20.358Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:20.652Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T01:42:20.950Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "optional_chaining_guard: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-629E0C6D10",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:20.950Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-01-ySPaHL/deploy-1/app/src/routes/quote.mjs:19)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/routes/quote.mjs:19; the suspect deploy 8815f9c1 changed this file (confidence 0.95)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "optional_chaining_guard (rule, confidence 0.65): Guard the read of .tier when merchant.profile is absent"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +1/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T01:42:21.032Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-c2baa219-optional-chaining-guard on autofix/af-c2baa219-optional-chaining-guard"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T01:42:21.033Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T01:42:21.110Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → 33c79cf15fb3"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T01:42:21.110Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after 33c79cf15fb3 is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T01:52:22.158Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 58,
+      "ok": 50,
+      "client": 0,
+      "server": 8
+    },
+    "after": {
+      "total": 58,
+      "ok": 58,
+      "client": 0,
+      "server": 0
+    }
+  },
+  "seconds": 1.162,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

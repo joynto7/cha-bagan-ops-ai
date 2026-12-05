@@ -1,0 +1,621 @@
+{
+  "id": "AF-04",
+  "title": "Webhook raw-body parsing turns form-encoded callbacks into 500s",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "RESOLVED",
+      "actual": "RESOLVED",
+      "ok": true
+    },
+    {
+      "name": "strategy",
+      "expected": "json_parse_guard",
+      "actual": "json_parse_guard",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-45D05B53",
+    "key": "41ba2da53d76ff92@c9942e1348325d9dfb02731c0fe60f4d1effd644",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-05T01:42:23.669Z",
+    "updatedAt": "2026-12-05T01:52:25.625Z",
+    "service": "payments-mini",
+    "revision": "c9942e1348325d9dfb02731c0fe60f4d1effd644",
+    "signature": {
+      "fingerprint": "41ba2da53d76ff92",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "SyntaxError",
+      "normalizedMessage": "Unexpected token 'y', \"type=charge\"... is not valid JSON",
+      "frames": [
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "JSON.parse",
+          "inApp": false,
+          "raw": "at JSON.parse (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs",
+          "line": 2,
+          "column": 22,
+          "fn": "webhook",
+          "inApp": true,
+          "raw": "at webhook (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs:2:22)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 6,
+      "firstSeen": "2026-12-05T01:42:23.664Z",
+      "lastSeen": "2026-12-05T01:42:23.664Z",
+      "releases": [
+        "c9942e1348325d9dfb02731c0fe60f4d1effd644"
+      ],
+      "routes": [
+        "webhook"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-18cc5b94bb0841de",
+        "ERR-39b815db0ab7dc96",
+        "ERR-03756e199be7d11c"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "SyntaxError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs:2)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/routes/webhook.mjs",
+        "line": 2,
+        "column": 22,
+        "fn": "webhook",
+        "depth": 1
+      },
+      "frames": [
+        {
+          "path": "src/routes/webhook.mjs",
+          "line": 2,
+          "column": 22,
+          "fn": "webhook",
+          "depth": 1
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 3
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 5
+        }
+      ],
+      "confidence": 0.8,
+      "reason": "nearest in-app frame src/routes/webhook.mjs:2 (1 frame(s) below the throw site); the suspect deploy c9942e13 changed this file",
+      "suspectTouchesPrimary": true
+    },
+    "suspect": {
+      "revision": "c9942e1348325d9dfb02731c0fe60f4d1effd644",
+      "parentRevision": "f44c9ae015247ce366fb15bcd35eb68a0cb99e0c",
+      "author": "Rafi Ahmed <rafi@kolapata.example>",
+      "committedAt": "2026-12-05T00:47:23.000Z",
+      "message": "feat(webhook): accept provider v2 raw bodies",
+      "paths": [
+        "src/routes/webhook.mjs",
+        "tests/webhook.test.mjs"
+      ]
+    },
+    "baseline": {
+      "reproBefore": [
+        {
+          "label": "repro-before[0]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 33,
+          "output": "replay: webhook -> 500\nSyntaxError: Unexpected token 'y', \"type=charge\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at webhook (file:///private<sandbox>/src/routes/webhook.mjs:2:22)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[1]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 34,
+          "output": "replay: webhook -> 500\nSyntaxError: Unexpected token 'y', \"type=charge\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at webhook (file:///private<sandbox>/src/routes/webhook.mjs:2:22)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        },
+        {
+          "label": "repro-before[2]",
+          "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+          "exitCode": 1,
+          "timedOut": false,
+          "durationMs": 35,
+          "output": "replay: webhook -> 500\nSyntaxError: Unexpected token 'y', \"type=charge\"... is not valid JSON\n    at JSON.parse (<anonymous>)\n    at webhook (file:///private<sandbox>/src/routes/webhook.mjs:2:22)\n    at handle (file:///private<sandbox>/src/app.mjs:15:39)\n    at file:///private<sandbox>/scripts/replay.mjs:17:19\n"
+        }
+      ],
+      "reproduced": true,
+      "testsBefore": {
+        "label": "tests-before",
+        "command": "npm test",
+        "exitCode": 0,
+        "timedOut": false,
+        "durationMs": 171,
+        "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.431875ms)\n✔ queues a payout and formats the receipt (0.651875ms)\n✔ quotes a standard-tier merchant in its own currency (0.874042ms)\n✔ rejects a non-positive amount as a client error (0.249167ms)\n✔ unknown merchant is a 404 (0.2545ms)\n✔ a merchant without payments has nothing to refund (409) (0.537959ms)\n✔ an empty settlement totals zero (0.6405ms)\n✔ accepts a provider v2 raw JSON event (0.642542ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 58.383792\n"
+      },
+      "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+    },
+    "candidates": [
+      {
+        "candidate": {
+          "id": "PC-D04F6D01B8",
+          "strategy": "json_parse_guard",
+          "source": "rule",
+          "title": "Reject malformed JSON input as a client error",
+          "rationale": "src/routes/webhook.mjs:2 parses caller input with JSON.parse and lets the SyntaxError escape as a 500. The guard rethrows it with status 400 so a bad request is answered as one and stops burning the error budget. Assumes the service maps err.status/statusCode 4xx to a client response — the reproduction proves whether it does.",
+          "confidence": 0.75,
+          "edits": [
+            {
+              "path": "src/routes/webhook.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/webhook.mjs\n+++ b/src/routes/webhook.mjs\n@@ -1,4 +1,9 @@\n export async function webhook(input) {\n-  const event = JSON.parse(input.rawBody);\n+  let event;\n+  try {\n+    event = JSON.parse(input.rawBody);\n+  } catch (cause) {\n+    throw Object.assign(new Error(`invalid JSON input: ${cause instanceof Error ? cause.message : String(cause)}`), { status: 400, statusCode: 400, cause });\n+  }\n   return { accepted: true, type: event.type ?? \"unknown\" };\n }\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 6,
+            "removed": 1
+          }
+        },
+        "verification": {
+          "candidateId": "PC-D04F6D01B8",
+          "applied": true,
+          "build": null,
+          "tests": {
+            "label": "tests",
+            "command": "npm test",
+            "exitCode": 0,
+            "timedOut": false,
+            "durationMs": 174,
+            "output": "\n> payments-mini@1.0.0 test\n> node --test\n\n✔ client errors keep their status, unknown routes are 404 (0.4295ms)\n✔ queues a payout and formats the receipt (0.645375ms)\n✔ quotes a standard-tier merchant in its own currency (0.688875ms)\n✔ rejects a non-positive amount as a client error (0.240375ms)\n✔ unknown merchant is a 404 (0.09125ms)\n✔ a merchant without payments has nothing to refund (409) (0.551208ms)\n✔ an empty settlement totals zero (0.643292ms)\n✔ accepts a provider v2 raw JSON event (0.694459ms)\nℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 60.792208\n"
+          },
+          "reproAfter": [
+            {
+              "label": "repro-after[0]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-0.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 34,
+              "output": "replay: webhook -> 400\n"
+            },
+            {
+              "label": "repro-after[1]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-1.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: webhook -> 400\n"
+            },
+            {
+              "label": "repro-after[2]",
+              "command": "node scripts/replay.mjs '<sandbox>/.autofix-inputs/sample-2.json'",
+              "exitCode": 0,
+              "timedOut": false,
+              "durationMs": 35,
+              "output": "replay: webhook -> 400\n"
+            }
+          ],
+          "fixed": true,
+          "noRegression": true,
+          "passed": true,
+          "detail": "reproduction passes for 3/3 sample(s); test suite green"
+        }
+      },
+      {
+        "candidate": {
+          "id": "PC-585D33D242",
+          "strategy": "revert_suspect_change",
+          "source": "revert",
+          "title": "Revert src/routes/webhook.mjs to f44c9ae0",
+          "rationale": "The failing release c9942e13 (by Rafi Ahmed <rafi@kolapata.example>) changed 1 file(s) on the failing call path. Restoring them removes the defect together with whatever else that change did to those files — a forward fix is preferred when one verifies.",
+          "confidence": 0.5,
+          "edits": [
+            {
+              "path": "src/routes/webhook.mjs"
+            }
+          ],
+          "diff": "--- a/src/routes/webhook.mjs\n+++ b/src/routes/webhook.mjs\n@@ -1,4 +1,4 @@\n export async function webhook(input) {\n-  const event = JSON.parse(input.rawBody);\n+  const event = input.body && typeof input.body === \"object\" ? input.body : {};\n   return { accepted: true, type: event.type ?? \"unknown\" };\n }\n"
+        },
+        "policy": {
+          "allowed": true,
+          "violations": [],
+          "stats": {
+            "files": 1,
+            "added": 1,
+            "removed": 1
+          }
+        },
+        "verification": null
+      }
+    ],
+    "chosenCandidateId": "PC-D04F6D01B8",
+    "decision": {
+      "outcome": "open_change_request",
+      "code": null,
+      "approvalRequired": true,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "SyntaxError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs:2)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "nearest in-app frame src/routes/webhook.mjs:2 (1 frame(s) below the throw site); the suspect deploy c9942e13 changed this file (confidence 0.8)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "pass",
+          "detail": "json_parse_guard (rule, confidence 0.75): Reject malformed JSON input as a client error"
+        },
+        {
+          "link": "patch_policy",
+          "verdict": "pass",
+          "detail": "1 file(s), +6/-1 lines"
+        },
+        {
+          "link": "reproduced",
+          "verdict": "pass",
+          "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+        },
+        {
+          "link": "fixed",
+          "verdict": "pass",
+          "detail": "every sampled input now passes the reproduction"
+        },
+        {
+          "link": "no_regression",
+          "verdict": "pass",
+          "detail": "build and full test suite green after the patch"
+        },
+        {
+          "link": "human_activity",
+          "verdict": "pass",
+          "detail": "no human branch, PR or commit on these files inside the recency window"
+        },
+        {
+          "link": "budget",
+          "verdict": "pass",
+          "detail": "within budget"
+        },
+        {
+          "link": "autonomy",
+          "verdict": "pass",
+          "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": {
+      "id": "autofix/af-45d05b53-json-parse-guard",
+      "url": null,
+      "branch": "autofix/af-45d05b53-json-parse-guard",
+      "headRevision": "1baf04a83b4c18023ed3a2797ea449f0d58da05d",
+      "mergedRevision": "87db23fdac82affa92b9867d09db25ea4e5feade",
+      "revertRevision": null
+    },
+    "monitor": {
+      "startedAt": "2026-12-05T01:42:24.577Z",
+      "fixRevision": "87db23fdac82affa92b9867d09db25ea4e5feade",
+      "eventsAfterFix": 0,
+      "checkedAt": "2026-12-05T01:52:25.625Z"
+    },
+    "usage": {
+      "sandboxRuns": 8,
+      "candidates": 2,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:23.669Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "6 SyntaxError event(s) grouped (2026-12-05T01:42:23.664Z → 2026-12-05T01:42:23.664Z); release c9942e1348325d9dfb02731c0fe60f4d1effd644"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:23.680Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: SyntaxError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs:2)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T01:42:23.748Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "nearest in-app frame src/routes/webhook.mjs:2 (1 frame(s) below the throw site); the suspect deploy c9942e13 changed this file",
+        "data": {
+          "primary": {
+            "path": "src/routes/webhook.mjs",
+            "line": 2,
+            "column": 22,
+            "fn": "webhook",
+            "depth": 1
+          },
+          "confidence": 0.8
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T01:42:23.815Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "2 candidate(s): json_parse_guard, revert_suspect_change",
+        "data": [
+          {
+            "id": "PC-D04F6D01B8",
+            "strategy": "json_parse_guard",
+            "confidence": 0.75
+          },
+          {
+            "id": "PC-585D33D242",
+            "strategy": "revert_suspect_change",
+            "confidence": 0.5
+          }
+        ]
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T01:42:23.815Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "json_parse_guard: allowed; revert_suspect_change: allowed"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:23.825Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "replaying production samples on the unpatched revision"
+      },
+      {
+        "type": "baseline_run",
+        "at": "2026-12-05T01:42:24.119Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+      },
+      {
+        "type": "candidate_verified",
+        "at": "2026-12-05T01:42:24.418Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "json_parse_guard: reproduction passes for 3/3 sample(s); test suite green",
+        "data": {
+          "candidateId": "PC-D04F6D01B8",
+          "passed": true
+        }
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:24.419Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "open_change_request: L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "SyntaxError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-04-J63A2i/deploy-1/app/src/routes/webhook.mjs:2)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "nearest in-app frame src/routes/webhook.mjs:2 (1 frame(s) below the throw site); the suspect deploy c9942e13 changed this file (confidence 0.8)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "pass",
+            "detail": "json_parse_guard (rule, confidence 0.75): Reject malformed JSON input as a client error"
+          },
+          {
+            "link": "patch_policy",
+            "verdict": "pass",
+            "detail": "1 file(s), +6/-1 lines"
+          },
+          {
+            "link": "reproduced",
+            "verdict": "pass",
+            "detail": "3/3 production sample(s) fail on the deployed revision (reproduced); test suite green before the patch"
+          },
+          {
+            "link": "fixed",
+            "verdict": "pass",
+            "detail": "every sampled input now passes the reproduction"
+          },
+          {
+            "link": "no_regression",
+            "verdict": "pass",
+            "detail": "build and full test suite green after the patch"
+          },
+          {
+            "link": "human_activity",
+            "verdict": "pass",
+            "detail": "no human branch, PR or commit on these files inside the recency window"
+          },
+          {
+            "link": "budget",
+            "verdict": "pass",
+            "detail": "within budget"
+          },
+          {
+            "link": "autonomy",
+            "verdict": "pass",
+            "detail": "L2: change request opened; merging needs a human (service-owner / platform-engineer / engineering-manager)"
+          }
+        ]
+      },
+      {
+        "type": "change_request_opened",
+        "at": "2026-12-05T01:42:24.500Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "local-git change request autofix/af-45d05b53-json-parse-guard on autofix/af-45d05b53-json-parse-guard"
+      },
+      {
+        "type": "approved",
+        "at": "2026-12-05T01:42:24.500Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "diff and sandbox proof reviewed"
+      },
+      {
+        "type": "merged",
+        "at": "2026-12-05T01:42:24.577Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "approved by sim-service-owner (service-owner): diff and sandbox proof reviewed → 87db23fdac82"
+      },
+      {
+        "type": "monitoring_started",
+        "at": "2026-12-05T01:42:24.577Z",
+        "actor": {
+          "id": "sim-service-owner",
+          "role": "service-owner"
+        },
+        "note": "watching the signature for the monitor window after 87db23fdac82 is deployed"
+      },
+      {
+        "type": "resolved",
+        "at": "2026-12-05T01:52:25.625Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 event(s) in 601s after the fix (window 600s) — recovery verified"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 26,
+      "ok": 20,
+      "client": 0,
+      "server": 6
+    },
+    "after": {
+      "total": 26,
+      "ok": 20,
+      "client": 6,
+      "server": 0
+    }
+  },
+  "seconds": 1.122,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}

@@ -1,0 +1,321 @@
+{
+  "id": "AF-12",
+  "title": "Latent defect, new client sends string amounts (no rule fits: escalate)",
+  "pass": true,
+  "checks": [
+    {
+      "name": "defect class",
+      "expected": "code_defect",
+      "actual": "code_defect",
+      "ok": true
+    },
+    {
+      "name": "final status",
+      "expected": "ESCALATED",
+      "actual": "ESCALATED",
+      "ok": true
+    },
+    {
+      "name": "gate code",
+      "expected": "no_candidate",
+      "actual": "no_candidate",
+      "ok": true
+    }
+  ],
+  "run": {
+    "id": "AF-36E13C51",
+    "key": "c512e7c308287ba8@9a5a9d4efd7accbd5574b8175c38f462b039dda1",
+    "status": "ESCALATED",
+    "createdAt": "2026-12-05T01:42:29.427Z",
+    "updatedAt": "2026-12-05T01:42:29.551Z",
+    "service": "payments-mini",
+    "revision": "9a5a9d4efd7accbd5574b8175c38f462b039dda1",
+    "signature": {
+      "fingerprint": "c512e7c308287ba8",
+      "service": "payments-mini",
+      "runtime": "node",
+      "errorType": "TypeError",
+      "normalizedMessage": "value.toFixed is not a function",
+      "frames": [
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs",
+          "line": 14,
+          "column": 16,
+          "fn": "formatAmount",
+          "inApp": true,
+          "raw": "at formatAmount (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs:14:16)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/routes/payout.mjs",
+          "line": 8,
+          "column": 35,
+          "fn": "payout",
+          "inApp": true,
+          "raw": "at payout (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/routes/payout.mjs:8:35)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "inApp": true,
+          "raw": "at handle (file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/app.mjs:15:39)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/scripts/workload.mjs:23:77"
+        },
+        {
+          "file": "<anonymous>",
+          "line": null,
+          "column": null,
+          "fn": "Array.map",
+          "inApp": false,
+          "raw": "at Array.map (<anonymous>)"
+        },
+        {
+          "file": "/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "inApp": true,
+          "raw": "at file:///private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/scripts/workload.mjs:23:43"
+        }
+      ],
+      "count": 5,
+      "firstSeen": "2026-12-05T01:42:29.422Z",
+      "lastSeen": "2026-12-05T01:42:29.423Z",
+      "releases": [
+        "9a5a9d4efd7accbd5574b8175c38f462b039dda1"
+      ],
+      "routes": [
+        "payout"
+      ],
+      "statuses": [
+        500
+      ],
+      "sampleEventIds": [
+        "ERR-2bd5ed1fafd1fec1",
+        "ERR-c4d0a0e62e1aaecd",
+        "ERR-6662233bdb83242a"
+      ]
+    },
+    "triage": {
+      "defectClass": "code_defect",
+      "reason": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs:14)",
+      "autofixEligible": true,
+      "handoff": null,
+      "injection": {
+        "flagged": false,
+        "matches": []
+      }
+    },
+    "localization": {
+      "primary": {
+        "path": "src/lib/money.mjs",
+        "line": 14,
+        "column": 16,
+        "fn": "formatAmount",
+        "depth": 0
+      },
+      "frames": [
+        {
+          "path": "src/lib/money.mjs",
+          "line": 14,
+          "column": 16,
+          "fn": "formatAmount",
+          "depth": 0
+        },
+        {
+          "path": "src/routes/payout.mjs",
+          "line": 8,
+          "column": 35,
+          "fn": "payout",
+          "depth": 1
+        },
+        {
+          "path": "src/app.mjs",
+          "line": 15,
+          "column": 39,
+          "fn": "handle",
+          "depth": 2
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 77,
+          "fn": null,
+          "depth": 3
+        },
+        {
+          "path": "scripts/workload.mjs",
+          "line": 23,
+          "column": 43,
+          "fn": null,
+          "depth": 5
+        }
+      ],
+      "confidence": 0.8,
+      "reason": "thrown at src/lib/money.mjs:14",
+      "suspectTouchesPrimary": false
+    },
+    "suspect": null,
+    "baseline": null,
+    "candidates": [],
+    "chosenCandidateId": null,
+    "decision": {
+      "outcome": "refuse",
+      "code": "no_candidate",
+      "approvalRequired": false,
+      "approverRoles": [
+        "service-owner",
+        "platform-engineer",
+        "engineering-manager"
+      ],
+      "detail": "no strategy recognised this defect; escalated with the diagnosis",
+      "trail": [
+        {
+          "link": "enabled",
+          "verdict": "pass",
+          "detail": "autofix enabled"
+        },
+        {
+          "link": "triage",
+          "verdict": "pass",
+          "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs:14)"
+        },
+        {
+          "link": "localization",
+          "verdict": "pass",
+          "detail": "thrown at src/lib/money.mjs:14 (confidence 0.8)"
+        },
+        {
+          "link": "candidate",
+          "verdict": "refuse",
+          "detail": "no strategy recognised this defect; escalated with the diagnosis"
+        }
+      ]
+    },
+    "humanActivity": [],
+    "changeRequest": null,
+    "monitor": null,
+    "usage": {
+      "sandboxRuns": 0,
+      "candidates": 0,
+      "modelTokens": 0
+    },
+    "history": [
+      {
+        "type": "errors_grouped",
+        "at": "2026-12-05T01:42:29.427Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "5 TypeError event(s) grouped (2026-12-05T01:42:29.422Z → 2026-12-05T01:42:29.423Z); release 9a5a9d4efd7accbd5574b8175c38f462b039dda1"
+      },
+      {
+        "type": "triaged",
+        "at": "2026-12-05T01:42:29.438Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "code_defect: TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs:14)"
+      },
+      {
+        "type": "localized",
+        "at": "2026-12-05T01:42:29.457Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "thrown at src/lib/money.mjs:14",
+        "data": {
+          "primary": {
+            "path": "src/lib/money.mjs",
+            "line": 14,
+            "column": 16,
+            "fn": "formatAmount",
+            "depth": 0
+          },
+          "confidence": 0.8
+        }
+      },
+      {
+        "type": "candidates_proposed",
+        "at": "2026-12-05T01:42:29.541Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "0 candidate(s): none",
+        "data": []
+      },
+      {
+        "type": "policy_checked",
+        "at": "2026-12-05T01:42:29.541Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "no candidates"
+      },
+      {
+        "type": "gate_decided",
+        "at": "2026-12-05T01:42:29.551Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "refuse (no_candidate): no strategy recognised this defect; escalated with the diagnosis",
+        "data": [
+          {
+            "link": "enabled",
+            "verdict": "pass",
+            "detail": "autofix enabled"
+          },
+          {
+            "link": "triage",
+            "verdict": "pass",
+            "detail": "TypeError thrown from our own code (/private/var/folders/n1/mph_xj494bgd89569k45zfk40000gn/T/autofix-sim-AF-12-BEuQVF/deploy-1/app/src/lib/money.mjs:14)"
+          },
+          {
+            "link": "localization",
+            "verdict": "pass",
+            "detail": "thrown at src/lib/money.mjs:14 (confidence 0.8)"
+          },
+          {
+            "link": "candidate",
+            "verdict": "refuse",
+            "detail": "no strategy recognised this defect; escalated with the diagnosis"
+          }
+        ]
+      },
+      {
+        "type": "escalated",
+        "at": "2026-12-05T01:42:29.551Z",
+        "actor": {
+          "id": "autofix",
+          "role": "agent"
+        },
+        "note": "no_candidate: no strategy recognised this defect; escalated with the diagnosis"
+      }
+    ]
+  },
+  "traffic": {
+    "before": {
+      "total": 13,
+      "ok": 8,
+      "client": 0,
+      "server": 5
+    },
+    "after": null
+  },
+  "seconds": 0.258,
+  "label": "simulated (real processes, real git, real stack traces; synthetic service and traffic)"
+}
