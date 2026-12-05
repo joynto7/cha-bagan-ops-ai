@@ -28,7 +28,12 @@
     "obs:up": "docker compose up -d otelcol-a otelcol-b prometheus loki tempo lb",
     "obs:down": "docker compose stop otelcol-a otelcol-b prometheus loki tempo lb",
     "mesh": "tsx tools/emit-mesh.ts",
-    "chaos": "tsx tools/chaos.ts"
+    "chaos": "tsx tools/chaos.ts",
+    "autofix:api": "node --env-file-if-exists=.env --import tsx src/api/autofix/server.ts",
+    "autofix:worker": "node --env-file-if-exists=.env --import tsx src/autofix-worker.ts",
+    "autofix:lab": "tsx tools/autofix-lab.ts",
+    "autofix:sim": "tsx tools/autofix-sim.ts",
+    "test:autofix": "vitest run tests/autofix"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
