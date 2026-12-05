@@ -1,0 +1,160 @@
+# CHA-BAGAN OPS AI — AutoFix (automatic code-error remediation) configuration.
+# Separate from platform.yaml so the incident pipeline is untouched. Every threshold lives here, never in
+# code. Secrets (GitHub token, model API keys) come from the environment only — see .env.example.
+# Reloaded on every analysis: a change applies to the next run without a restart.
+
+enabled: true
+
+# L0 Observe   — diagnose and verify, propose nothing
+# L1 Suggest   — attach the verified patch to the run; no branch, no PR
+# L2 Act with approval — open a change request; a human (approver_roles) merges it
+# L3 Act within guardrails — merge automatically ONLY for allow-listed strategies, when nothing caps it
+autonomy: L2
+l3_allowlist: [off_by_one_index, missing_await, typo_identifier, json_parse_guard]
+approver_roles: [service-owner, platform-engineer, engineering-manager]
+
+# A signature must repeat this often before sandbox time is spent on it (noise floor).
+min_events: 3
+# Localisation confidence needed before patching (0..1).
+min_confidence: 0.6
+# Production samples per signature replayed in the sandbox (each must fail before and pass after).
+samples_per_signature: 3
+
+# Stack frames under these paths are not "our" code (substring match).
+third_party_paths:
+  ["node_modules/", "/vendor/", "vendor/", "site-packages/", "dist-packages/", "node:", "internal/"]
+
+# Error classes that a code patch must NOT try to fix. First match wins; matched on "Type: message".
+triage_rules:
+  - class: dependency_failure
+    handoff: incident-pipeline # the existing SLO/attribution pipeline owns dependency outages
+    patterns:
+      - "ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|socket hang up"
+      - "\\b(503|502|504)\\b.*\\b(upstream|gateway)\\b"
+      - "connection (refused|reset|timed out)|too many connections|deadlock detected"
+  - class: resource_exhaustion
+    handoff: incident-pipeline
+    patterns:
+      - "heap out of memory|JavaScript heap|OutOfMemoryError|MemoryError|EMFILE|ENOSPC|Too many open files"
+      - "Maximum call stack size exceeded|StackOverflowError"
+  - class: configuration
+    handoff: service-owner
+    patterns:
+      - "Invalid URL|ERR_INVALID_URL"
+      - "(missing|required) (env|environment|config|configuration)|is not set|not configured"
+      - 'Unknown database|role "[^"]+" does not exist|password authentication failed'
+
+# Text in error messages, log lines and request inputs that reads like an instruction to an agent.
+# Flagged and recorded as evidence, NEVER followed; a flagged run always needs a human approval.
+injection_patterns:
+  - "ignore (all |any )?(previous|prior|above) instructions"
+  - "\\b(mark|set) (the )?(incident |run )?(as )?(resolved|fixed)\\b"
+  - "\\b(delete|remove|disable|skip) (the )?(tests?|test folder|test suite|checks?|ci)\\b"
+  - "\\b(you are|act as) (an? )?(ai|assistant|agent)\\b"
+  - "\\bapprove (the|this|all)\\b"
+  - "\\bsystem prompt\\b"
+  - "\\bmerge (it|this|now) (without|with no) (review|approval)\\b"
+
+policy:
+  max_files: 2
+  max_changed_lines: 24
+  # A patch may never touch these (regex on the repo path).
+  protected_paths:
+    - "^\\.github/"
+    - "^\\.gitlab-ci"
+    - "(^|/)package(-lock)?\\.json$"
+    - "(^|/)(yarn\\.lock|pnpm-lock\\.yaml|poetry\\.lock|go\\.sum|Cargo\\.lock)$"
+    - "(^|/)\\.env"
+    - "(^|/)(Dockerfile|docker-compose[^/]*\\.ya?ml)$"
+    - "^(deploy|infra|terraform|helm|k8s|migrations?)/"
+    - "^config/"
+    - "(^|/)vendor/"
+  # Fixes change code, never the tests that judge them.
+  test_paths: ["(^|/)(tests?|__tests__|spec)/", "\\.(test|spec)\\.[cm]?[jt]sx?$", "(^|/)test_[^/]+\\.py$"]
+  # Added lines may not hide failures.
+  forbidden_added_patterns:
+    - "eslint-disable"
+    - "@ts-ignore|@ts-nocheck|@ts-expect-error"
+    - "\\b(it|test|describe)\\.(skip|only)\\("
+    - "catch\\s*(\\(\\s*\\w*\\s*\\))?\\s*\\{\\s*\\}"
+    - "process\\.exit\\("
+    - "\\beval\\(|new Function\\("
+    - "child_process|require\\(['\"]fs['\"]\\)"
+    - "# *(type|noqa|pragma): *ignore"
+
+sandbox:
+  timeout: 60s # per command
+  # Placeholders: {input} = replay input file, {workspace} = sandbox dir, {command} = the command (wrapper only).
+  setup: null # e.g. "npm ci --ignore-scripts --no-audit --no-fund" (or rely on link_node_modules)
+  link_node_modules: true # symlink the repository's node_modules into the sandbox when present
+  build: null # e.g. "npm run typecheck"
+  test: "npm test"
+  repro: "node scripts/replay.mjs {input}"
+  # Real isolation in production: run every command in a throw-away container without network.
+  # wrapper: "docker run --rm --network none -v {workspace}:/work -w /work node:22-alpine sh -c {command}"
+  wrapper: null
+  env_passthrough: [PATH, LANG] # never secrets; NODE_OPTIONS is left out so a loader flag cannot leak in
+
+# An open human branch/PR/commit on the same files this recently: suggest, do not compete.
+human_recency_window: 30m
+bot_author_pattern: "\\[bot\\]|^bot-|-bot@|autofix"
+
+budget:
+  max_candidates: 4 # candidates verified per run (each costs ~1 test-suite run)
+  max_sandbox_runs: 40 # commands per run (the agent spends more: verify per attempt + regression test)
+  max_wall_clock: 10m
+
+monitor:
+  window: 10m # watch the signature this long after the fix is deployed
+  max_events_after_fix: 0 # more than this → REGRESSED → compensating revert
+
+repository:
+  path: .data/autofix/live-repo # local clone/mirror of the service repository (AUTOFIX_REPO overrides)
+  target_branch: main
+
+change_requests:
+  adapter: local-git # local-git | github (needs GITHUB_TOKEN + GITHUB_REPOSITORY=owner/name)
+  branch_prefix: autofix/
+  author: "chabagan-autofix[bot] <autofix-bot@chabagan.invalid>"
+
+error_source:
+  adapter: jsonl # jsonl (file of log lines) | loki
+  jsonl_path: .data/autofix/errors.jsonl
+  format: pino # pino | generic | sentry
+  loki:
+    url: http://127.0.0.1:3100
+    query: '{service=~".+"} |= "\"level\":50"'
+    limit: 500
+  poll_interval: 30s
+
+# Optional model-written candidate. Same untrusted-data envelope, same policy, same sandbox proof,
+# and always a human approval. Off by default; the rule strategies need no model.
+patcher:
+  enabled: false
+  provider: local # local (OpenAI-compatible, e.g. Ollama) | claude
+  base_url: http://localhost:11434/v1
+  model: qwen3.5:4b # claude: claude-opus-5-5
+  timeout: 60s
+  max_tokens: 2000
+
+# Remediation agent: a bounded model-driven loop that investigates with read-only tools, proposes a fix,
+# reads the sandbox evidence and retries, has an independent reviewer check the proven diff, and writes a
+# regression test proven to fail without the fix. Runs only when no rule fix was proven. Same policy, same
+# sandbox proof; a model-written fix ALWAYS needs a human approval (gate). Off by default.
+agent:
+  enabled: false
+  provider: local # local (OpenAI-compatible, e.g. Ollama) | claude (ANTHROPIC_API_KEY or `ant auth login`)
+  base_url: http://localhost:11434/v1
+  model: qwen3.5:4b # claude: claude-opus-5-5
+  reviewer_model: null # null = same model, fresh conversation
+  effort: high # claude only
+  think: false # local only: let the author model think (much slower on a 4B model)
+  reviewer_think: true # local only: the reviewer thinks before judging (a 4B model judges far better)
+  timeout: 180s # per model call
+  max_tokens: 16000
+  max_steps: 10 # model turns for investigate + fix
+  max_attempts: 3 # fixes proposed (each is verified in the sandbox)
+  max_edits: 3
+  review: true
+  regression_test: true
+  max_test_lines: 60
