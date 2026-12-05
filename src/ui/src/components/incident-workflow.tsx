@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
-import { ListChecks } from "lucide-react";
+import { ArrowRight, Hand, ListChecks } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +30,30 @@ const waiting = (i: IncidentRecord | undefined) =>
 
 export type WorkflowPane = "attribution" | "response";
 
+/** Lifecycle states that wait on a person, and where that person acts. */
+const HUMAN_STEP: Partial<
+  Record<string, { title: string; detail: string; cta: string; pane: WorkflowPane }>
+> = {
+  NEEDS_REVIEW: {
+    title: "Attribution needs your review",
+    detail: "The agent was not confident enough to attribute on its own. Confirm or correct the cause.",
+    cta: "Review cause",
+    pane: "attribution",
+  },
+  AWAITING_APPROVAL: {
+    title: "Recovery plan awaits your approval",
+    detail: "The safety gate held an action for a human. Nothing runs until it is approved.",
+    cta: "Open plan",
+    pane: "response",
+  },
+  ESCALATED: {
+    title: "Escalated to a human",
+    detail: "The agent stopped and handed over. Read the response trail before acting.",
+    cta: "Open response",
+    pane: "response",
+  },
+};
+
 /**
  * Attribute → review → plan → execute → verify → close, driven against the API; all of it lands in the history.
  * Every part stays mounted; `pane` only chooses which group is shown, so polling and idempotency keys survive.
@@ -39,6 +63,7 @@ export function IncidentWorkflow({
   pane = "attribution",
   tabs,
   onPlanned,
+  onGoTo,
 }: {
   incidentId: string;
   pane?: WorkflowPane | null;
@@ -46,6 +71,8 @@ export function IncidentWorkflow({
   tabs?: ReactNode;
   /** Called once a recovery plan is proposed, so the console can bring the plan into view. */
   onPlanned?: () => void;
+  /** Brings a pane into view from the "needs you" prompt in the status card. */
+  onGoTo?: (pane: WorkflowPane) => void;
 }) {
   const qc = useQueryClient();
   const incident = useQuery({
@@ -136,6 +163,28 @@ export function IncidentWorkflow({
             )}
           </CardTitle>
           <LifecycleStepper key={i.id} status={i.status} />
+          {/* Like incident.io's and PagerDuty's "next step" prompts: when the lifecycle is waiting on a person,
+              say so in the header with one action, instead of leaving it inside a tab. */}
+          {(() => {
+            const ask = HUMAN_STEP[i.status];
+            if (!ask || pane === ask.pane) return null;
+            return (
+              <div className="border-sev-2/35 bg-sev-2/[0.07] animate-rise flex flex-wrap items-center gap-3 rounded-lg border px-3.5 py-2.5">
+                <span className="bg-sev-2/15 text-warn-ink grid size-7 shrink-0 place-items-center rounded-md">
+                  <Hand className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="text-foreground font-medium">{ask.title}</div>
+                  <div className="text-muted-foreground text-xs">{ask.detail}</div>
+                </div>
+                {onGoTo && (
+                  <Button size="sm" variant="outline" onClick={() => onGoTo(ask.pane)}>
+                    {ask.cta} <ArrowRight aria-hidden />
+                  </Button>
+                )}
+              </div>
+            );
+          })()}
         </CardHeader>
         {error && (
           <CardContent>

@@ -21,10 +21,13 @@ const STYLES: Record<string, { className: string; Icon: typeof Info; label: stri
 export function SeverityBadge({
   level,
   size = "default",
+  muted = false,
   className,
 }: {
   level: string | null;
   size?: "default" | "lg";
+  /** Closed incidents keep their severity label but drop the alarm fill, so open work owns the colour. */
+  muted?: boolean;
   className?: string;
 }) {
   const s = STYLES[level ?? "none"] ?? STYLES.none!;
@@ -33,7 +36,7 @@ export function SeverityBadge({
       className={cn(
         "inline-flex items-center gap-1 rounded-full font-semibold tracking-wide whitespace-nowrap ring-1 ring-inset",
         size === "lg" ? "h-7 px-3 text-sm" : "h-5.5 px-2 text-[11px]",
-        s.className,
+        muted ? "text-muted-foreground bg-transparent ring-border-strong" : s.className,
         className,
       )}
     >
