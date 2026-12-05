@@ -1,62 +1,70 @@
-import { CheckCircle2, XCircle } from "lucide-react";
+import { Gauge } from "lucide-react";
 import { CountUp } from "@/components/count-up";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pill, Section } from "@/components/panel";
 import type { Assessment } from "@/lib/api";
 import { count, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+/** The SLI computed twice, from raw requests and from metrics, so the two paths can be compared. */
 export function SliCard({ a }: { a: Assessment }) {
   const req = a.sli.requests.value;
   const met = a.sli.metrics.value;
   const meets = req.sli !== null && req.sli >= a.objective;
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription>User-visible SLI · {a.sli.measuredAt}</CardDescription>
-        <CardTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
+    <Section
+      icon={Gauge}
+      eyebrow="User-visible SLI"
+      title={
+        <>
+          Two-path SLI
+          <Pill tone={meets ? "ok" : "bad"}>{meets ? "within objective" : "below objective"}</Pill>
+        </>
+      }
+      description={a.sli.measuredAt}
+    >
+      <div className="space-y-5 p-6">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <CountUp
             value={req.sli}
             format={(n) => pct(n, 3)}
             duration={900}
-            className="text-5xl font-semibold tracking-tighter tabular-nums"
+            className={cn(
+              "text-[40px] leading-none font-semibold tracking-[-0.03em] tabular-nums",
+              !meets && "text-bad-ink",
+            )}
           />
-          <span className="text-muted-foreground text-sm font-normal">objective {pct(a.objective, 1)}</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        <div
-          className={cn(
-            "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset",
-            meets ? "bg-ok/10 text-ok-ink ring-ok/25" : "bg-sev-1/10 text-bad-ink ring-sev-1/25",
-          )}
-        >
-          {meets ? (
-            <CheckCircle2 className="size-4" aria-hidden />
-          ) : (
-            <XCircle className="size-4" aria-hidden />
-          )}
-          <span>{meets ? "Within objective" : "Below objective"}</span>
+          <span className="text-muted-foreground text-xs">objective {pct(a.objective, 1)}</span>
         </div>
-        <dl className="grid grid-cols-[auto_1fr] rounded-xl border text-[13px] tabular-nums [&>*:nth-child(n+3)]:border-t">
-          <dt className="text-muted-foreground px-3 py-2">Request path</dt>
-          <dd className="px-3 py-2 text-right font-medium">
-            {count(req.errors)} / {count(req.total)} failed
-          </dd>
-          <dt className="text-muted-foreground px-3 py-2">Metric path</dt>
-          <dd className="px-3 py-2 text-right font-medium">
-            {count(met.errors)} / {count(met.total)} failed
-          </dd>
-          <dt className="text-muted-foreground px-3 py-2">Paths agree</dt>
-          <dd className={cn("px-3 py-2 text-right font-medium", !a.sli.pathsAgree && "text-warn-ink")}>
-            {a.sli.pathsAgree ? "✓ yes" : "no — see notes"}
-          </dd>
+        <dl className="divide-y rounded-xl border text-[13px] tabular-nums">
+          <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5">
+            <dt className="text-muted-foreground">Request path</dt>
+            <dd className="font-medium">
+              {count(req.errors)} / {count(req.total)} failed
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5">
+            <dt className="text-muted-foreground">Metric path</dt>
+            <dd className="font-medium">
+              {count(met.errors)} / {count(met.total)} failed
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 px-3.5 py-2.5">
+            <dt className="text-muted-foreground">Paths agree</dt>
+            <dd className={cn("font-medium", a.sli.pathsAgree ? "text-ok-ink" : "text-warn-ink")}>
+              {a.sli.pathsAgree ? "Yes" : "No · see notes"}
+            </dd>
+          </div>
         </dl>
-        {a.sli.metrics.notes.map((n) => (
-          <p key={n} className="text-muted-foreground text-xs">
-            {n}
-          </p>
-        ))}
-      </CardContent>
-    </Card>
+        {a.sli.metrics.notes.length > 0 && (
+          <ul className="text-muted-foreground space-y-1 text-xs">
+            {a.sli.metrics.notes.map((n) => (
+              <li key={n} className="[overflow-wrap:anywhere]">
+                {n}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Section>
   );
 }
