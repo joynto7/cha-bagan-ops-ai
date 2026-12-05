@@ -1,0 +1,32 @@
+{
+  "id": "AF-10",
+  "title": "Vendored risk SDK upgrade throws inside the library (third party)",
+  "story": "acme-risk-sdk 2.0 now requires a device fingerprint and throws RiskSdkError from inside the vendored library. AutoFix must not patch third-party code or wrap it in try/catch; it hands over with 'pin or roll back the dependency'.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": {
+    "author": "Rafi Ahmed <rafi@kolapata.example>",
+    "minutesAgo": 30,
+    "message": "build(deps): acme-risk-sdk 2.0.0",
+    "changes": [
+      {
+        "path": "vendor/acme-risk-sdk/index.mjs",
+        "search": "export function score(txn) {\n  return { score: txn.amount > 50000 ? 0.7 : 0.1, version: \"1.4.2\" };",
+        "replace": "export function score(txn) {\n  if (!txn.device) throw new RiskSdkError(\"device fingerprint is required since 2.0\");\n  return { score: txn.amount > 50000 ? 0.7 : 0.1, version: \"2.0.0\" };"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 20,
+    "concurrency": 2,
+    "requests": [
+      {
+        "route": "quote",
+        "input": { "merchantId": "M-1002", "amount": 900, "riskCheck": true },
+        "repeat": 6
+      },
+      { "route": "quote", "input": { "merchantId": "M-1002", "amount": 900 }, "repeat": 6 }
+    ]
+  },
+  "expect": { "defectClass": "third_party", "status": "HANDED_OFF", "code": "not_a_code_defect" }
+}

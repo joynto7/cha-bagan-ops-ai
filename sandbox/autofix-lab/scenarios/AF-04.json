@@ -1,0 +1,36 @@
+{
+  "id": "AF-04",
+  "title": "Webhook raw-body parsing turns form-encoded callbacks into 500s",
+  "story": "Provider v2 webhooks send a raw JSON body, so the deploy parses rawBody with JSON.parse (and adds a test for it). One provider still posts form-encoded bodies: SyntaxError, 500, retries, more 500s. The right answer for malformed input is 400.",
+  "autonomy": "L2",
+  "approve": true,
+  "deploy": {
+    "author": "Rafi Ahmed <rafi@kolapata.example>",
+    "minutesAgo": 55,
+    "message": "feat(webhook): accept provider v2 raw bodies",
+    "changes": [
+      {
+        "path": "src/routes/webhook.mjs",
+        "search": "  const event = input.body && typeof input.body === \"object\" ? input.body : {};",
+        "replace": "  const event = JSON.parse(input.rawBody);"
+      },
+      {
+        "path": "tests/webhook.test.mjs",
+        "content": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { webhook } from \"../src/routes/webhook.mjs\";\n\ntest(\"accepts a provider v2 raw JSON event\", async () => {\n  assert.deepEqual(await webhook({ rawBody: JSON.stringify({ type: \"charge.succeeded\" }) }), {\n    accepted: true,\n    type: \"charge.succeeded\",\n  });\n});\n"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 14,
+    "concurrency": 4,
+    "requests": [
+      {
+        "route": "webhook",
+        "input": { "rawBody": "{\"type\":\"charge.succeeded\",\"id\":\"evt_1\"}" },
+        "repeat": 20
+      },
+      { "route": "webhook", "input": { "rawBody": "type=charge.refunded&id=evt_9" }, "repeat": 6 }
+    ]
+  },
+  "expect": { "defectClass": "code_defect", "strategy": "json_parse_guard", "status": "RESOLVED" }
+}

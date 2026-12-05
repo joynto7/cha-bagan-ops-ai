@@ -1,0 +1,36 @@
+{
+  "id": "AF-11",
+  "title": "Rate cache race: fails only under concurrency (cannot be reproduced in isolation)",
+  "story": "A lazily-initialised rate cache is published before it is filled. Concurrent first requests read an empty cache. Replaying any single request passes, so no fix can be proven: AutoFix refuses to open a change request and attaches an unverified suggestion for a human.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": {
+    "author": "Nusrat Jahan <nusrat@kolapata.example>",
+    "minutesAgo": 45,
+    "message": "perf(fx): lazy rate cache",
+    "changes": [
+      {
+        "path": "src/lib/fx.mjs",
+        "search": "export function getRate(from, to) {\n  if (from === to) return 1;\n  const rate = RATES[`${from}:${to}`];",
+        "replace": "let cache = null;\n\nasync function loadRates() {\n  await new Promise((resolve) => setTimeout(resolve, 5));\n  return { ...RATES };\n}\n\nexport async function getRate(from, to) {\n  if (from === to) return 1;\n  if (cache === null) {\n    cache = {};\n    cache.rates = await loadRates();\n  }\n  const rate = cache.rates[`${from}:${to}`];"
+      },
+      {
+        "path": "src/routes/quote.mjs",
+        "search": "const rate = target === currency ? 1 : getRate(currency, target);",
+        "replace": "const rate = target === currency ? 1 : await getRate(currency, target);"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 21,
+    "concurrency": 8,
+    "requests": [
+      {
+        "route": "quote",
+        "input": { "merchantId": "M-1002", "amount": 1000, "targetCurrency": "USD" },
+        "repeat": 16
+      }
+    ]
+  },
+  "expect": { "defectClass": "code_defect", "status": "SUGGESTED", "code": "not_reproduced" }
+}

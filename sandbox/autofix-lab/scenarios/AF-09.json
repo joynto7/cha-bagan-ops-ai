@@ -1,0 +1,63 @@
+{
+  "id": "AF-09",
+  "title": "Settlement contract change breaks old clients (forward fix fails, revert wins)",
+  "story": "A deploy switches settlement input from items to batch.items. Old clients still send items. Optional chaining only moves the crash one call later, so its reproduction still fails and it is rejected; restoring the file from the parent revision verifies and is proposed \u2014 with the warning that the batch format goes with it.",
+  "autonomy": "L2",
+  "approve": true,
+  "deploy": {
+    "author": "Tanvir Hasan <tanvir@kolapata.example>",
+    "minutesAgo": 50,
+    "message": "feat(settle): v2 batch envelope",
+    "changes": [
+      {
+        "path": "src/routes/settle.mjs",
+        "search": "  const items = input.items ?? [];",
+        "replace": "  const items = input.batch.items;"
+      },
+      {
+        "path": "tests/settle.test.mjs",
+        "content": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { settle } from \"../src/routes/settle.mjs\";\n\ntest(\"an empty v2 batch totals zero\", async () => {\n  assert.deepEqual(await settle({ merchantId: \"M-1001\", batch: { items: [] } }), { merchantId: \"M-1001\", count: 0, total: 0 });\n});\n"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 19,
+    "concurrency": 2,
+    "requests": [
+      {
+        "route": "settle",
+        "input": {
+          "merchantId": "M-1001",
+          "items": [
+            {
+              "amount": 10
+            },
+            {
+              "amount": 5.5
+            }
+          ]
+        },
+        "repeat": 6
+      },
+      {
+        "route": "settle",
+        "input": {
+          "merchantId": "M-1004",
+          "batch": {
+            "items": [
+              {
+                "amount": 3
+              }
+            ]
+          }
+        },
+        "repeat": 4
+      }
+    ]
+  },
+  "expect": {
+    "defectClass": "code_defect",
+    "strategy": "revert_suspect_change",
+    "status": "RESOLVED"
+  }
+}

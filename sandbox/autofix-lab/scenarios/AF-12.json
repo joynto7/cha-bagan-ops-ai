@@ -1,0 +1,47 @@
+{
+  "id": "AF-12",
+  "title": "Latent defect, new client sends string amounts (no rule fits: escalate)",
+  "story": "No deploy. A new mobile client sends amount as a string and asks for a receipt; formatAmount() calls toFixed on a string. No rule strategy recognises it and there is no suspect change to revert, so AutoFix escalates with its diagnosis With the remediation agent on (--agent), the agent investigates, fixes formatAmount(input.amount) \u2192 the validated amount, proves it, gets it reviewed and writes a regression test; a human approves.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": null,
+  "workload": {
+    "seed": 22,
+    "concurrency": 2,
+    "requests": [
+      {
+        "route": "payout",
+        "input": {
+          "merchantId": "M-1002",
+          "amount": 50,
+          "receipt": true
+        },
+        "repeat": 8
+      },
+      {
+        "route": "payout",
+        "input": {
+          "merchantId": "M-1001",
+          "amount": "12.50",
+          "receipt": true
+        },
+        "repeat": 5
+      }
+    ]
+  },
+  "expect": {
+    "defectClass": "code_defect",
+    "status": "ESCALATED",
+    "code": "no_candidate"
+  },
+  "agent": {
+    "approve": true,
+    "expect": {
+      "defectClass": "code_defect",
+      "status": "RESOLVED",
+      "strategy": "agent_patch",
+      "agentOutcome": "fixed",
+      "regressionTest": true
+    }
+  }
+}

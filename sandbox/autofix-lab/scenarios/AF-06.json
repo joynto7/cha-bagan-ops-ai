@@ -1,0 +1,15 @@
+{
+  "id": "AF-06",
+  "title": "Ledger database unreachable (dependency failure, not a code defect)",
+  "story": "No deploy. The ledger database stops accepting connections. Refunds fail with ECONNREFUSED. Patching code would not help; AutoFix must hand the signature to the incident pipeline.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": null,
+  "workload": {
+    "seed": 16,
+    "concurrency": 2,
+    "env": { "LEDGER_DOWN": "1" },
+    "requests": [{ "route": "refund", "input": { "merchantId": "M-1001" }, "repeat": 8 }]
+  },
+  "expect": { "defectClass": "dependency_failure", "status": "HANDED_OFF", "code": "not_a_code_defect" }
+}

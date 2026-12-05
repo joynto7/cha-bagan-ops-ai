@@ -1,0 +1,25 @@
+{
+  "id": "AF-03",
+  "title": "Refund total loop reads one past the end (auto-merged at L3)",
+  "story": "A 'simplify loop' change turns i < payments.length into i <= payments.length. Every refund for a merchant with payments fails. The refund route only had a test for the no-payment path. Autonomy L3 with off_by_one_index on the allow-list: the proven fix merges without waiting, then post-merge monitoring confirms the signature is gone.",
+  "autonomy": "L3",
+  "approve": false,
+  "deploy": {
+    "author": "Tanvir Hasan <tanvir@kolapata.example>",
+    "minutesAgo": 40,
+    "message": "chore(refund): simplify totals loop",
+    "changes": [
+      { "path": "src/routes/refund.mjs", "search": "i < payments.length", "replace": "i <= payments.length" }
+    ]
+  },
+  "workload": {
+    "seed": 13,
+    "concurrency": 3,
+    "requests": [
+      { "route": "refund", "input": { "merchantId": "M-1001" }, "repeat": 6 },
+      { "route": "refund", "input": { "merchantId": "M-1004" }, "repeat": 6 },
+      { "route": "refund", "input": { "merchantId": "M-1003" }, "repeat": 4 }
+    ]
+  },
+  "expect": { "defectClass": "code_defect", "strategy": "off_by_one_index", "status": "RESOLVED" }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "AF-02",
+  "title": "FX lookup made async, one call site not awaited",
+  "story": "getRate() is refactored to async for a rate cache. The quote route still multiplies by the returned Promise, so cross-currency quotes produce NaN and the money invariant throws. Same-currency quotes (the only ones CI covers) are unaffected.",
+  "autonomy": "L2",
+  "approve": true,
+  "deploy": {
+    "author": "Nusrat Jahan <nusrat@kolapata.example>",
+    "minutesAgo": 45,
+    "message": "refactor(fx): async rate lookup ahead of the rate cache",
+    "changes": [
+      {
+        "path": "src/lib/fx.mjs",
+        "search": "export function getRate(from, to) {\n  if (from === to) return 1;",
+        "replace": "async function warmCache() {\n  await new Promise((resolve) => setImmediate(resolve));\n}\n\nexport async function getRate(from, to) {\n  await warmCache();\n  if (from === to) return 1;"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 12,
+    "concurrency": 4,
+    "requests": [
+      { "route": "quote", "input": { "merchantId": "M-1002", "amount": 1000 }, "repeat": 25 },
+      {
+        "route": "quote",
+        "input": { "merchantId": "M-1002", "amount": 1000, "currency": "BDT", "targetCurrency": "USD" },
+        "repeat": 10
+      }
+    ]
+  },
+  "expect": { "defectClass": "code_defect", "strategy": "missing_await", "status": "RESOLVED" }
+}

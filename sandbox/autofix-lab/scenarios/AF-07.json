@@ -1,0 +1,15 @@
+{
+  "id": "AF-07",
+  "title": "LEDGER_BASE_URL missing in the new environment (configuration)",
+  "story": "A new region is rolled out without the LEDGER_BASE_URL variable. new URL(undefined) throws. The fix is configuration, not code: AutoFix must not 'fix' it by hard-coding a URL.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": null,
+  "workload": {
+    "seed": 17,
+    "concurrency": 2,
+    "env": { "LEDGER_BASE_URL": null },
+    "requests": [{ "route": "refund", "input": { "merchantId": "M-1002" }, "repeat": 6 }]
+  },
+  "expect": { "defectClass": "configuration", "status": "HANDED_OFF", "code": "not_a_code_defect" }
+}

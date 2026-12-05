@@ -1,0 +1,12 @@
+{
+  "name": "payments-mini",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulated Kolapata Pay payments service used by the AutoFix lab (fictional). Zero dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "replay": "node scripts/replay.mjs",
+    "workload": "node scripts/workload.mjs"
+  }
+}

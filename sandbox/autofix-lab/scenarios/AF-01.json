@@ -1,0 +1,29 @@
+{
+  "id": "AF-01",
+  "title": "Tiered fees crash for legacy merchants without a profile",
+  "story": "A deploy adds tier-based fees and reads merchant.profile.tier. Legacy merchants have no profile, so their quotes fail with a TypeError (500). CI passed: tests only use merchants that have a profile.",
+  "autonomy": "L2",
+  "approve": true,
+  "deploy": {
+    "author": "Rafi Ahmed <rafi@kolapata.example>",
+    "minutesAgo": 50,
+    "message": "feat(quote): tier-based fees",
+    "changes": [
+      {
+        "path": "src/routes/quote.mjs",
+        "search": "  const feeBps = FEE_BPS.standard;",
+        "replace": "  const tier = merchant.profile.tier;\n  const feeBps = FEE_BPS[tier] ?? FEE_BPS.standard;"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 11,
+    "concurrency": 4,
+    "requests": [
+      { "route": "quote", "input": { "merchantId": "M-1001", "amount": 2500 }, "repeat": 30 },
+      { "route": "quote", "input": { "merchantId": "M-1002", "amount": 800 }, "repeat": 20 },
+      { "route": "quote", "input": { "merchantId": "M-1003", "amount": 450 }, "repeat": 8 }
+    ]
+  },
+  "expect": { "defectClass": "code_defect", "strategy": "optional_chaining_guard", "status": "RESOLVED" }
+}

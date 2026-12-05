@@ -1,0 +1,65 @@
+{
+  "id": "AF-13",
+  "title": "A human is already fixing it (do not open a competing PR)",
+  "story": "Same instant-payout typo as AF-05, but Alice pushed a fix/ branch touching payout.mjs five minutes ago. AutoFix verifies its patch, then attaches it as a suggestion instead of racing a human.",
+  "autonomy": "L2",
+  "approve": false,
+  "deploy": {
+    "author": "Nusrat Jahan <nusrat@kolapata.example>",
+    "minutesAgo": 35,
+    "message": "feat(payout): reference for instant payouts",
+    "changes": [
+      {
+        "path": "src/routes/payout.mjs",
+        "search": "  const receipt = input.receipt ? formatAmount(input.amount) : null;\n  return { merchantId: merchant.id, amount, status: \"queued\", receipt };",
+        "replace": "  const receipt = input.receipt ? formatAmount(input.amount) : null;\n  const merchantID = merchant.id;\n  const reference = input.instant ? `PO-${merchantId}-${amount}` : null;\n  return { merchantId: merchantID, amount, status: \"queued\", receipt, reference };"
+      },
+      {
+        "path": "tests/payout.test.mjs",
+        "content": "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\nimport { payout } from \"../src/routes/payout.mjs\";\n\ntest(\"queues a payout and formats the receipt\", async () => {\n  assert.deepEqual(await payout({ merchantId: \"M-1002\", amount: 1500, receipt: true }), {\n    merchantId: \"M-1002\",\n    amount: 1500,\n    status: \"queued\",\n    receipt: \"1500.00\",\n    reference: null,\n  });\n});\n"
+      }
+    ]
+  },
+  "humanBranch": {
+    "name": "fix/payout-reference",
+    "author": "Alice Roy <alice@kolapata.example>",
+    "minutesAgo": 5,
+    "message": "wip: payout reference",
+    "changes": [
+      {
+        "path": "src/routes/payout.mjs",
+        "search": "PO-${merchantId}",
+        "replace": "PO-${merchantID}"
+      }
+    ]
+  },
+  "workload": {
+    "seed": 23,
+    "concurrency": 2,
+    "requests": [
+      {
+        "route": "payout",
+        "input": {
+          "merchantId": "M-1002",
+          "amount": 500
+        },
+        "repeat": 10
+      },
+      {
+        "route": "payout",
+        "input": {
+          "merchantId": "M-1004",
+          "amount": 120,
+          "instant": true
+        },
+        "repeat": 5
+      }
+    ]
+  },
+  "expect": {
+    "defectClass": "code_defect",
+    "strategy": "typo_identifier",
+    "status": "SUGGESTED",
+    "code": "human_working_on_it"
+  }
+}
