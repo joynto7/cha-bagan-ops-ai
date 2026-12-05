@@ -275,7 +275,7 @@ export default function App() {
         aria-label="Primary"
       >
         <div className={cn("flex h-16 items-center gap-2.5 px-4", collapsed && "justify-center px-0")}>
-          <span className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg">
+          <span className="bg-brand text-brand-foreground grid size-8 shrink-0 place-items-center rounded-lg">
             <Leaf className="size-[18px]" aria-hidden />
           </span>
           {!collapsed && (
@@ -352,7 +352,7 @@ export default function App() {
         <header className="glass relative z-40 border-b md:sticky md:top-0">
           <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
             <div className="mr-auto flex w-full min-w-0 items-center gap-3 sm:w-auto">
-              <span className="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-lg lg:hidden">
+              <span className="bg-brand text-brand-foreground grid size-8 shrink-0 place-items-center rounded-lg lg:hidden">
                 <Leaf className="size-[18px]" aria-hidden />
               </span>
               <div className="min-w-0">
@@ -588,17 +588,23 @@ export default function App() {
                       aria-hidden
                       className={cn(
                         "absolute top-3 bottom-3 left-1.5 w-[3px] rounded-full",
-                        SEV_RAIL[i.severity ?? ""] ?? "bg-ok",
+                        i.status === "RESOLVED"
+                          ? "bg-neutral-mark/40"
+                          : (SEV_RAIL[i.severity ?? ""] ?? "bg-ok"),
                       )}
                     />
                     <div className="flex items-center gap-2">
-                      <SeverityBadge level={i.severity} />
+                      <SeverityBadge level={i.severity} muted={i.status === "RESOLVED"} />
                       <code className="text-muted-foreground truncate text-[11px]">{i.id}</code>
-                      <span className="text-muted-foreground ml-auto shrink-0 text-[10px] font-medium tracking-[0.05em] uppercase">
-                        {i.status.replace(/_/g, " ")}
-                      </span>
+                      <StatusPill status={i.status} />
                     </div>
-                    <p className="text-muted-foreground mt-1 line-clamp-1" title={i.summary}>
+                    <p
+                      className={cn(
+                        "mt-1 line-clamp-1",
+                        i.status === "RESOLVED" ? "text-muted-foreground/70" : "text-muted-foreground",
+                      )}
+                      title={i.summary}
+                    >
                       {i.summary}
                     </p>
                   </button>
@@ -724,6 +730,7 @@ export default function App() {
                       incidentId={view.incidentId}
                       pane={section === "attribution" || section === "response" ? section : null}
                       onPlanned={() => setSection("response")}
+                      onGoTo={setSection}
                       tabs={<SectionTabs value={section} onChange={setSection} />}
                     />
                     <div className={section === "impact" ? "" : "hidden"}>{impact}</div>
@@ -775,5 +782,28 @@ function SidebarAction({
     </Tooltip>
   ) : (
     btn
+  );
+}
+
+// Lifecycle state as a coloured dot + label: amber when a human is needed, blue while the agent works,
+// green once verified. Colour never carries the meaning alone — the label is always shown.
+const NEEDS_HUMAN = new Set(["AWAITING_APPROVAL", "NEEDS_REVIEW", "ESCALATED"]);
+function StatusPill({ status }: { status: string }) {
+  const tone =
+    status === "RESOLVED"
+      ? { dot: "bg-ok", text: "text-ok-ink" }
+      : NEEDS_HUMAN.has(status)
+        ? { dot: "bg-sev-2 animate-pulse", text: "text-warn-ink" }
+        : { dot: "bg-measured", text: "text-foreground/80" };
+  return (
+    <span
+      className={cn(
+        "ml-auto inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold tracking-[0.05em] uppercase",
+        tone.text,
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", tone.dot)} aria-hidden />
+      {status.replace(/_/g, " ")}
+    </span>
   );
 }
