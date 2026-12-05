@@ -1,100 +1,120 @@
-import { Bell, BellOff, Clock } from "lucide-react";
+import { Flame } from "lucide-react";
+import type { ReactNode } from "react";
 import { CountUp, plain } from "@/components/count-up";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pill, Section, thClass } from "@/components/panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Assessment } from "@/lib/api";
 import { seconds } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const td = "first:pl-6 last:pr-6";
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="bg-muted/60 rounded-md px-2 py-0.5">
+      {label} <b className="text-foreground font-semibold tabular-nums">{children}</b>
+    </span>
+  );
+}
+
 export function BurnLadder({ a }: { a: Assessment }) {
   const l = a.ladder;
+  const firing = l.tiers.filter((t) => t.fires).length;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Burn-rate ladder</CardTitle>
-        <CardDescription className="flex flex-wrap gap-1.5 pt-1">
-          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
-            Single window ({seconds(l.observedSeconds)}){" "}
-            <b className="text-foreground tabular-nums">
-              <CountUp value={l.singleWindow.burnRate} format={plain(l.singleWindow.burnRate)} />x
-            </b>
-          </span>
-          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
-            Budget <b className="text-foreground tabular-nums">{(l.errorBudget * 100).toFixed(2)}%</b>
-          </span>
-          <span className="bg-surface rounded-md border px-2 py-0.5 text-xs">
-            Missing history <b className="text-foreground">{l.assumption.replace("_", " ")}</b>
-          </span>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Tier</TableHead>
-              <TableHead className="text-right">Threshold</TableHead>
-              <TableHead className="text-right">Long window</TableHead>
-              <TableHead className="text-right">Short window</TableHead>
-              <TableHead>Decision</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {l.tiers.map((t) => (
+    <Section
+      icon={Flame}
+      eyebrow="Multi-window burn"
+      title={
+        <>
+          Burn-rate ladder
+          <Pill tone={firing > 0 ? "bad" : "idle"} pulse={firing > 0}>
+            {firing} of {l.tiers.length} firing
+          </Pill>
+        </>
+      }
+      description={
+        <span className="flex flex-wrap gap-1.5 pt-1">
+          <Fact label={`Single window (${seconds(l.observedSeconds)})`}>
+            <CountUp value={l.singleWindow.burnRate} format={plain(l.singleWindow.burnRate)} />×
+          </Fact>
+          <Fact label="Budget">{(l.errorBudget * 100).toFixed(2)}%</Fact>
+          <Fact label="Missing history">{l.assumption.replace(/_/g, " ")}</Fact>
+        </span>
+      }
+    >
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={thClass}>Tier</TableHead>
+            <TableHead className={cn(thClass, "text-right")}>Threshold</TableHead>
+            <TableHead className={cn(thClass, "text-right")}>Long window</TableHead>
+            <TableHead className={cn(thClass, "text-right")}>Short window</TableHead>
+            <TableHead className={thClass}>Decision</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {l.tiers.map((t) => {
+            const projected = !t.fires && t.projectedFireSeconds !== null;
+            return (
               <TableRow
                 key={t.tier}
                 className={cn(
                   t.fires && "bg-sev-1/[0.05] hover:bg-sev-1/[0.08]",
-                  !t.fires && t.projectedFireSeconds !== null && "bg-sev-2/[0.06] hover:bg-sev-2/[0.1]",
+                  projected && "bg-sev-2/[0.06] hover:bg-sev-2/[0.1]",
                 )}
               >
-                <TableCell className="font-medium">
-                  <span className="inline-flex items-center gap-2">
+                <TableCell className={cn(td, "py-3 font-medium")}>
+                  <span className="inline-flex items-center gap-2.5">
                     <span
                       aria-hidden
                       className={cn(
                         "h-5 w-1 rounded-full",
-                        t.fires ? "bg-sev-1" : t.projectedFireSeconds !== null ? "bg-sev-2" : "bg-border",
+                        t.fires ? "bg-sev-1" : projected ? "bg-sev-2" : "bg-border",
                       )}
                     />
-                    {t.tier} <span className="text-muted-foreground text-xs font-normal">{t.action}</span>
+                    {t.tier}
+                    <span className="text-muted-foreground text-xs font-normal">{t.action}</span>
                   </span>
                 </TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{t.threshold}x</TableCell>
-                <TableCell className="text-right tabular-nums" title={t.long.assumption ?? "fully observed"}>
+                <TableCell className={cn(td, "text-right font-semibold tabular-nums")}>
+                  {t.threshold}×
+                </TableCell>
+                <TableCell
+                  className={cn(td, "text-right tabular-nums")}
+                  title={t.long.assumption ?? "fully observed"}
+                >
                   <span className="text-muted-foreground">{seconds(t.long.windowSeconds)} · </span>
-                  <span className="font-medium">{t.long.burnRate}x</span>
+                  <span className="font-medium">{t.long.burnRate}×</span>
                   {t.long.coverage < 1 && <span className="text-muted-foreground"> *</span>}
                 </TableCell>
-                <TableCell className="text-right tabular-nums" title={t.short.assumption ?? "fully observed"}>
+                <TableCell
+                  className={cn(td, "text-right tabular-nums")}
+                  title={t.short.assumption ?? "fully observed"}
+                >
                   <span className="text-muted-foreground">{seconds(t.short.windowSeconds)} · </span>
-                  <span className="font-medium">{t.short.burnRate}x</span>
+                  <span className="font-medium">{t.short.burnRate}×</span>
                   {t.short.coverage < 1 && <span className="text-muted-foreground"> *</span>}
                 </TableCell>
-                <TableCell>
+                <TableCell className={td}>
                   {t.fires ? (
-                    <Badge className="bg-sev-1 h-6 px-2.5 font-semibold text-white">
-                      <Bell aria-hidden /> fires
-                    </Badge>
-                  ) : t.projectedFireSeconds !== null ? (
-                    <Badge variant="outline" className="border-sev-2/50 text-warn-ink h-6 px-2.5">
-                      <Clock aria-hidden /> in {seconds(t.projectedFireSeconds)} if sustained
-                    </Badge>
+                    <Pill tone="bad" pulse>
+                      fires
+                    </Pill>
+                  ) : projected ? (
+                    <Pill tone="warn">in {seconds(t.projectedFireSeconds!)} if sustained</Pill>
                   ) : (
-                    <Badge variant="secondary" className="text-muted-foreground h-6 px-2.5">
-                      <BellOff aria-hidden /> quiet
-                    </Badge>
+                    <Pill tone="idle">quiet</Pill>
                   )}
                 </TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <p className="text-muted-foreground mt-3 text-xs">
-          * Window longer than the data — hover for the assumption. A tier fires only when both windows exceed
-          it.
-        </p>
-      </CardContent>
-    </Card>
+            );
+          })}
+        </TableBody>
+      </Table>
+      <p className="text-muted-foreground border-t px-6 py-3 text-xs">
+        * Window longer than the data; hover for the assumption. A tier fires only when both windows exceed
+        it.
+      </p>
+    </Section>
   );
 }
